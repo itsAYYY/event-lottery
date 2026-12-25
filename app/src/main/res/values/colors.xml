@@ -1,0 +1,4 @@
+<resources>
+    <!-- The same page colour as theme/Colors.kt, for the moment before Compose draws. -->
+    <color name="page">#F3EADB</color>
+</resources>
