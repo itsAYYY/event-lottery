@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.draw
 
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.finding.EntryRepository
@@ -94,5 +95,27 @@ class PeopleRepositoryTest {
 
         val drawn = selected.first { it is Live.Here && it.value.isNotEmpty() } as Live.Here
         assertEquals(listOf("Ana"), drawn.value.map { it.name })
+    }
+
+    @Test
+    fun cancelledPeopleComeWithTheReason() = runForReal {
+        firebase.given(closedEvent(waitingCount = 1).copy(drawnAt = daysAgo(4)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.NO_ANSWER))
+        firebase.given(entryOf("Ben", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.ENTRANT))
+        firebase.given(entryOf("Cara", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.ORGANIZER))
+
+        val cancelled = olgasPeople().cancelled("swim").first { it is Live.Here } as Live.Here
+
+        assertEquals(
+            listOf("Ben" to CancelledBy.ENTRANT, "Cara" to CancelledBy.ORGANIZER, "Dev" to CancelledBy.NO_ANSWER),
+            cancelled.value.map { it.name to it.cancelledBy },
+        )
+    }
+
+    @Test
+    fun namesAreSortedLikeAnAlphabet() {
+        val people = listOf("Zoe", "fay", "Élodie", "Dev").map { entryOf(it) }
+        assertEquals(listOf("Dev", "Élodie", "fay", "Zoe"), people.sortedByName().map { it.name })
     }
 }
