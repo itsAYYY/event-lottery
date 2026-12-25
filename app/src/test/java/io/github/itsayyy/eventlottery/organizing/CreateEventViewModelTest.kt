@@ -1,0 +1,180 @@
+package io.github.itsayyy.eventlottery.organizing
+
+import com.google.firebase.firestore.toObject
+import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.runForReal
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CreateEventViewModelTest {
+    @get:Rule
+    val firebase = PretendFirebase()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val today = LocalDate.now()
+
+    private fun PretendFirebase.Phone.model() = CreateEventViewModel(
+        events = EventRepository(database, account),
+        drafts = DraftStore(folder.root),
+        userId = account.userId,
+        clock = Clock.system(ZoneId.systemDefault()),
+    )
+
+    private fun CreateEventViewModel.fillIn() {
+        change(Field.Name) { copy(name = "Chess night") }
+        change(Field.Date) { copy(date = today.plusDays(20)) }
+        change(Field.Time) { copy(time = LocalTime.of(19, 0)) }
+        change(Field.Place) { copy(place = "Oak Hall") }
+        change(Field.Closes) { copy(closesOn = today.plusDays(10)) }
+    }
+
+    @Test
+    fun aMistakeWaitsUntilTheOrganizerLeavesTheField() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+
+        model.change(Field.Date) { copy(date = today.minusDays(1)) }
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+
+        model.leaveField(Field.Date)
+        assertEquals(mapOf(Field.Date to DraftProblem.StartsInThePast), model.state.value.shownProblems.filterKeys { it == Field.Date })
+    }
+
+    @Test
+    fun anEmptyFieldIsNoMistakeUntilTheOrganizerGoesOn() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+
+        model.leaveField(Field.Name)
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+
+        model.next()
+        assertEquals(mapOf(Field.Name to DraftProblem.NameMissing), model.state.value.shownProblems)
+        assertEquals(Field.Name, model.state.value.jumpTo)
+        assertEquals(FormStep.About, model.state.value.step)
+    }
+
+    @Test
+    fun aMistakeGoesAwayAsSoonAsItIsFixed() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.next()
+
+        model.change(Field.Name) { copy(name = "C") }
+
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+    }
+
+    @Test
+    fun movingTheEventCanMakeTheLastDayToJoinWrong() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.fillIn()
+
+        model.change(Field.Date) { copy(date = today.plusDays(5)) }
+        model.leaveField(Field.Date)
+
+        assertEquals(mapOf(Field.Closes to DraftProblem.RegistrationClosesAfterTheStart), model.state.value.shownProblems)
+    }
+
+    @Test
+    fun goingBackReturnsToTheStepBeforeUntilTheFirst() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.fillIn()
+        model.next()
+        model.next()
+
+        assertTrue(model.back())
+        assertEquals(FormStep.WhenAndWhere, model.state.value.step)
+        assertTrue(model.back())
+        assertFalse(model.back())
+        assertEquals("Chess night", model.state.value.form.name)
+    }
+
+    @Test
+    fun creatingSavesTheEventAndForgetsTheDraft() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+        val model = phone.model()
+        model.fillIn()
+
+        model.create()
+        val done = model.state.first { it.progress == Progress.Done }
+
+        val saved = phone.database.events.document(done.eventId).get().await().toObject<Event>()
+        assertEquals("Chess night", saved?.name)
+        val again = phone.model()
+        phone.account.userId.first()
+        assertFalse(again.state.value.wasKept)
+    }
+
+    @Test
+    fun creatingWithoutAProfileSaysSoAndKeepsTheForm() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.fillIn()
+
+        model.create()
+        val failed = model.state.first { it.progress is Progress.Failed }
+
+        assertEquals(Progress.Failed(Saving.Reason.NoProfile), failed.progress)
+        assertEquals("Chess night", failed.form.name)
+    }
+
+    @Test
+    fun creatingStopsAtTheFirstMistake() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.fillIn()
+        model.change(Field.Place) { copy(place = "") }
+
+        model.create()
+
+        assertEquals(FormStep.WhenAndWhere, model.state.value.step)
+        assertEquals(Field.Place, model.state.value.jumpTo)
+        assertEquals(Progress.Editing, model.state.value.progress)
+    }
+
+    @Test
+    fun anUnfinishedEventIsStillThereNextTime() = runForReal {
+        val phone = firebase.phoneOf("olga")
+        val model = phone.model()
+        model.fillIn()
+        model.next()
+        val left = model.state.value
+        // Give the phone a moment to write it down.
+        while (DraftStore(folder.root).read("olga")?.step != left.step) delay(20)
+
+        val again = phone.model().state.first { it.wasKept }
+
+        assertEquals(left.form, again.form)
+        assertEquals(left.eventId, again.eventId)
+        assertEquals(FormStep.WhenAndWhere, again.step)
+    }
+
+    @Test
+    fun startingOverClearsEverything() = runForReal {
+        val model = firebase.phoneOf("olga").model()
+        model.fillIn()
+        val before = model.state.value.eventId
+
+        model.startOver()
+
+        assertEquals("", model.state.value.form.name)
+        assertFalse(model.state.value.isTouched)
+        assertTrue(model.state.value.eventId != before)
+        assertNull(model.state.value.jumpTo)
+    }
+}

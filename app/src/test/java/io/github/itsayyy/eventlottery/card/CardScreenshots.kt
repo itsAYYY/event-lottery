@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 /** Pictures of every kind of card. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w860dp-h620dp-xhdpi")
+@Config(qualifiers = "w860dp-h760dp-xhdpi")
 class CardScreenshots {
     @get:Rule
     val compose = createComposeRule()
@@ -29,6 +29,9 @@ class CardScreenshots {
 
     @Test
     fun backsInDarkMode() = save("backs-dark", dark = true) { BackGallery() }
+
+    @Test
+    fun foilInLightMode() = save("foil-light", dark = false) { FoilGallery() }
 
     private fun save(name: String, dark: Boolean, cards: @Composable () -> Unit) {
         compose.setContent { EventLotteryTheme(dark, cards) }

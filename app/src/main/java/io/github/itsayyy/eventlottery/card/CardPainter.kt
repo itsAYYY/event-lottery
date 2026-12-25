@@ -48,20 +48,27 @@ internal class CardPainter(
     private val cardColor: Color,
     private val textMeasurer: TextMeasurer,
     private val scope: CacheDrawScope,
+    /** The size of one card unit in pixels. */
+    private val unit: Float,
+    /** Shows the whole poster and nothing else, on a card that has the poster's shape. */
+    private val wholePoster: Boolean = false,
 ) {
-    private val unit = scope.size.width / CARD_WIDTH
+    private val isFoil = face.foil != null
+    private val showsCorners = face.showsCorners && !wholePoster
     private val card = Rect(Offset.Zero, scope.size)
     private val cardOutline = roundRect(card, CORNER_RADIUS)
     private val pictureArea = Rect(BORDER * unit, BORDER * unit, card.width - BORDER * unit, card.height - BORDER * unit)
-    private val pictureOutline = roundRect(pictureArea, if (face.inDraw) 0.7f else 0.8f)
+    private val pictureOutline = roundRect(pictureArea, if (isFoil) 0.7f else 0.8f)
     private val spade = spadePath()
 
     private val foil = Brush.verticalGradient(listOf(CardColors.foilTop, CardColors.foilBottom), endY = card.height)
     private val foilUpsideDown = Brush.verticalGradient(listOf(CardColors.foilBottom, CardColors.foilTop), endY = card.height)
-    private val foilSpades = if (face.inDraw) foilSpades(spade, unit) else null
-    private val inDrawEdges = if (face.inDraw && !face.showsCorners) inDrawEdges(spade, unit) else null
+    private val foilSpades = if (isFoil) foilSpades(spade, unit, card.width / unit, card.height / unit) else null
+    private val foilEdges = face.foil?.takeUnless { showsCorners }?.let {
+        foilEdges(it, spade, unit, card.width / unit, card.height / unit)
+    }
 
-    private val corner = if (face.showsCorners) Corner() else null
+    private val corner = if (showsCorners) Corner() else null
     private val bigSpade = (face.picture as? CardPicture.Spade)?.position?.let {
         spade.leaningSpade(pictureX(it.x), pictureY(it.y), it.size * PICTURE_UNIT * unit, it.degrees)
     }
@@ -70,15 +77,15 @@ internal class CardPainter(
     fun paint(on: DrawScope, lightPosition: Offset, lightStrength: Float) = with(on) {
         paintBorder()
         clipPath(pictureOutline) { paintPicture() }
-        if (face.inDraw && lightStrength > 0f) paintLight(lightPosition, lightStrength)
-        // The words, corners and IN DRAW go on after the light, so it never covers them.
+        if (isFoil && lightStrength > 0f) paintLight(lightPosition, lightStrength)
+        // The words, corners and foil edges go on after the light, so it never covers them.
         words.forEach { drawText(it.layout, topLeft = it.topLeft) }
         corner?.let { paintCorners(it) }
-        inDrawEdges?.let { drawPath(it, CardColors.onFoil) }
+        foilEdges?.let { drawPath(it, CardColors.onFoil) }
     }
 
     private fun DrawScope.paintBorder() {
-        if (face.inDraw) {
+        if (isFoil) {
             drawPath(cardOutline, foil)
             paintRing(width = 0.13f * unit, inside = true, radius = CORNER_RADIUS * unit, color = CardColors.foilEdge)
         } else {
@@ -91,7 +98,7 @@ internal class CardPainter(
         when (val picture = face.picture) {
             is CardPicture.Spade -> {
                 drawRect(CardColors.table)
-                bigSpade?.let { drawPath(it, if (face.inDraw) CardColors.joinedSpade else CardColors.spade) }
+                bigSpade?.let { drawPath(it, if (isFoil) CardColors.joinedSpade else CardColors.spade) }
             }
             is CardPicture.Poster -> {
                 drawRect(picture.background)
@@ -102,6 +109,14 @@ internal class CardPainter(
 
     private fun DrawScope.paintPoster(poster: CardPicture.Poster) {
         val image = poster.image
+        if (wholePoster) {
+            return drawImage(
+                image = image,
+                dstOffset = IntOffset(pictureArea.left.roundToInt(), pictureArea.top.roundToInt()),
+                dstSize = IntSize(pictureArea.width.roundToInt(), pictureArea.height.roundToInt()),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
         val rect = poster.placement.rectFor(image.width.toFloat(), image.height.toFloat(), poster.corners)
         drawImage(
             image = image,
@@ -173,49 +188,58 @@ internal class CardPainter(
     }
 
     private fun DrawScope.paintCorner(corner: Corner, foil: Brush) {
-        if (face.inDraw) {
+        if (isFoil) {
             corner.outline?.let { drawPath(it, CardColors.cornerOutline) }
             drawPath(corner.shape, foil)
         } else {
             drawPath(corner.shape, cardColor)
         }
         corner.words.forEach { drawText(it.layout, topLeft = it.topLeft) }
-        drawPath(corner.spade, if (face.inDraw) CardColors.onFoil else CardColors.ink)
+        drawPath(corner.spade, if (isFoil) CardColors.onFoil else CardColors.ink)
     }
 
-    /** The top left corner: the number of spots and a spade, or IN DRAW and a spade once joined. */
+    /** The top left corner: the number of spots and a spade, or a word and a spade once it's foil. */
     private inner class Corner {
-        private val inset = if (face.inDraw) 0.95f else 0.9f
-        private val width = if (face.inDraw) 5.3f else 5f
-        private val height = if (face.inDraw) 7.3f else 7.1f
+        private val inset = if (isFoil) 0.95f else 0.9f
+        private val width = if (isFoil) 5.3f else 5f
+        private val height = if (isFoil) 7.3f else 7.1f
         private val centre = inset + width / 2
 
         val shape = cornerShape(grownBy = 0f)
 
         /** On dark blue the rose corner needs a thin light line to stand out. */
-        val outline = if (face.inDraw && face.picture is CardPicture.Spade) cornerShape(grownBy = 0.13f) else null
+        val outline = if (isFoil && face.picture is CardPicture.Spade) cornerShape(grownBy = 0.13f) else null
 
-        val words = if (face.inDraw) {
-            val style = titleStyle(1.95f * unit, CardColors.onFoil).copy(
-                shadow = Shadow(
-                    color = CardColors.foilTextShadow,
-                    offset = Offset(0f, 0.06f * unit),
-                    blurRadius = 0.23f * unit,
-                ),
-            )
-            listOf(centred("IN", style, baseline = 3.41f), centred("DRAW", style, baseline = 5.48f))
-        } else {
-            val number = face.spots.toString()
-            // Four digits don't fit at full size.
-            val size = min(3.1f, 4.4f / widthAtSizeOne(number))
-            listOf(centred(number, titleStyle(size * unit, CardColors.ink), baseline = 4.34f))
+        val words = when (face.foil) {
+            null -> {
+                val number = face.spots.toString()
+                // Four digits don't fit at full size.
+                val size = min(3.1f, 4.4f / widthAtSizeOne(number))
+                listOf(centred(number, titleStyle(size * unit, CardColors.ink), baseline = 4.34f))
+            }
+            FoilWord.InDraw -> {
+                val style = foilStyle(1.95f)
+                listOf(centred("IN", style, baseline = 3.41f), centred("DRAW", style, baseline = 5.48f))
+            }
+            FoilWord.Picked -> listOf(centred("PICKED", foilStyle(1.62f), baseline = 3.33f))
+            FoilWord.Going -> listOf(centred("GOING", foilStyle(1.62f), baseline = 3.33f))
         }
 
-        val spade = if (face.inDraw) {
-            this@CardPainter.spade.spadeAt((centre - 0.8f) * unit, 5.98f * unit, 1.6f * unit)
-        } else {
-            this@CardPainter.spade.spadeAt((centre - 1.15f) * unit, 4.96f * unit, 2.3f * unit)
+        val spade = when (face.foil) {
+            null -> this@CardPainter.spade.spadeAt((centre - 1.15f) * unit, 4.96f * unit, 2.3f * unit)
+            // Two short lines push the spade further down than one.
+            FoilWord.InDraw -> this@CardPainter.spade.spadeAt((centre - 0.8f) * unit, 5.98f * unit, 1.6f * unit)
+            FoilWord.Picked, FoilWord.Going ->
+                this@CardPainter.spade.spadeAt((centre - 0.8f) * unit, 4.04f * unit, 1.6f * unit)
         }
+
+        private fun foilStyle(size: Float) = titleStyle(size * unit, CardColors.onFoil).copy(
+            shadow = Shadow(
+                color = CardColors.foilTextShadow,
+                offset = Offset(0f, 0.06f * unit),
+                blurRadius = 0.23f * unit,
+            ),
+        )
 
         private fun centred(text: String, style: TextStyle, baseline: Float): PlacedText {
             val layout = textMeasurer.measure(text, style, maxLines = 1, softWrap = false, density = scope)

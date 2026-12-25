@@ -22,10 +22,11 @@ import org.robolectric.RuntimeEnvironment
 class DocumentsTest {
     private val moment = Timestamp(1_800_000_000, 0)
 
+    private fun saved(document: Any) = CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>
+
     private fun <T : Any> savedAndReadBack(document: T): T {
-        val fields = CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>
         // The database only has one kind of decimal number.
-        val saved = fields.mapValues { (_, value) -> if (value is Float) value.toDouble() else value }
+        val saved = saved(document).mapValues { (_, value) -> if (value is Float) value.toDouble() else value }
         return CustomClassMapper.convertToCustomClass(saved, document.javaClass, swim())
     }
 
@@ -89,10 +90,26 @@ class DocumentsTest {
     }
 
     @Test
+    fun newDocumentsLeaveTheTimeToTheServer() {
+        val server = FieldValue.serverTimestamp()
+        assertEquals(server, saved(Event())["createdAt"])
+        assertEquals(server, saved(Comment())["createdAt"])
+        assertEquals(server, saved(Poster())["updatedAt"])
+    }
+
+    @Test
     fun alertAndItsLogLine() {
         val alert = Alert("swim", AlertKind.NOT_CHOSEN, "swim", "Learn to swim", "Not this time.", "one", moment, moment)
         val line = AlertLogLine("swim", "swim", "Learn to swim", "olga", "Olga", AlertKind.CHOSEN, Audience.SELECTED, "You got a spot.", 20, moment)
         assertEquals(alert, savedAndReadBack(alert))
         assertEquals(line, savedAndReadBack(line))
+    }
+
+    @Test
+    fun newAlertsAndInvitesLeaveTheTimeToTheServer() {
+        fun timeOf(document: Any, field: String) = (CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>)[field]
+        assertEquals(FieldValue.serverTimestamp(), timeOf(Alert(), "sentAt"))
+        assertEquals(FieldValue.serverTimestamp(), timeOf(AlertLogLine(), "sentAt"))
+        assertEquals(FieldValue.serverTimestamp(), timeOf(Invite(), "invitedAt"))
     }
 }
