@@ -53,13 +53,10 @@ class CreateEventPageTest {
                     state,
                     today,
                     CreateEventTaps(
-                        FormTaps(model::change, model::change, model::leaveField),
-                        onBack = { model.back() },
-                        onNext = model::next,
+                        FormTaps(model::change, model::change, model::leaveField, model::next, { model.back() }, model::jumped),
                         onCreate = model::create,
                         onStartOver = model::startOver,
                         onOpenProfile = {},
-                        onJumped = model::jumped,
                     ),
                 )
             }
@@ -95,16 +92,16 @@ class CreateEventPageTest {
         toWhenAndWhere()
         compose.onNodeWithContentDescription("Price").performScrollTo().performTextInput("7.50")
         compose.onNodeWithContentDescription("Price").performTextInput("x")
-        assertEquals("7.50", model.state.value.form.price)
+        assertEquals("7.50", model.state.value.filled.form.price)
     }
 
     @Test
     fun theButtonsChangeTheNumberOfSpots() {
         toWhoGetsIn()
         compose.onNodeWithContentDescription("One more spot").performClick()
-        assertEquals("21", model.state.value.form.spots)
+        assertEquals("21", model.state.value.filled.form.spots)
         repeat(2) { compose.onNodeWithContentDescription("One less spot").performClick() }
-        assertEquals("19", model.state.value.form.spots)
+        assertEquals("19", model.state.value.filled.form.spots)
     }
 
     @Test

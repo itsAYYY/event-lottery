@@ -58,10 +58,10 @@ class CreateEventViewModelTest {
         val model = firebase.phoneOf("olga").model()
 
         model.change(Field.Date) { copy(date = today.minusDays(1)) }
-        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.filled.shownProblems)
 
         model.leaveField(Field.Date)
-        assertEquals(mapOf(Field.Date to DraftProblem.StartsInThePast), model.state.value.shownProblems.filterKeys { it == Field.Date })
+        assertEquals(mapOf(Field.Date to DraftProblem.StartsInThePast), model.state.value.filled.shownProblems.filterKeys { it == Field.Date })
     }
 
     @Test
@@ -69,12 +69,12 @@ class CreateEventViewModelTest {
         val model = firebase.phoneOf("olga").model()
 
         model.leaveField(Field.Name)
-        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.filled.shownProblems)
 
         model.next()
-        assertEquals(mapOf(Field.Name to DraftProblem.NameMissing), model.state.value.shownProblems)
-        assertEquals(Field.Name, model.state.value.jumpTo)
-        assertEquals(FormStep.About, model.state.value.step)
+        assertEquals(mapOf(Field.Name to DraftProblem.NameMissing), model.state.value.filled.shownProblems)
+        assertEquals(Field.Name, model.state.value.filled.jumpTo)
+        assertEquals(FormStep.About, model.state.value.filled.step)
     }
 
     @Test
@@ -84,7 +84,7 @@ class CreateEventViewModelTest {
 
         model.change(Field.Name) { copy(name = "C") }
 
-        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.shownProblems)
+        assertEquals(emptyMap<Field, DraftProblem>(), model.state.value.filled.shownProblems)
     }
 
     @Test
@@ -95,7 +95,7 @@ class CreateEventViewModelTest {
         model.change(Field.Date) { copy(date = today.plusDays(5)) }
         model.leaveField(Field.Date)
 
-        assertEquals(mapOf(Field.Closes to DraftProblem.RegistrationClosesAfterTheStart), model.state.value.shownProblems)
+        assertEquals(mapOf(Field.Closes to DraftProblem.RegistrationClosesAfterTheStart), model.state.value.filled.shownProblems)
     }
 
     @Test
@@ -106,10 +106,10 @@ class CreateEventViewModelTest {
         model.next()
 
         assertTrue(model.back())
-        assertEquals(FormStep.WhenAndWhere, model.state.value.step)
+        assertEquals(FormStep.WhenAndWhere, model.state.value.filled.step)
         assertTrue(model.back())
         assertFalse(model.back())
-        assertEquals("Chess night", model.state.value.form.name)
+        assertEquals("Chess night", model.state.value.filled.form.name)
     }
 
     @Test
@@ -137,7 +137,7 @@ class CreateEventViewModelTest {
         val failed = model.state.first { it.progress is Progress.Failed }
 
         assertEquals(Progress.Failed(Saving.Reason.NoProfile), failed.progress)
-        assertEquals("Chess night", failed.form.name)
+        assertEquals("Chess night", failed.filled.form.name)
     }
 
     @Test
@@ -148,8 +148,8 @@ class CreateEventViewModelTest {
 
         model.create()
 
-        assertEquals(FormStep.WhenAndWhere, model.state.value.step)
-        assertEquals(Field.Place, model.state.value.jumpTo)
+        assertEquals(FormStep.WhenAndWhere, model.state.value.filled.step)
+        assertEquals(Field.Place, model.state.value.filled.jumpTo)
         assertEquals(Progress.Editing, model.state.value.progress)
     }
 
@@ -161,13 +161,13 @@ class CreateEventViewModelTest {
         model.next()
         val left = model.state.value
         // Give the phone a moment to write it down.
-        while (DraftStore(folder.root).read("olga")?.step != left.step) delay(20)
+        while (DraftStore(folder.root).read("olga")?.step != left.filled.step) delay(20)
 
         val again = phone.model().state.first { it.wasKept }
 
-        assertEquals(left.form, again.form)
+        assertEquals(left.filled.form, again.filled.form)
         assertEquals(left.eventId, again.eventId)
-        assertEquals(FormStep.WhenAndWhere, again.step)
+        assertEquals(FormStep.WhenAndWhere, again.filled.step)
     }
 
     @Test
@@ -180,9 +180,9 @@ class CreateEventViewModelTest {
         model.startOver()
         waitFor { !draft.exists() }
 
-        assertEquals("", model.state.value.form.name)
+        assertEquals("", model.state.value.filled.form.name)
         assertFalse(model.state.value.isTouched)
         assertTrue(model.state.value.eventId != before)
-        assertNull(model.state.value.jumpTo)
+        assertNull(model.state.value.filled.jumpTo)
     }
 }

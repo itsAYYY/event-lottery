@@ -43,6 +43,10 @@ class FormTaps(
     val onChange: (Field, EventForm.() -> EventForm) -> Unit,
     val onSwitch: (EventForm.() -> EventForm) -> Unit,
     val onLeaveField: (Field) -> Unit,
+    val onNext: () -> Unit,
+    val onBack: () -> Unit,
+    /** The page has scrolled to a mistake. */
+    val onJumped: () -> Unit,
 )
 
 /** Finds a field on the screen, to scroll to a mistake in it. */

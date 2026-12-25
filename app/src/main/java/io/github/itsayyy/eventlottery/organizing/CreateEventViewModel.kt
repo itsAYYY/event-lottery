@@ -29,22 +29,13 @@ sealed interface Progress {
 
 data class CreateEventState(
     val eventId: String,
-    val form: EventForm,
-    val step: FormStep = FormStep.About,
+    val filled: FormState,
     /** Whether there's anything worth keeping when the organizer leaves. */
     val isTouched: Boolean = false,
     /** This was started earlier, so it can also be cleared. */
     val wasKept: Boolean = false,
-    /** Every mistake in the form, also the ones that would be rude to show already. */
-    val problems: Map<Field, DraftProblem> = emptyMap(),
-    /** The fields where a mistake shows. */
-    val checked: Set<Field> = emptySet(),
-    /** A mistake the screen still has to scroll to. */
-    val jumpTo: Field? = null,
     val progress: Progress = Progress.Editing,
 ) {
-    val shownProblems: Map<Field, DraftProblem> get() = problems.filterKeys { it in checked }
-
     /** It's being saved or already out, so typing can't change it here any more. */
     val isSettled: Boolean get() = progress == Progress.Busy || progress == Progress.Done
 }
@@ -72,57 +63,31 @@ class CreateEventViewModel(
     }
 
     /** What the organizer typed or chose in [field]. */
-    fun change(field: Field, change: EventForm.() -> EventForm) = _state.update { state ->
-        if (state.isSettled) return@update state
-        // A mistake that shows goes away by itself once it's fixed. A new one waits until they leave the field.
-        val checked = if (field in state.shownProblems) state.checked else state.checked - field
-        state.copy(form = state.form.change(), checked = checked).edited()
-    }
+    fun change(field: Field, change: EventForm.() -> EventForm) = edit { it.change(field, change) }
 
-    /** For the switches, which can't be wrong by themselves. */
-    fun change(change: EventForm.() -> EventForm) =
-        _state.update { if (it.isSettled) it else it.copy(form = it.form.change()).edited() }
+    fun change(change: EventForm.() -> EventForm) = edit { it.change(change) }
 
-    fun leaveField(field: Field) = _state.update { state ->
-        if (state.form.isEmpty(field)) return@update state
-        // Moving one day can make another one wrong.
-        val alsoAffected = when (field) {
-            Field.Date -> listOf(Field.Closes)
-            Field.Closes -> listOf(Field.Opens)
-            Field.Spots -> listOf(Field.Limit)
-            else -> emptyList()
-        }
-        state.copy(checked = state.checked + field + alsoAffected.filterNot(state.form::isEmpty))
-    }
+    fun leaveField(field: Field) = _state.update { it.copy(filled = it.filled.leave(field)) }
 
-    /** Goes on to the next step, unless something in this one is still wrong. */
-    fun next() = _state.update { state ->
-        val upToHere = FormStep.entries.take(state.step.ordinal + 1)
-        state.withProblems().stopAtMistake(upToHere)
-            ?: state.copy(step = FormStep.entries[state.step.ordinal + 1], jumpTo = null)
-    }
+    fun next() = _state.update { it.copy(filled = it.filled.next(::findProblems)) }
 
     /** Goes one step back. False on the first step, where going back means leaving. */
     fun back(): Boolean {
-        val step = _state.value.step
-        if (step == FormStep.entries.first()) return false
-        _state.update { it.copy(step = FormStep.entries[step.ordinal - 1], jumpTo = null) }
+        val before = _state.value.filled.back() ?: return false
+        _state.update { it.copy(filled = before) }
         return true
     }
 
-    fun jumped() = _state.update { it.copy(jumpTo = null) }
+    fun jumped() = _state.update { it.copy(filled = it.filled.jumped()) }
 
     fun create() {
-        if (_state.value.progress == Progress.Busy) return
-        val stopped = _state.value.withProblems().stopAtMistake(FormStep.entries)
-        if (stopped != null) {
-            _state.value = stopped
-            return
-        }
-        _state.update { it.copy(progress = Progress.Busy) }
+        if (_state.value.isSettled) return
+        val filled = _state.value.filled.check(::findProblems)
+        val stopped = filled.stoppedAtMistake()
+        _state.update { it.copy(filled = stopped ?: filled, progress = if (stopped == null) Progress.Busy else Progress.Editing) }
+        if (stopped != null) return
         viewModelScope.launch {
-            val state = _state.value
-            when (val saving = events.create(state.eventId, state.form.toDraft(clock.zone))) {
+            when (val saving = events.create(_state.value.eventId, filled.form.toDraft(clock.zone))) {
                 Saving.Done -> {
                     _state.update { it.copy(progress = Progress.Done) }
                     drafts.forget(userId.first())
@@ -137,17 +102,21 @@ class CreateEventViewModel(
         viewModelScope.launch { drafts.forget(userId.first()) }
     }
 
-    private fun emptyForm() = CreateEventState(events.newEventId(), EventForm(opensOn = LocalDate.now(clock))).withProblems()
+    private fun edit(change: (FormState) -> FormState) = _state.update { state ->
+        if (state.isSettled) return@update state
+        state.copy(filled = change(state.filled).check(::findProblems), isTouched = true, progress = Progress.Editing)
+    }
+
+    private fun findProblems(form: EventForm) = form.problems(clock.instant(), clock.zone)
+
+    private fun emptyForm() =
+        CreateEventState(events.newEventId(), FormState(EventForm(opensOn = LocalDate.now(clock))).check(::findProblems))
 
     private fun CreateEventState.continuing(kept: KeptDraft) =
-        copy(eventId = kept.eventId, form = kept.form, step = kept.step, isTouched = true, wasKept = true).withProblems()
+        copy(eventId = kept.eventId, filled = FormState(kept.form, kept.step).check(::findProblems), isTouched = true, wasKept = true)
 
     private fun CreateEventState.worthKeeping() =
-        if (isTouched && progress != Progress.Done) KeptDraft(eventId, form, step) else null
-
-    private fun CreateEventState.edited() = copy(isTouched = true, progress = Progress.Editing).withProblems()
-
-    private fun CreateEventState.withProblems() = copy(problems = form.problems(clock.instant(), clock.zone))
+        if (isTouched && progress != Progress.Done) KeptDraft(eventId, filled.form, filled.step) else null
 
     companion object {
         val Factory = viewModelFactory {
@@ -162,10 +131,4 @@ class CreateEventViewModel(
             }
         }
     }
-}
-
-/** Opens the first of [steps] with a mistake and shows all of its mistakes, or null when there are none. */
-private fun CreateEventState.stopAtMistake(steps: List<FormStep>): CreateEventState? {
-    val first = problems.keys.filter { it.step in steps }.minOrNull() ?: return null
-    return copy(step = first.step, checked = checked + Field.entries.filter { it.step == first.step }, jumpTo = first)
 }
