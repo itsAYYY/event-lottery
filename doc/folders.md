@@ -18,7 +18,7 @@ These are shared by all of them:
 | `theme` | Colours, corners, fonts and text sizes. Use `Lottery.colors`, `Lottery.shapes` and `MaterialTheme.typography`, never a colour, corner or size of your own. Material's own buttons and sheets need the shape passed in, as in `Button(shape = Lottery.shapes.button)` |
 | `card` | The playing card. `EventCard` draws the front of every kind, and `CardBack` the back |
 | `navigation` | The list of every screen, and the floating bar |
-| `data` | The documents in the database and the paths to them. [`database.md`](database.md) explains them |
+| `data` | The documents in the database and the paths to them. [`database.md`](database.md) explains them. `eventLink` and `eventIdIn` are what a QR code says and how to read it |
 
 ## Building a screen
 
