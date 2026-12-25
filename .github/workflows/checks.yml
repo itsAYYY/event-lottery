@@ -85,8 +85,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency:
-      group: screenshots
     steps:
       - uses: actions/download-artifact@v5
         id: download
@@ -101,13 +99,19 @@ jobs:
           FOLDER: pull-request-${{ github.event.pull_request.number }}
         run: |
           repository="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
-          git clone --quiet --depth 1 --branch screenshots "$repository" old || mkdir old
-          rm -rf old/.git "old/$FOLDER"
-          mv new "old/$FOLDER"
-          cd old
-          git init --quiet --initial-branch screenshots
-          git add .
-          git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit --quiet --message "Screenshots of each pull request"
-          git push --quiet --force "$repository" screenshots
+          # Several pull requests can finish at once. If another one got in first, start over from theirs.
+          for attempt in 1 2 3 4 5 6 7 8; do
+            rm -rf old
+            git clone --quiet --depth 1 --branch screenshots "$repository" old || mkdir old
+            before=$(git -C old rev-parse --verify HEAD 2>/dev/null || true)
+            rm -rf old/.git "old/$FOLDER"
+            cp -r new "old/$FOLDER"
+            git -C old init --quiet --initial-branch screenshots
+            git -C old add .
+            git -C old -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit --quiet --message "Screenshots of each pull request"
+            git -C old push --quiet --force-with-lease="screenshots:$before" "$repository" screenshots && exit 0
+            sleep $((RANDOM % 5 + 1))
+          done
+          exit 1
