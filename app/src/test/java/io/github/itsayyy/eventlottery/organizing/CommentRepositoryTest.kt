@@ -1,0 +1,79 @@
+package io.github.itsayyy.eventlottery.organizing
+
+import com.google.firebase.Timestamp
+import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.Comment
+import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.runForReal
+import java.time.Duration
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CommentRepositoryTest {
+    @get:Rule
+    val firebase = PretendFirebase()
+
+    private val swim = swimDraft.toEvent("olga", "Olga")
+
+    @Before
+    fun anEventToTalkAbout() {
+        firebase.given("events/swim", swim)
+        firebase.given("users/olga", olga)
+        firebase.given("users/ana", ana)
+    }
+
+    private fun PretendFirebase.Phone.comments() = CommentRepository(database, account)
+
+    private suspend fun PretendFirebase.Phone.commentsOnSwim(): List<Comment> =
+        comments().commentsOn("swim").filterIsInstance<Live.Here<List<Comment>>>().first().value
+
+    private fun commentFrom(authorId: String, text: String, minutesAgo: Long) = Comment(
+        authorId = authorId,
+        authorName = authorId,
+        text = text,
+        createdAt = Timestamp(now - Duration.ofMinutes(minutesAgo)),
+    )
+
+    @Test
+    fun commentsAreListedNewestFirst() = runForReal {
+        firebase.given("events/swim/comments/one", commentFrom("ana", "Is parking free?", minutesAgo = 20))
+        firebase.given("events/swim/comments/two", commentFrom("ben", "Yes, behind the pool.", minutesAgo = 10))
+
+        val texts = firebase.phoneOf("ana").commentsOnSwim().map { it.text }
+
+        assertEquals(listOf("Yes, behind the pool.", "Is parking free?"), texts)
+    }
+
+    @Test
+    fun anEventWithoutCommentsHasAnEmptyList() = runForReal {
+        assertEquals(emptyList<Comment>(), firebase.phoneOf("ana").commentsOnSwim())
+    }
+
+    @Test
+    fun aNewCommentShowsUpByItself() = runForReal {
+        val lists = firebase.phoneOf("ana").comments().commentsOn("swim").filterIsInstance<Live.Here<List<Comment>>>()
+
+        val first = lists
+            // Someone else comments while the list is open.
+            .onEach { firebase.given("events/swim/comments/one", commentFrom("ben", "See you there!", minutesAgo = 0)) }
+            .first { it.value.isNotEmpty() }
+
+        assertEquals(listOf("See you there!"), first.value.map { it.text })
+    }
+
+    @Test
+    fun commentsOnAPrivateEventStayPrivate() = runForReal {
+        firebase.given("events/swim", swim.copy(inviteOnly = true))
+        val answer = firebase.phoneOf("ana").comments().commentsOn("swim").first { it != Live.Loading }
+        assertEquals(Live.Failed(Problem.NotAllowed), answer)
+    }
+}
