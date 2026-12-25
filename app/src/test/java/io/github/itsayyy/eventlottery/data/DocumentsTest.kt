@@ -104,4 +104,12 @@ class DocumentsTest {
         assertEquals(alert, savedAndReadBack(alert))
         assertEquals(line, savedAndReadBack(line))
     }
+
+    @Test
+    fun newAlertsAndInvitesLeaveTheTimeToTheServer() {
+        fun timeOf(document: Any, field: String) = (CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>)[field]
+        assertEquals(FieldValue.serverTimestamp(), timeOf(Alert(), "sentAt"))
+        assertEquals(FieldValue.serverTimestamp(), timeOf(AlertLogLine(), "sentAt"))
+        assertEquals(FieldValue.serverTimestamp(), timeOf(Invite(), "invitedAt"))
+    }
 }

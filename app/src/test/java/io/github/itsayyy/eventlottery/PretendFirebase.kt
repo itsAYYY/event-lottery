@@ -12,6 +12,8 @@ import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
 import com.google.firebase.firestore.util.CustomClassMapper
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.profile.FirebaseSignIn
+import io.github.itsayyy.eventlottery.profile.GuestThings
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import io.github.itsayyy.eventlottery.profile.PretendSignIn
 import java.net.HttpURLConnection
@@ -57,18 +59,41 @@ class PretendFirebase : ExternalResource() {
         // The emulator takes any ID this way, so tests can use names instead of random letters.
         auth.signInWithCustomToken(JSONObject().put("uid", userId).toString()).await()
 
-        val firestore = FirebaseFirestore.getInstance(app)
-        firestore.firestoreSettings = firestoreSettings { setLocalCacheSettings(memoryCacheSettings {}) }
-        firestore.useEmulator(firestoreHost!!.substringBefore(':'), firestoreHost.substringAfter(':').toInt())
         return Phone(
             userId,
-            Database(firestore),
+            databaseOf(app),
             PhoneAccount(PretendSignIn(savedUserId = userId), CoroutineScope(Dispatchers.Default)),
         )
     }
 
-    /** Firebase's sign-in on a phone that nobody has used yet. */
-    fun newPhone(): FirebaseAuth = authOf(appCalled("new"))
+    /** A phone that nobody has used yet, with the real sign-in. Its emails arrive in [openConfirmationEmail]. */
+    class NewPhone(val database: Database, val account: PhoneAccount)
+
+    fun newPhone(): NewPhone {
+        val app = appCalled("new")
+        val database = databaseOf(app)
+        val signIn = FirebaseSignIn(
+            auth = authOf(app),
+            spareAuth = authOf(appCalled("spare")),
+            guestThings = GuestThings(database),
+            forgetGoogleAccount = {},
+        )
+        return NewPhone(database, PhoneAccount(signIn, CoroutineScope(Dispatchers.Default)))
+    }
+
+    /** Opens the link in the newest email to [address], like the person would. */
+    fun openConfirmationEmail(address: String) {
+        val sent = JSONObject(send("GET", "http://$authHost/emulator/v1/projects/$PROJECT/oobCodes")).getJSONArray("oobCodes")
+        val newest = (0 until sent.length()).map(sent::getJSONObject).last { it.getString("email") == address }
+        send("GET", newest.getString("oobLink"))
+    }
+
+    private fun databaseOf(app: FirebaseApp): Database {
+        val firestore = FirebaseFirestore.getInstance(app)
+        firestore.firestoreSettings = firestoreSettings { setLocalCacheSettings(memoryCacheSettings {}) }
+        firestore.useEmulator(firestoreHost!!.substringBefore(':'), firestoreHost.substringAfter(':').toInt())
+        return Database(firestore)
+    }
 
     private fun appCalled(name: String): FirebaseApp {
         val options = FirebaseOptions.Builder()
@@ -110,7 +135,7 @@ class PretendFirebase : ExternalResource() {
         else -> JSONObject().put("stringValue", value as String)
     }
 
-    private fun send(method: String, address: String, body: String? = null) {
+    private fun send(method: String, address: String, body: String? = null): String {
         val connection = URI(address).toURL().openConnection() as HttpURLConnection
         connection.requestMethod = method
         // The emulator's own way of saying that the rules don't apply.
@@ -123,6 +148,7 @@ class PretendFirebase : ExternalResource() {
         check(connection.responseCode == HttpURLConnection.HTTP_OK) {
             "$method $address: ${connection.responseCode} ${connection.errorStream?.reader()?.readText()}"
         }
+        return connection.inputStream.reader().readText()
     }
 
     private companion object {

@@ -2,20 +2,79 @@ package io.github.itsayyy.eventlottery.profile
 
 import kotlinx.coroutines.CompletableDeferred
 
-/** Signs in without Firebase. [answers] are given in order, and [requests] counts how often it was asked. */
-class PretendSignIn(
-    override val savedUserId: String? = null,
-    private vararg val answers: SignIn = arrayOf(SignIn.Done("ana")),
-) : SignInService {
-    var requests = 0
+/** Behaves like Firebase, with the accounts kept in a list. Google's proof is simply the email here. */
+class PretendSignIn(savedUserId: String? = null) : SignInService {
+    class Saved(val userId: String, val email: String, val password: String?, var isConfirmed: Boolean)
+
+    override var current: SignIn.Done? = savedUserId?.let { SignIn.Done(it) }
+        private set
+    val accounts = mutableListOf<Saved>()
+    var leftBehind: AccountResult = AccountResult.LeavesBehind(draws = 0, events = 0)
+    var isOnline = true
+    var phoneIds = 0
+        private set
+    var emailsSent = 0
         private set
 
-    /** Completing this lets the answer through. Set a new one to see what happens while waiting. */
+    /** Everything waits for this. Set a new one to see what happens in the meantime. */
     var ready = CompletableDeferred(Unit)
 
     override suspend fun signIn(): SignIn {
-        val answer = answers[requests++]
         ready.await()
-        return answer
+        if (!isOnline) return SignIn.Failed(SignIn.Reason.NoConnection)
+        return SignIn.Done("phone${++phoneIds}").also { current = it }
+    }
+
+    override suspend fun addEmail(email: String, password: String) = add(Saved(id(), email, password, isConfirmed = false))
+        .also { if (it == AccountResult.Done) emailsSent++ }
+
+    override suspend fun addGoogle(idToken: String) = add(Saved(id(), idToken, password = null, isConfirmed = true))
+
+    private suspend fun add(account: Saved): AccountResult {
+        ready.await()
+        if (!isOnline) return AccountResult.Problem.NoConnection
+        if (accounts.any { it.email == account.email }) return AccountResult.Problem.EmailTaken
+        accounts += account
+        show(account)
+        return AccountResult.Done
+    }
+
+    override suspend fun check(email: String, password: String): AccountResult {
+        val account = accounts.find { it.email == email && it.password == password }
+        return when {
+            !isOnline -> AccountResult.Problem.NoConnection
+            account == null -> AccountResult.Problem.WrongEmailOrPassword
+            !account.isConfirmed -> AccountResult.Problem.EmailNotConfirmed
+            else -> AccountResult.Done
+        }
+    }
+
+    override suspend fun logIn(email: String, password: String) = switchTo(email)
+
+    override suspend fun logInWithGoogle(idToken: String) = switchTo(idToken)
+
+    private fun switchTo(email: String): AccountResult {
+        show(accounts.first { it.email == email })
+        return AccountResult.Done
+    }
+
+    override suspend fun leftBehind() = leftBehind
+
+    override suspend fun sendConfirmation(): AccountResult = AccountResult.Done.also { emailsSent++ }
+
+    override suspend fun sendPasswordReset(email: String): AccountResult = AccountResult.Done
+
+    override suspend fun refresh() {
+        accounts.find { it.userId == current?.userId }?.let(::show)
+    }
+
+    override suspend fun signOut() {
+        current = null
+    }
+
+    private fun id() = checkNotNull(current).userId
+
+    private fun show(account: Saved) {
+        current = SignIn.Done(account.userId, Account(account.email, account.isConfirmed))
     }
 }
