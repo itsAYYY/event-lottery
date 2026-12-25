@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.draw
 
+import com.google.firebase.firestore.GeoPoint
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Entry
@@ -117,5 +118,38 @@ class PeopleRepositoryTest {
     fun namesAreSortedLikeAnAlphabet() {
         val people = listOf("Zoe", "fay", "Élodie", "Dev").map { entryOf(it) }
         assertEquals(listOf("Dev", "Élodie", "fay", "Zoe"), people.sortedByName().map { it.name })
+    }
+
+    @Test
+    fun enrolledPeopleAreOnlyTheOnesWhoAccepted() = runForReal {
+        firebase.given(closedEvent(spots = 3, waitingCount = 1, takenSpots = 3).copy(drawnAt = daysAgo(1)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Fay", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Cara", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(selectedAt = daysAgo(1)))
+        assertEquals(listOf("Cara", "Fay"), olgasPeople().enrolled("swim").names())
+    }
+
+    @Test
+    fun theMapHasEveryoneWhoSharedTheirLocation() = runForReal {
+        val riverside = GeoPoint(53.54, -113.49)
+        val downtown = GeoPoint(53.55, -113.50)
+        firebase.given(closedEvent(waitingCount = 2, takenSpots = 1))
+        firebase.given(entryOf("Ana").copy(location = riverside))
+        firebase.given(entryOf("Ben"))
+        firebase.given(entryOf("Cara", EntryStatus.SELECTED).copy(location = downtown, selectedAt = daysAgo(1)))
+
+        val onTheMap = olgasPeople().withLocation("swim").first { it is Live.Here } as Live.Here
+
+        assertEquals(listOf("Ana" to riverside, "Cara" to downtown), onTheMap.value.map { it.name to it.location })
+    }
+
+    @Test
+    fun nobodyElseCanSeeWherePeopleJoined() = runForReal {
+        firebase.given(closedEvent(waitingCount = 1))
+        firebase.given(entryOf("Ana").copy(location = GeoPoint(53.54, -113.49)))
+        val people = PeopleRepository(firebase.phoneOf("ben").database)
+        assertEquals(Live.Failed(Problem.NotAllowed), people.withLocation("swim").first { it != Live.Loading })
     }
 }
