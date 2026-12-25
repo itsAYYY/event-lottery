@@ -119,13 +119,7 @@ class MessageRepository(
 
     private suspend fun deliver(line: AlertLogLine, people: List<String>): Sending {
         val place = database.alertLog.document()
-        val alert = Alert(
-            kind = line.kind,
-            eventId = line.eventId,
-            eventName = line.eventName,
-            text = line.text,
-            logId = place.id,
-        )
+        val alert = line.asAlert(place.id)
         val groups = people.chunked(PEOPLE_AT_ONCE)
 
         // Everything goes into Firestore's queue on the phone before we wait for any of it. That way a
@@ -166,3 +160,7 @@ class MessageRepository(
         const val PEOPLE_AT_ONCE = 15
     }
 }
+
+/** What each person gets. The rules only let it through when it says the same as its line in the log. */
+internal fun AlertLogLine.asAlert(logId: String) =
+    Alert(kind = kind, eventId = eventId, eventName = eventName, text = text, logId = logId)

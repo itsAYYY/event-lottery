@@ -3,6 +3,10 @@ package io.github.itsayyy.eventlottery.alerts
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.Alert
+import io.github.itsayyy.eventlottery.data.AlertKind
+import io.github.itsayyy.eventlottery.data.AlertLogLine
+import io.github.itsayyy.eventlottery.data.Audience
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
@@ -32,7 +36,7 @@ class InviteRepositoryTest {
 
     private val PretendFirebase.Phone.invites get() = InviteRepository(database, account)
 
-    private suspend fun PretendFirebase.Phone.inviteAna() = invites.inviteToWaitingList("swim", ana)
+    private suspend fun PretendFirebase.Phone.inviteAna() = invites.inviteToWaitingList("swim", ana, "Come swim with us.")
 
     private suspend fun PretendFirebase.Phone.savedInvite() =
         database.invite("swim", "ana").get(Source.SERVER).await().toObject<Invite>()
@@ -81,6 +85,28 @@ class InviteRepositoryTest {
         val saved = olga.savedInvite()!!
         val expected = Invite("ana", "swim", "Learn to swim", "Ana", InviteKind.WAITING_LIST, invitedBy = "olga", invitedAt = saved.invitedAt)
         assertEquals(expected, saved)
+    }
+
+    @Test
+    fun theInvitedPersonIsToldAndItIsLogged() = runForReal {
+        given(privateSwim)
+        val olga = firebase.personCalled("Olga")
+        olga.inviteAna()
+        val alert = firebase.phoneOf("ana").myAlerts().single()
+        assertEquals(AlertKind.WAITING_LIST_INVITE, alert.kind)
+        assertEquals("Come swim with us.", alert.text)
+        val line = olga.myLogLines().single()
+        assertEquals(Audience.INVITED, line.audience)
+        assertEquals(alert.logId, line.id)
+    }
+
+    @Test
+    fun anInviteThatDoesNotGoThroughTellsNobody() = runForReal {
+        given(swim)
+        val olga = firebase.personCalled("Olga")
+        olga.inviteAna()
+        assertEquals(emptyList<AlertLogLine>(), olga.myLogLines())
+        assertEquals(emptyList<Alert>(), firebase.phoneOf("ana").myAlerts())
     }
 
     @Test
@@ -147,7 +173,7 @@ class InviteRepositoryTest {
     @Test
     fun invitingWithoutAConnectionSaysSo() = runForReal {
         val olga = firebase.personCalled("Olga")
-        val result = withoutConnection { InviteRepository(it, olga.account).inviteToWaitingList("swim", ana) }
+        val result = withoutConnection { InviteRepository(it, olga.account).inviteToWaitingList("swim", ana, "Hi") }
         assertEquals(InviteResult.NoConnection, result)
     }
 }

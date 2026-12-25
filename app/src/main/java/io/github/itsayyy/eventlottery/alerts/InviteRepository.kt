@@ -4,11 +4,15 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
+import io.github.itsayyy.eventlottery.data.AlertKind
+import io.github.itsayyy.eventlottery.data.AlertLogLine
+import io.github.itsayyy.eventlottery.data.Audience
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.InviteKind
 import io.github.itsayyy.eventlottery.data.InviteStatus
+import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
 import io.github.itsayyy.eventlottery.finding.Problem
@@ -71,11 +75,14 @@ class InviteRepository(
         PeopleSearch.Failed(failure.problem)
     }
 
-    /** Invites someone to the waiting list of a private event. Someone who said no can be asked again. */
-    suspend fun inviteToWaitingList(eventId: String, person: Person): InviteResult {
+    /**
+     * Invites someone to the waiting list of a private event, and tells them with [text]. Both are saved at
+     * once, so nobody has an invite they never heard about. Someone who said no can be asked again.
+     */
+    suspend fun inviteToWaitingList(eventId: String, person: Person, text: String): InviteResult {
         val organizer = account.userId.first()
         return try {
-            database.firestore.runTransaction { it.invite(eventId, person, organizer) }.await()
+            database.firestore.runTransaction { it.invite(eventId, person, organizer, text) }.await()
         } catch (failure: FirebaseFirestoreException) {
             when (failure.problem) {
                 Problem.NoConnection -> InviteResult.NoConnection
@@ -85,13 +92,14 @@ class InviteRepository(
         }
     }
 
-    private fun Transaction.invite(eventId: String, person: Person, organizer: String): InviteResult {
+    private fun Transaction.invite(eventId: String, person: Person, organizer: String, text: String): InviteResult {
         val invitePlace = database.invite(eventId, person.userId)
         val event = get(database.events.document(eventId)).toObject<Event>() ?: return InviteResult.NoEvent
         whyNot(event, person)?.let { return it }
         if (get(database.entry(eventId, person.userId)).exists()) return InviteResult.AlreadyInDraw
         val earlier = get(invitePlace).toObject<Invite>()
         if (earlier?.status == InviteStatus.PENDING) return InviteResult.AlreadyInvited
+        val profile = get(database.users.document(organizer)).toObject<Profile>() ?: return InviteResult.SomethingElse
 
         val invite = Invite(
             userId = person.userId,
@@ -102,7 +110,24 @@ class InviteRepository(
             invitedBy = organizer,
         )
         set(invitePlace, invite)
+        tell(invite, senderName = profile.name, AlertKind.WAITING_LIST_INVITE, text)
         return InviteResult.Invited
+    }
+
+    private fun Transaction.tell(invite: Invite, senderName: String, kind: AlertKind, text: String) {
+        val line = AlertLogLine(
+            eventId = invite.eventId,
+            eventName = invite.eventName,
+            senderId = invite.invitedBy,
+            senderName = senderName,
+            kind = kind,
+            audience = Audience.INVITED,
+            text = text.trim(),
+            recipients = 1,
+        )
+        val place = database.alertLog.document()
+        set(place, line)
+        set(database.alerts(invite.userId).document(place.id), line.asAlert(place.id))
     }
 
     private fun whyNot(event: Event, person: Person): InviteResult? = when {
