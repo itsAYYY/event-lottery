@@ -118,4 +118,15 @@ class PeopleRepositoryTest {
         val people = listOf("Zoe", "fay", "Élodie", "Dev").map { entryOf(it) }
         assertEquals(listOf("Dev", "Élodie", "fay", "Zoe"), people.sortedByName().map { it.name })
     }
+
+    @Test
+    fun enrolledPeopleAreOnlyTheOnesWhoAccepted() = runForReal {
+        firebase.given(closedEvent(spots = 3, waitingCount = 1, takenSpots = 3).copy(drawnAt = daysAgo(1)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Fay", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Cara", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(selectedAt = daysAgo(1)))
+        assertEquals(listOf("Cara", "Fay"), olgasPeople().enrolled("swim").names())
+    }
 }
