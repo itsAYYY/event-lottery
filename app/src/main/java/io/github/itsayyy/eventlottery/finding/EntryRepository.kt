@@ -10,6 +10,7 @@ import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
+import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.InviteStatus
@@ -54,6 +55,16 @@ class EntryRepository(
         }
     }
 
+    /** Takes someone out of the draw, before their name is picked. Leaving deletes the entry. */
+    suspend fun leave(eventId: String): LeaveResult {
+        val userId = account.userId.first()
+        return try {
+            save { it.leave(eventId, userId) }
+        } catch (failure: FirebaseFirestoreException) {
+            if (failure.problem == Problem.NoConnection) LeaveResult.NoConnection else LeaveResult.SomethingElse
+        }
+    }
+
     /**
      * Runs a transaction, and starts over when someone else changed the event in the meantime. Firestore
      * does that by itself a few times, but not when the rules get there first: they compare the change with
@@ -86,6 +97,17 @@ class EntryRepository(
         set(entryPlace, entry)
         update(eventPlace, "waitingCount", FieldValue.increment(1))
         return JoinResult.Joined
+    }
+
+    private fun Transaction.leave(eventId: String, userId: String): LeaveResult {
+        val eventPlace = database.events.document(eventId)
+        val entryPlace = database.entry(eventId, userId)
+        val entry = get(entryPlace).toObject<Entry>() ?: return LeaveResult.Left
+        if (entry.status != EntryStatus.WAITING) return LeaveResult.AlreadyPicked
+
+        delete(entryPlace)
+        update(eventPlace, "waitingCount", FieldValue.increment(-1))
+        return LeaveResult.Left
     }
 
     private fun whyNot(event: Event, userId: String): JoinResult? = when {
@@ -134,6 +156,16 @@ enum class JoinResult {
 
     /** The database said no. Something changed a moment ago, like the event being removed or closing. */
     NotAllowed,
+    NoConnection,
+    SomethingElse,
+}
+
+enum class LeaveResult {
+    /** They're out, or weren't in to begin with. */
+    Left,
+
+    /** Their name was drawn, maybe a second ago. Now they can accept or decline, which isn't the same as leaving. */
+    AlreadyPicked,
     NoConnection,
     SomethingElse,
 }
