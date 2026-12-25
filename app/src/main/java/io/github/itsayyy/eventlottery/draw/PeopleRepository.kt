@@ -14,6 +14,10 @@ class PeopleRepository(private val database: Database) {
     fun waiting(eventId: String): Flow<Live<List<Entry>>> =
         peopleWho(EntryStatus.WAITING, eventId) { sortedBy(Entry::joinedAt) }
 
+    /** Everyone who was picked and hasn't answered yet, with whoever has the least time left at the top. */
+    fun selected(eventId: String): Flow<Live<List<Entry>>> =
+        peopleWho(EntryStatus.SELECTED, eventId) { sortedBy(Entry::selectedAt) }
+
     // Sorted on the phone, so that each list can have its own order without a search index for it.
     private fun peopleWho(
         status: EntryStatus,

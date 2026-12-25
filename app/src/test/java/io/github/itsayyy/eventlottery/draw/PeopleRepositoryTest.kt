@@ -63,4 +63,36 @@ class PeopleRepositoryTest {
         val people = PeopleRepository(firebase.phoneOf("ana").database)
         assertEquals(Live.Failed(Problem.NotAllowed), people.waiting("swim").first { it != Live.Loading })
     }
+
+    @Test
+    fun selectedPeopleStartWithTheLeastTimeLeft() = runForReal {
+        firebase.given(closedEvent(spots = 2, takenSpots = 2).copy(drawnAt = daysAgo(2)))
+        firebase.given(entryOf("Ana", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(2)))
+        assertEquals(listOf("Ben", "Ana"), olgasPeople().selected("swim").names())
+    }
+
+    @Test
+    fun selectedPeopleAreOnlyTheOnesWhoHaveNotAnswered() = runForReal {
+        firebase.given(closedEvent(spots = 3, waitingCount = 1, takenSpots = 2).copy(drawnAt = daysAgo(1)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Cara", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(selectedAt = daysAgo(1)))
+        assertEquals(listOf("Ben"), olgasPeople().selected("swim").names())
+    }
+
+    @Test
+    fun peopleMoveToTheSelectedListWhenTheirNameIsDrawn() = runForReal {
+        firebase.given(closedEvent(spots = 1, waitingCount = 1))
+        firebase.givenWaiting("Ana")
+        val olga = firebase.phoneOf("olga").database
+        val selected = PeopleRepository(olga).selected("swim")
+        assertEquals(emptyList<String>(), selected.names())
+
+        DrawRepository(olga).drawNames("swim")
+
+        val drawn = selected.first { it is Live.Here && it.value.isNotEmpty() } as Live.Here
+        assertEquals(listOf("Ana"), drawn.value.map { it.name })
+    }
 }
