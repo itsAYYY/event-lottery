@@ -10,6 +10,7 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.InviteKind
 import io.github.itsayyy.eventlottery.data.InviteStatus
+import io.github.itsayyy.eventlottery.finding.EntryRepository
 import io.github.itsayyy.eventlottery.finding.JoinResult
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.saved
@@ -193,6 +194,84 @@ class MyInviteRepositoryTest {
             val invites = MyInviteRepository(it, ana.account)
             assertEquals(JoinResult.NoConnection, invites.join("swim"))
             assertEquals(DeclineResult.NoConnection, invites.decline("swim"))
+            assertEquals(HelpResult.NoConnection, invites.helpOrganize("swim"))
         }
+    }
+
+    private fun givenInviteToHelp(name: String = "Ana") = givenInvite(name, kind = InviteKind.CO_ORGANIZER)
+
+    @Test
+    fun sayingYesToHelpingMakesThemAnOrganizer() = runForReal {
+        given(swim)
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim"))
+        assertEquals(listOf("olga", "ana"), ana.event().organizerIds)
+        assertEquals(InviteStatus.ACCEPTED, ana.myInvite().status)
+    }
+
+    @Test
+    fun aNewOrganizerLeavesTheWaitingListAndCannotJoinAgain() = runForReal {
+        given(swim.copy(waitingCount = 4))
+        firebase.givenEntry("Ana")
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        ana.invites.helpOrganize("swim")
+        assertNull(ana.myEntry())
+        assertEquals(3, ana.event().waitingCount)
+        assertEquals(JoinResult.OwnEvent, EntryRepository(ana.database, ana.account).join("swim"))
+    }
+
+    @Test
+    fun aNewOrganizerWhoWasPickedGivesTheirSpotBack() = runForReal {
+        given(swim.copy(waitingCount = 4, takenSpots = 2))
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim"))
+        assertEquals(1, ana.event().takenSpots)
+        assertEquals(4, ana.event().waitingCount)
+    }
+
+    @Test
+    fun aNewOrganizerWhoHadCancelledChangesNoCounts() = runForReal {
+        given(swim.copy(waitingCount = 4, takenSpots = 2))
+        firebase.givenEntry("Ana", EntryStatus.CANCELLED)
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim"))
+        assertEquals(2, ana.event().takenSpots)
+        assertEquals(4, ana.event().waitingCount)
+    }
+
+    @Test
+    fun twoPeopleCanSayYesToHelpingAtOnce() = runForReal {
+        given(swim)
+        givenInviteToHelp("Ana")
+        givenInviteToHelp("Ben")
+        val phones = listOf(firebase.personCalled("Ana"), firebase.personCalled("Ben"))
+        coroutineScope { phones.map { async { it.invites.helpOrganize("swim") } }.awaitAll() }
+        assertEquals(setOf("olga", "ana", "ben"), phones.first().event().organizerIds.toSet())
+    }
+
+    @Test
+    fun theEleventhOrganizerIsTurnedDown() = runForReal {
+        given(swim.copy(organizerIds = List(9) { "helper$it" } + "olga"))
+        givenInviteToHelp()
+        assertEquals(HelpResult.TooManyOrganizers, firebase.personCalled("Ana").invites.helpOrganize("swim"))
+    }
+
+    @Test
+    fun aRemovedEventNeedsNoHelp() = runForReal {
+        given(swim.copy(removed = true))
+        givenInviteToHelp()
+        assertEquals(HelpResult.NoEvent, firebase.personCalled("Ana").invites.helpOrganize("swim"))
+    }
+
+    @Test
+    fun anInviteToTheWaitingListDoesNotMakeAnOrganizer() = runForReal {
+        given(privateSwim)
+        givenInvite()
+        assertEquals(HelpResult.NoInvite, firebase.personCalled("Ana").invites.helpOrganize("swim"))
     }
 }

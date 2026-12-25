@@ -9,6 +9,7 @@ import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
+import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.InviteKind
@@ -35,6 +36,22 @@ enum class DeclineResult {
 
     /** They answered earlier, or the organizer took the invite back. */
     NoInvite,
+    NoConnection,
+    SomethingElse,
+}
+
+/** How saying yes to helping organize an event went. Everything except [NowOrganizer] left things as they were. */
+enum class HelpResult {
+    NowOrganizer,
+
+    /** They answered earlier, or the owner took the invite back. */
+    NoInvite,
+
+    /** It was removed. */
+    NoEvent,
+
+    /** Others said yes first, and an event can't have more than ten. */
+    TooManyOrganizers,
     NoConnection,
     SomethingElse,
 }
@@ -70,6 +87,19 @@ class MyInviteRepository(
         }
     }
 
+    /**
+     * Says yes to helping organize an event. Organizers can't be in their own draw, so someone who is in it
+     * leaves at the same moment, even if they already had a spot. Warn them before calling this.
+     */
+    suspend fun helpOrganize(eventId: String): HelpResult {
+        val me = account.userId.first()
+        return try {
+            save { it.helpOrganize(eventId, me) }
+        } catch (failure: FirebaseFirestoreException) {
+            if (failure.problem == Problem.NoConnection) HelpResult.NoConnection else HelpResult.SomethingElse
+        }
+    }
+
     /** Says no to an invite of either kind. */
     suspend fun decline(eventId: String): DeclineResult {
         val invitePlace = database.invite(eventId, account.userId.first())
@@ -102,6 +132,31 @@ class MyInviteRepository(
         update(eventPlace, "waitingCount", FieldValue.increment(1))
         update(invitePlace, answer(InviteStatus.ACCEPTED))
         return JoinResult.Joined
+    }
+
+    private fun Transaction.helpOrganize(eventId: String, me: String): HelpResult {
+        val eventPlace = database.events.document(eventId)
+        val entryPlace = database.entry(eventId, me)
+        val invitePlace = database.invite(eventId, me)
+        val invite = get(invitePlace).toObject<Invite>()
+        if (invite?.kind != InviteKind.CO_ORGANIZER || invite.status != InviteStatus.PENDING) return HelpResult.NoInvite
+        val event = get(eventPlace).toObject<Event>()
+        if (event == null || event.removed) return HelpResult.NoEvent
+        if (event.organizerIds.size >= MOST_ORGANIZERS) return HelpResult.TooManyOrganizers
+        val entry = get(entryPlace).toObject<Entry>()
+
+        val changes = mutableMapOf<String, Any>("organizerIds" to event.organizerIds + me)
+        if (entry != null) {
+            delete(entryPlace)
+            when (entry.status) {
+                EntryStatus.WAITING -> changes["waitingCount"] = FieldValue.increment(-1)
+                EntryStatus.SELECTED, EntryStatus.ENROLLED -> changes["takenSpots"] = FieldValue.increment(-1)
+                EntryStatus.CANCELLED -> Unit // Their spot was already given back.
+            }
+        }
+        update(eventPlace, changes)
+        update(invitePlace, answer(InviteStatus.ACCEPTED))
+        return HelpResult.NowOrganizer
     }
 
     private fun whyNot(event: Event): JoinResult? = when {
