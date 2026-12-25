@@ -86,7 +86,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
 | Add or remove a poster | The poster, and `hasPoster` |
-| Send a message | One line in `alertLog`, and an alert for each person with that line's ID in `logId` |
+| Send a message | One line in `alertLog` first, then an alert for each person with that line's ID in `logId` |
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply |
 | Delete a profile | One event at a time: the entry and that event's count. Then the alerts, the contacts and the profile |
 
@@ -94,7 +94,7 @@ Every "at" field that records when something happened has to be `FieldValue.serv
 
 ## Limits to know about
 
-- **Alerts: 15 people in one batch.** Rules may only look up 20 documents for each batch, and every alert needs a lookup. For more people, save the log line with the first 15, then send the rest in more batches with the same `logId`.
+- **Alerts: 15 people in one batch.** Rules may only look up 20 documents for each batch, and every alert needs a lookup. Save the log line by itself, then the alerts in batches with the same `logId`. If someone in a batch has just left the draw, the rules refuse all of it, so `MessageRepository` sends those one at a time.
 - **Drawing has no such limit.** Fifty names at once is tested.
 - **The rules can't count.** They stop an event from being overfilled by its own numbers, but they trust the organizer's app to change `takenSpots` by the number of people it picked.
 - **Nothing runs while every phone is closed.** Alerts are saved right away, but a phone only shows one once the app looks for it.
