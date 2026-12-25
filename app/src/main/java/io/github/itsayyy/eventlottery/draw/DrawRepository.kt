@@ -5,14 +5,18 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
+import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.answerDeadline
 import io.github.itsayyy.eventlottery.data.freeSpots
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.problem
 import java.security.SecureRandom
+import java.time.Clock
+import java.time.Instant
 import kotlin.random.Random
 import kotlin.random.asKotlinRandom
 import kotlinx.coroutines.tasks.await
@@ -33,30 +37,69 @@ sealed interface DrawOutcome {
 /** Picks [howMany] at random, or everyone when there are fewer. Everyone has the same chance. */
 internal fun <T> List<T>.pickAtRandom(howMany: Int, random: Random): List<T> = shuffled(random).take(howMany)
 
+/** Whether the time to accept a spot is over. The last moment still counts, like in the database rules. */
+internal fun Event.isTooLate(entry: Entry, now: Instant): Boolean = answerDeadline(entry)?.let { now > it } ?: false
+
 /** Draws names for an event. The random numbers can't be predicted, so nobody can work out who is next. */
 class DrawRepository(
     private val database: Database,
     private val random: Random = SecureRandom().asKotlinRandom(),
+    private val clock: Clock = Clock.systemUTC(),
 ) {
     /**
-     * Fills the event's free spots with people from its waiting list. Needs a connection, and only works
-     * for organizers once joining has closed. The database rules check both.
+     * Fills the event's free spots with people from its waiting list. The first time that's all of them.
+     * After that it draws replacements for people who declined, were cancelled or didn't answer in time.
+     *
+     * Needs a connection, and only works for organizers once joining has closed. The database rules check both.
      */
     suspend fun drawNames(eventId: String): DrawOutcome = try {
+        freeUnansweredSpots(eventId)
         // The rules refuse the whole draw if someone who was picked has just left. A new list won't have them.
-        tryAgainWhenRefused { drawOnce(eventId) }
+        tryAgainWhenRefused { fillFreeSpots(eventId) }
     } catch (failure: FirebaseFirestoreException) {
         DrawOutcome.Failed(failure.problem)
     }
 
-    private suspend fun drawOnce(eventId: String): DrawOutcome {
-        // A transaction can't search, so the list comes first. It has to be the server's, because the one
-        // saved on the phone can still have people who left.
-        val waiting = database.entries(eventId)
-            .whereEqualTo("status", EntryStatus.WAITING)
-            .get(Source.SERVER)
-            .await()
-            .toObjects<Entry>()
+    /** Nothing happens by itself when someone's time runs out, so this is when they lose their spot. */
+    private suspend fun freeUnansweredSpots(eventId: String) {
+        try {
+            tryAgainWhenRefused {
+                val selected = peopleWho(EntryStatus.SELECTED, eventId)
+                if (selected.isEmpty()) return@tryAgainWhenRefused
+                cancelUnanswered(eventId, selected)
+            }
+        } catch (refusal: FirebaseFirestoreException) {
+            // This phone's clock can be ahead. Then the database knows that someone still has time, and the
+            // draw goes on with the spots that really are free.
+            if (refusal.problem != Problem.NotAllowed) throw refusal
+        }
+    }
+
+    private suspend fun cancelUnanswered(eventId: String, selected: List<Entry>) {
+        val eventDocument = database.events.document(eventId)
+        database.firestore.runTransaction { transaction ->
+            val event = checkNotNull(transaction.get(eventDocument).toObject<Event>()) { "There is no event $eventId" }
+            val tooLate = selected.filter { event.isTooLate(it, clock.instant()) }
+            if (tooLate.isEmpty()) return@runTransaction
+            tooLate.forEach { entry ->
+                transaction.update(
+                    database.entry(eventId, entry.userId),
+                    mapOf("status" to EntryStatus.CANCELLED, "cancelledBy" to CancelledBy.NO_ANSWER),
+                )
+            }
+            transaction.update(eventDocument, "takenSpots", event.takenSpots - tooLate.size)
+        }.await()
+    }
+
+    /**
+     * A transaction can't search, so lists like this come first. They have to be the server's, because the
+     * ones saved on the phone can still have people who left.
+     */
+    private suspend fun peopleWho(status: EntryStatus, eventId: String): List<Entry> =
+        database.entries(eventId).whereEqualTo("status", status).get(Source.SERVER).await().toObjects<Entry>()
+
+    private suspend fun fillFreeSpots(eventId: String): DrawOutcome {
+        val waiting = peopleWho(EntryStatus.WAITING, eventId)
         if (waiting.isEmpty()) return DrawOutcome.NobodyWaiting
 
         val eventDocument = database.events.document(eventId)
