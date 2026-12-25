@@ -15,11 +15,15 @@ data class EventDraft(
     val priceCents: Int = 0,
     /** A private event isn't listed, and people need an invite to join it. */
     val inviteOnly: Boolean = false,
+    /** Whether joining needs a confirmed email or a Google account. */
+    val verifiedOnly: Boolean = false,
     val registrationOpensAt: Instant? = null,
     val registrationClosesAt: Instant? = null,
     val spots: Int? = null,
     /** How many people can join. Null for no limit, which is what an event starts with. */
     val waitingListLimit: Int? = null,
+    /** Whether people have to share where they are when they join. */
+    val needsLocation: Boolean = false,
     val answerDays: Int = 3,
 )
 
@@ -40,8 +44,14 @@ enum class DraftProblem {
     RegistrationAlreadyOver,
     SpotsMissing,
     SpotsOutOfRange,
+
+    /** More people already have a spot than there would be. */
+    SpotsAlreadyTaken,
     WaitingListLimitBelowOne,
     AnswerDaysOutOfRange,
+
+    /** The people who were picked have been told how long they have. */
+    AnswerDaysAlreadyPromised,
 }
 
 /** The database rules have the same limits. They refuse anything outside of them. */
@@ -90,9 +100,11 @@ fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
     ownerName = ownerName,
     organizerIds = listOf(ownerId),
     inviteOnly = inviteOnly,
+    verifiedOnly = verifiedOnly,
     registrationOpensAt = Timestamp(requireNotNull(registrationOpensAt)),
     registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
     spots = requireNotNull(spots),
     waitingListLimit = waitingListLimit,
+    needsLocation = needsLocation,
     answerDays = answerDays,
 )
