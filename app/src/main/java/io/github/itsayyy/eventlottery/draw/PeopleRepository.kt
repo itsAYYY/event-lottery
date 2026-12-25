@@ -1,0 +1,24 @@
+package io.github.itsayyy.eventlottery.draw
+
+import com.google.firebase.firestore.toObjects
+import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.data.Entry
+import io.github.itsayyy.eventlottery.data.EntryStatus
+import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.live
+import kotlinx.coroutines.flow.Flow
+
+/** The people in an event, for its organizers. Every list changes by itself when the database does. */
+class PeopleRepository(private val database: Database) {
+    /** Everyone still in the draw, with whoever joined first at the top. */
+    fun waiting(eventId: String): Flow<Live<List<Entry>>> =
+        peopleWho(EntryStatus.WAITING, eventId) { sortedBy(Entry::joinedAt) }
+
+    // Sorted on the phone, so that each list can have its own order without a search index for it.
+    private fun peopleWho(
+        status: EntryStatus,
+        eventId: String,
+        inOrder: List<Entry>.() -> List<Entry>,
+    ): Flow<Live<List<Entry>>> =
+        database.entries(eventId).whereEqualTo("status", status).live { it.toObjects<Entry>().inOrder() }
+}
