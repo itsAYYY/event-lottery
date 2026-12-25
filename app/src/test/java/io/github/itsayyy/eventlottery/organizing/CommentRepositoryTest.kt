@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -109,5 +110,33 @@ class CommentRepositoryTest {
     fun commentingNeedsAProfile() = runForReal {
         val saving = firebase.phoneOf("ben").comments().post("swim", "one", "Hello")
         assertEquals(Saving.Failed(Saving.Reason.NoProfile), saving)
+    }
+
+    @Test
+    fun onlyAnOrganizersCommentIsMarkedAsOne() = runForReal {
+        val olgasPhone = firebase.phoneOf("olga")
+
+        assertEquals(Saving.Done, olgasPhone.comments().post("swim", "one", "Parking is free."))
+        firebase.phoneOf("ana").comments().post("swim", "two", "Thanks!")
+
+        val marks = olgasPhone.commentsOnSwim().associate { it.authorName to it.byOrganizer }
+        assertEquals(mapOf("Olga" to true, "Ana" to false), marks)
+    }
+
+    @Test
+    fun coOrganizersCountAsOrganizers() = runForReal {
+        firebase.given("events/swim", swim.copy(organizerIds = listOf("olga", "ana")))
+        val phone = firebase.phoneOf("ana")
+
+        assertEquals(Saving.Done, phone.comments().post("swim", "one", "See you there!"))
+
+        assertTrue(phone.commentsOnSwim().single().byOrganizer)
+    }
+
+    @Test
+    fun aRemovedEventTakesNoMoreComments() = runForReal {
+        firebase.given("events/swim", swim.copy(removed = true))
+        val saving = firebase.phoneOf("olga").comments().post("swim", "one", "Hello")
+        assertEquals(Saving.Failed(Saving.Reason.EventChanged), saving)
     }
 }
