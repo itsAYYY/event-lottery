@@ -5,7 +5,6 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.eventLink
 
 /**
@@ -14,8 +13,8 @@ import io.github.itsayyy.eventlottery.data.eventLink
  *
  * Null for a private event. A code is for putting up where anyone can scan it.
  */
-fun Event.codeSquares(): BitMatrix? = if (inviteOnly) null else QRCodeWriter().encode(
-    eventLink(id),
+fun codeSquares(eventId: String, inviteOnly: Boolean): BitMatrix? = if (inviteOnly) null else QRCodeWriter().encode(
+    eventLink(eventId),
     BarcodeFormat.QR_CODE,
     // The smallest it can be: one point for each square.
     0,
