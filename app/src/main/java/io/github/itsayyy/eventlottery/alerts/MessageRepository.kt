@@ -55,6 +55,16 @@ class MessageRepository(
     suspend fun messageCancelled(eventId: String, text: String): Sending =
         message(eventId, Audience.CANCELLED, listOf(EntryStatus.CANCELLED), text)
 
+    /**
+     * Tells the people who were just drawn. It takes their IDs, because everyone picked in an earlier round
+     * is still selected and has already heard.
+     */
+    suspend fun tellChosen(eventId: String, people: List<String>, text: String): Sending = try {
+        tell(people, eventId, AlertKind.CHOSEN, Audience.SELECTED, text)
+    } catch (failure: FirebaseFirestoreException) {
+        Sending.Failed(failure.problem)
+    }
+
     private suspend fun message(eventId: String, audience: Audience, statuses: List<EntryStatus>, text: String): Sending = try {
         // From the server, because the list saved on the phone can miss people.
         val people = database.entries(eventId)
@@ -63,7 +73,7 @@ class MessageRepository(
             .await()
             .toObjects<Entry>()
             .map { it.userId }
-        if (people.isEmpty()) Sending.NobodyThere else tell(people, eventId, AlertKind.MESSAGE, audience, text.trim())
+        tell(people, eventId, AlertKind.MESSAGE, audience, text)
     } catch (failure: FirebaseFirestoreException) {
         Sending.Failed(failure.problem)
     }
@@ -75,6 +85,7 @@ class MessageRepository(
         audience: Audience,
         text: String,
     ): Sending {
+        if (people.isEmpty()) return Sending.NobodyThere
         val sender = account.userId.first()
         val event = database.events.document(eventId).get(Source.SERVER).await().toObject<Event>()
         val profile = database.users.document(sender).get(Source.SERVER).await().toObject<Profile>()
@@ -87,7 +98,7 @@ class MessageRepository(
             senderName = profile.name,
             kind = kind,
             audience = audience,
-            text = text,
+            text = text.trim(),
             recipients = people.size,
         )
         return deliver(line, people)
