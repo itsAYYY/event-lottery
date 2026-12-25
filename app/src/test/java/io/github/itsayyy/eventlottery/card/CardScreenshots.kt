@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.card
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import io.github.itsayyy.eventlottery.picture
@@ -20,13 +21,19 @@ class CardScreenshots {
     val compose = createComposeRule()
 
     @Test
-    fun cardsInLightMode() = save("cards-light", dark = false)
+    fun cardsInLightMode() = save("cards-light", dark = false) { CardGallery() }
 
     @Test
-    fun cardsInDarkMode() = save("cards-dark", dark = true)
+    fun cardsInDarkMode() = save("cards-dark", dark = true) { CardGallery() }
 
-    private fun save(name: String, dark: Boolean) {
-        compose.setContent { EventLotteryTheme(dark) { CardGallery() } }
+    @Test
+    fun backsInLightMode() = save("backs-light", dark = false) { BackGallery() }
+
+    @Test
+    fun backsInDarkMode() = save("backs-dark", dark = true) { BackGallery() }
+
+    private fun save(name: String, dark: Boolean, cards: @Composable () -> Unit) {
+        compose.setContent { EventLotteryTheme(dark, cards) }
         val file = File("build/screenshots/$name.png")
         file.parentFile?.mkdirs()
         file.outputStream().use {
