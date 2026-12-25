@@ -22,9 +22,9 @@ val now: Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
 val swim: Event = openEvent("swim", now)
 
 /** A signed-in phone whose owner filled in their profile. Their ID is their name in lower case. */
-suspend fun PretendFirebase.personCalled(name: String): PretendFirebase.Phone {
+suspend fun PretendFirebase.personCalled(name: String, wantsNotifications: Boolean = true): PretendFirebase.Phone {
     val id = name.lowercase()
-    given("users/$id", Profile(name, "$id@example.com", createdAt = now.saved()))
+    given("users/$id", Profile(name, "$id@example.com", wantsNotifications = wantsNotifications, createdAt = now.saved()))
     return phoneOf(id)
 }
 

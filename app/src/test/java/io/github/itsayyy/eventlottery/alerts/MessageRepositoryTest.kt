@@ -92,6 +92,25 @@ class MessageRepositoryTest {
     }
 
     @Test
+    fun onlyThePeopleWhoWereJustDrawnHearThatTheyWereChosen() = runForReal {
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        firebase.givenEntry("Ben", EntryStatus.SELECTED)
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Sending.Sent(1), olga.messages.tellChosen("swim", listOf("ana"), "You got a spot."))
+        assertEquals(AlertKind.CHOSEN, firebase.phoneOf("ana").myAlerts().single().kind)
+        assertEquals(emptyList<Alert>(), firebase.phoneOf("ben").myAlerts())
+        assertEquals(AlertKind.CHOSEN, olga.myLogLines().single().kind)
+    }
+
+    @Test
+    fun someoneWhoTurnedNotificationsOffIsStillToldTheyWereChosen() = runForReal {
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        val ana = firebase.personCalled("Ana", wantsNotifications = false)
+        firebase.personCalled("Olga").messages.tellChosen("swim", listOf("ana"), "You got a spot.")
+        assertEquals("You got a spot.", ana.myAlerts().single().text)
+    }
+
+    @Test
     fun aLongWaitingListAllHearsIt() = runForReal {
         val names = List(31) { "Person$it" }
         names.forEach { firebase.givenEntry(it) }
