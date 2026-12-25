@@ -6,6 +6,7 @@ import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.answerDeadline
+import io.github.itsayyy.eventlottery.data.freeSpots
 import io.github.itsayyy.eventlottery.data.registrationAt
 import java.time.Instant
 
@@ -28,7 +29,8 @@ sealed interface Standing {
 
     data object Going : Standing
 
-    data object GaveUpSpot : Standing
+    /** [canUndo] is whether there's still time, and the spot is still free. */
+    data class GaveUpSpot(val canUndo: Boolean) : Standing
 
     data object DidNotAnswer : Standing
 
@@ -43,15 +45,14 @@ fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = wh
     else -> when (entry.status) {
         EntryStatus.WAITING ->
             if (drawnAt == null) Standing.InDraw(canComeBack = registrationAt(now) == Registration.Open) else Standing.NotPicked
-        EntryStatus.SELECTED -> {
-            val answerBy = checkNotNull(answerDeadline(entry)) { "Picked without a time" }
-            if (now > answerBy) Standing.DidNotAnswer else Standing.Picked(answerBy)
-        }
+        EntryStatus.SELECTED -> deadlineOf(entry).let { if (now > it) Standing.DidNotAnswer else Standing.Picked(it) }
         EntryStatus.ENROLLED -> Standing.Going
         EntryStatus.CANCELLED -> when (entry.cancelledBy) {
             CancelledBy.NO_ANSWER -> Standing.DidNotAnswer
             CancelledBy.ORGANIZER -> Standing.CancelledByOrganizer
-            CancelledBy.ENTRANT, null -> Standing.GaveUpSpot
+            CancelledBy.ENTRANT, null -> Standing.GaveUpSpot(canUndo = now <= deadlineOf(entry) && freeSpots > 0)
         }
     }
 }
+
+private fun Event.deadlineOf(entry: Entry): Instant = checkNotNull(answerDeadline(entry)) { "Picked without a time" }

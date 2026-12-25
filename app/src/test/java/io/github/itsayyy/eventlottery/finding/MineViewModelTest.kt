@@ -56,7 +56,7 @@ class MineViewModelTest {
             "chess" to Live.Here(openEvent("chess").copy(drawnAt = drawn)),
             "disco" to Live.Here(openEvent("disco").copy(drawnAt = drawn)),
         )
-        val expected = listOf("swim" to Standing.Going, "chess" to Standing.NotPicked, "disco" to Standing.GaveUpSpot)
+        val expected = listOf("swim" to Standing.Going, "chess" to Standing.NotPicked, "disco" to Standing.GaveUpSpot(canUndo = true))
         assertEquals(expected, model.shown())
     }
 

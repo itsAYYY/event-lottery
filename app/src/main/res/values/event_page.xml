@@ -1,0 +1,130 @@
+<!-- Everything the event page says. -->
+<resources>
+    <plurals name="days"><item quantity="one">%s day</item><item quantity="other">%s days</item></plurals>
+    <plurals name="hours"><item quantity="one">%s hour</item><item quantity="other">%s hours</item></plurals>
+    <plurals name="minutes"><item quantity="one">%s minute</item><item quantity="other">%s minutes</item></plurals>
+    <plurals name="spots"><item quantity="one">%s spot</item><item quantity="other">%s spots</item></plurals>
+    <!-- %1$s is a weekday like Monday, %2$s a day like Jan 11. -->
+    <string name="weekly_from">%1$ss from %2$s</string>
+    <!-- %1$s is a day, %2$s a time. -->
+    <string name="day_and_time">%1$s, %2$s</string>
+    <string name="day_at_time">%1$s at %2$s</string>
+
+    <!-- %1$s is a number, %2$s is like "20 spots". -->
+    <string name="event_waiting_for">%1$s waiting for %2$s</string>
+    <string name="event_free">Free</string>
+    <string name="event_run_by">Run by %s</string>
+    <string name="event_run_by_you">You\'re running this event</string>
+    <string name="event_location_needed">You need to share your location to join.</string>
+    <string name="event_how_it_works">How the draw works</string>
+
+    <!-- %s is like "2 days". -->
+    <string name="event_open_details">Joining closes in %s. After that, names are drawn at random.</string>
+    <string name="event_verified_details">Joining closes in %s. Only people with a verified account can join.</string>
+    <string name="event_time_left">%s left</string>
+    <!-- %s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="event_soon_details">Joining opens on %s. After it closes, names are drawn at random.</string>
+    <string name="event_soon">Joining opens %s</string>
+    <string name="event_full_details">The waiting list is full at %s people. If someone leaves, you can join.</string>
+    <string name="event_full">The waiting list is full</string>
+    <string name="event_closed_details">Joining has closed. Names are drawn from the people who joined in time.</string>
+    <string name="event_closed">Joining has closed</string>
+    <string name="event_in_draw">In the draw</string>
+    <string name="event_waiting_details">Joining has closed. The names will be drawn soon.</string>
+    <string name="event_leave_for_good">Leave the draw? You can\'t join again, because joining has closed.</string>
+    <string name="event_left_details">You\'re not in the draw any more.</string>
+    <string name="event_left">You left the draw</string>
+    <string name="event_picked">You got a spot</string>
+    <string name="event_picked_details">If you don\'t answer in time, you lose it.</string>
+    <string name="event_accept_by">Accept by %s</string>
+    <string name="event_going">You\'re going</string>
+    <string name="event_give_up_question">Give up your spot? Someone else will be drawn to take it.</string>
+    <string name="event_gave_up">You gave up your spot</string>
+    <string name="event_gave_up_details">Someone else can be drawn to take it.</string>
+    <string name="event_changed_your_mind">Changed your mind?</string>
+    <string name="event_not_picked">Not picked this time</string>
+    <string name="event_not_picked_details">If a spot opens up, there could be a round 2, and your name will be in it.</string>
+    <string name="event_still_in">Still in the draw</string>
+    <string name="event_late">You didn\'t answer in time</string>
+    <string name="event_late_details">Your spot can go to someone else now.</string>
+    <string name="event_cancelled">The organizer took back your spot</string>
+    <string name="event_cancelled_details">It can go to someone else now.</string>
+    <string name="event_spot_gone">Your spot is gone</string>
+    <string name="event_yours">Your event</string>
+    <string name="event_yours_open">Joining closes in %s. After that, you can draw the names.</string>
+    <string name="event_yours_soon">Joining opens on %s.</string>
+    <string name="event_yours_closed">Joining has closed. You can draw the names now.</string>
+    <string name="event_yours_drawn">The names are drawn.</string>
+    <string name="event_removed">This event was removed</string>
+    <string name="event_removed_details">There won\'t be a draw, and you don\'t have to do anything.</string>
+    <string name="event_old_details">This was saved earlier, so the numbers may have changed.</string>
+    <string name="event_offline">You\'re offline. You can join once you\'re connected.</string>
+    <string name="event_offline_in">You\'re offline. You can leave once you\'re connected.</string>
+    <string name="event_offline_other">You\'re offline. You can go on once you\'re connected.</string>
+
+    <string name="comments">Comments</string>
+    <string name="comments_none">No comments yet. Ask the first question.</string>
+    <string name="comments_failed">The comments won\'t load right now.</string>
+    <string name="comments_all">All %s comments</string>
+    <string name="comments_add">Add a comment</string>
+    <!-- %s is like "2 days". -->
+    <string name="time_ago">%s ago</string>
+    <string name="just_now">Just now</string>
+
+    <string name="event_loading">Getting the event</string>
+    <string name="event_failed">This event won\'t load</string>
+    <string name="event_failed_details">Check your connection, then try again.</string>
+    <string name="event_none">No event here</string>
+    <string name="event_none_details">This QR code doesn\'t lead to an event. It may be an old one.</string>
+    <string name="event_hidden">You can\'t open this event</string>
+    <string name="event_hidden_details">It\'s private, or it was removed.</string>
+
+    <string name="button_join">Join the draw</string>
+    <string name="button_leave">Leave the draw</string>
+    <string name="button_stay">Stay in the draw</string>
+    <string name="button_undo">Undo</string>
+    <string name="button_accept">Accept my spot</string>
+    <string name="button_decline">Decline</string>
+    <string name="button_give_up">Give up my spot</string>
+    <string name="button_give_it_up">Give it up</string>
+    <string name="button_keep">Keep my spot</string>
+    <string name="button_people">See who\'s waiting</string>
+    <string name="button_whats_on">See what\'s on</string>
+    <string name="button_try_again">Try again</string>
+    <string name="button_edit">Edit</string>
+    <string name="button_working">One moment…</string>
+    <string name="button_finding">Finding you…</string>
+    <string name="button_not_now">Not now</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="see_poster">See the poster bigger</string>
+    <!-- %s is the event's name. -->
+    <string name="poster_for">The poster for %s</string>
+
+    <string name="problem_no_connection">That didn\'t work. Check your connection and try again.</string>
+    <string name="problem_else">That didn\'t work. Try again in a moment.</string>
+    <string name="problem_spot_taken">Someone else has that spot now.</string>
+    <string name="problem_too_late">The time to answer is over.</string>
+
+    <!-- %s is the organizer's name. -->
+    <string name="where_title">Share where you are?</string>
+    <string name="where_details">%s asked for this. They\'ll see roughly where you joined from, on a map. We only check once, when you join.</string>
+    <string name="where_yes">Share and join</string>
+    <string name="where_refused_title">You can\'t join without it</string>
+    <string name="where_refused_details">%s only takes people who share their location for this event. You can allow it in your phone\'s settings.</string>
+    <string name="where_settings">Open settings</string>
+    <string name="where_lost_title">We can\'t find you</string>
+    <string name="where_lost_details">Check that location is turned on in your phone\'s settings, then try again.</string>
+    <string name="account_title">You need an account for this one</string>
+    <string name="account_details">%s only takes people with a verified account. Making one is free, and you keep everything you\'ve already joined.</string>
+    <string name="account_create">Create account</string>
+    <string name="account_log_in">Log in</string>
+    <string name="confirm_title">Confirm your email first</string>
+    <!-- %s is an email address. -->
+    <string name="confirm_details">We sent a link to %s. Open it, then come back and join.</string>
+    <string name="confirm_again">Send it again</string>
+    <string name="confirm_sent">Sent</string>
+    <string name="profile_title">Add your name first</string>
+    <string name="profile_details">The organizer sees the name and email of everyone in the draw. You only fill them in once.</string>
+    <string name="profile_yes">Open my profile</string>
+</resources>

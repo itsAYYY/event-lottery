@@ -59,9 +59,18 @@ class StandingTest {
     @Test
     fun aLostSpotSaysWhy() {
         val cancelled = picked.copy(status = EntryStatus.CANCELLED)
-        assertEquals(Standing.GaveUpSpot, drawn.standingOfAna(cancelled.copy(cancelledBy = CancelledBy.ENTRANT)))
+        assertEquals(Standing.GaveUpSpot(canUndo = true), drawn.standingOfAna(cancelled.copy(cancelledBy = CancelledBy.ENTRANT)))
         assertEquals(Standing.DidNotAnswer, drawn.standingOfAna(cancelled.copy(cancelledBy = CancelledBy.NO_ANSWER)))
         assertEquals(Standing.CancelledByOrganizer, drawn.standingOfAna(cancelled.copy(cancelledBy = CancelledBy.ORGANIZER)))
+    }
+
+    @Test
+    fun givingUpASpotCanBeUndoneInTimeWhileItIsFree() {
+        val gaveUp = picked.copy(status = EntryStatus.CANCELLED, cancelledBy = CancelledBy.ENTRANT)
+        val full = drawn.copy(takenSpots = drawn.spots)
+        assertEquals(Standing.GaveUpSpot(canUndo = true), drawn.standingOf("ana", gaveUp, deadline))
+        assertEquals(Standing.GaveUpSpot(canUndo = false), drawn.standingOf("ana", gaveUp, deadline.plusMillis(1)))
+        assertEquals(Standing.GaveUpSpot(canUndo = false), full.standingOfAna(gaveUp))
     }
 
     @Test
