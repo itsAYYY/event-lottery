@@ -5,7 +5,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import io.github.itsayyy.eventlottery.R
 
-private val Anton = FontFamily(Font(R.font.anton))
+/** Anton with its corners rounded, because the sharp ones feel harsh. */
+private val TallSoft = FontFamily(Font(R.font.tall_soft))
 
 private val HankenGrotesk = FontFamily(
     Font(R.font.hanken_grotesk_regular, FontWeight.Normal),
@@ -14,5 +15,5 @@ private val HankenGrotesk = FontFamily(
 )
 
 // To try another font, change one of these two lines. Nothing else in the app names a font.
-val TitleFont = Anton
+val TitleFont = TallSoft
 val ReadingFont = HankenGrotesk

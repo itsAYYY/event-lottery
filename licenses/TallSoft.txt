@@ -1,3 +1,7 @@
+Tall Soft is Anton with its corners rounded. It was changed for this app in
+December 2026 and holds fewer characters than Anton. Anton's licence, below,
+allows changing the font as long as the licence stays with it.
+
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
