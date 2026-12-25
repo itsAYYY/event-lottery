@@ -80,6 +80,13 @@ class EventFormTest {
     }
 
     @Test
+    fun aDayThatIsOverIsAMistakeBeforeThereIsATime() {
+        val today = LocalDate.of(2027, 1, 4)
+        assertEquals(DraftProblem.StartsInThePast, chess.copy(date = today.minusDays(1), time = null).problems()[Field.Date])
+        assertNull(chess.copy(date = today, time = null).problems()[Field.Date])
+    }
+
+    @Test
     fun pricesAreSavedInCents() {
         assertEquals(500, chess.toDraft(zone).priceCents)
         assertEquals(750, chess.copy(price = "7.5").toDraft(zone).priceCents)

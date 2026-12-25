@@ -100,6 +100,9 @@ fun EventForm.problems(now: Instant, zone: ZoneId, event: Event? = null): Map<Fi
     val found = if (event == null) draft.problems(now) else draft.problemsChanging(event, now)
     return buildMap {
         found.sorted().forEach { problem -> fieldsOf(problem).forEach { putIfAbsent(it, problem) } }
+        // Without a time there's no exact moment to check, but a day can be over by itself.
+        val today = now.atZone(zone).toLocalDate()
+        if (time == null && date != null && date < today) put(Field.Date, DraftProblem.StartsInThePast)
     }
 }
 
