@@ -13,6 +13,7 @@ import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -113,6 +114,18 @@ class EventRepositoryTest {
         assertEquals(Registration.Open, saved.registrationAt(opens))
         assertEquals(Registration.Open, saved.registrationAt(closes.minusSeconds(1)))
         assertEquals(Registration.Closed, saved.registrationAt(closes))
+    }
+
+    @Test
+    fun aNewEventHasNoWaitingListLimitUnlessOneWasChosen() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+
+        phone.events().create("swim", swimDraft)
+        phone.events().create("chess", swimDraft.copy(waitingListLimit = 50))
+
+        assertNull(phone.eventCalled("swim")!!.waitingListLimit)
+        assertEquals(50, phone.eventCalled("chess")!!.waitingListLimit)
     }
 
     @Test

@@ -85,6 +85,13 @@ class EventDraftTest {
     }
 
     @Test
+    fun theWaitingListLimitIsOptionalButNeverZero() {
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(waitingListLimit = null).problems(now))
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(waitingListLimit = 1).problems(now))
+        assertEquals(setOf(DraftProblem.WaitingListLimitBelowOne), swimDraft.copy(waitingListLimit = 0).problems(now))
+    }
+
+    @Test
     fun peopleGetBetweenOneAndThirtyDaysToAnswer() {
         assertEquals(setOf(DraftProblem.AnswerDaysOutOfRange), swimDraft.copy(answerDays = 0).problems(now))
         assertEquals(emptySet<DraftProblem>(), swimDraft.copy(answerDays = 1).problems(now))
