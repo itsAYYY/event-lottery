@@ -1,23 +1,154 @@
 package io.github.itsayyy.eventlottery.profile
 
+import android.os.Handler
+import android.os.Looper
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 
 /**
- * Uses Firebase's anonymous accounts. Firebase vouches for the ID on every request, which is what lets
- * the database rules trust it. An ID the app made up or read from the phone could be faked.
+ * Firebase Authentication. It vouches for the ID on every request, which is what lets the database rules
+ * trust it. It also keeps the passwords: they go straight to Firebase and are never saved by the app.
+ *
+ * The phone starts with an anonymous account. Adding an email or Google account to it is called linking,
+ * and keeps the ID.
  */
-class FirebaseSignIn(private val auth: FirebaseAuth) : SignInService {
-    override val savedUserId: String? get() = auth.currentUser?.uid
+class FirebaseSignIn(
+    private val auth: FirebaseAuth,
+    /**
+     * A second, separate sign-in. Firebase can only check a password by logging in, and logging in on [auth]
+     * would drop the phone's own ID before we know whether the email was confirmed.
+     */
+    private val spareAuth: FirebaseAuth,
+    private val guestThings: GuestThings,
+    /** Makes Google ask which account to use next time, instead of reusing the last one. */
+    private val forgetGoogleAccount: suspend () -> Unit,
+) : SignInService {
+    override val current: SignIn.Done? get() = auth.currentUser?.let { SignIn.Done(it.uid, it.toAccount()) }
 
-    override suspend fun signIn(): SignIn = try {
-        val user = auth.signInAnonymously().await().user
-        if (user != null) SignIn.Done(user.uid) else SignIn.Failed(SignIn.Reason.SomethingElse)
-    } catch (_: FirebaseNetworkException) {
-        SignIn.Failed(SignIn.Reason.NoConnection)
-    } catch (_: FirebaseException) {
-        SignIn.Failed(SignIn.Reason.SomethingElse)
+    override suspend fun signIn(): SignIn = when (attempt { auth.signInAnonymously().await() }) {
+        AccountResult.Done -> current ?: SignIn.Failed(SignIn.Reason.SomethingElse)
+        AccountResult.Problem.NoConnection -> SignIn.Failed(SignIn.Reason.NoConnection)
+        else -> SignIn.Failed(SignIn.Reason.SomethingElse)
     }
+
+    override suspend fun addEmail(email: String, password: String): AccountResult {
+        val added = attempt { phoneUser().linkWithCredential(EmailAuthProvider.getCredential(email, password)).await() }
+        // The account exists either way. If this email doesn't go out, there's a button to send it again.
+        if (added == AccountResult.Done) sendConfirmation()
+        return added
+    }
+
+    override suspend fun addGoogle(idToken: String) = attempt {
+        phoneUser().linkWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        // The database rules read the new account from the token, so get one that mentions it.
+        auth.currentUser?.getIdToken(true)?.await()
+    }
+
+    override suspend fun check(email: String, password: String): AccountResult {
+        var isConfirmed = false
+        val checked = attempt {
+            isConfirmed = spareAuth.signInWithEmailAndPassword(email, password).await().user?.isEmailVerified == true
+        }
+        spareAuth.signOut()
+        return if (checked == AccountResult.Done && !isConfirmed) AccountResult.Problem.EmailNotConfirmed else checked
+    }
+
+    override suspend fun logIn(email: String, password: String) = attempt {
+        auth.signInWithEmailAndPassword(email, password).await()
+    }
+
+    override suspend fun logInWithGoogle(idToken: String) = attempt {
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+    }
+
+    override suspend fun leftBehind(): AccountResult {
+        val nothing = AccountResult.LeavesBehind(draws = 0, events = 0)
+        return auth.currentUser?.let { guestThings.count(it.uid) } ?: nothing
+    }
+
+    override suspend fun sendConfirmation() = attempt {
+        auth.useAppLanguage()
+        auth.currentUser?.sendEmailVerification()?.await()
+    }
+
+    override suspend fun sendPasswordReset(email: String): AccountResult {
+        val sent = attempt {
+            auth.useAppLanguage()
+            auth.sendPasswordResetEmail(email).await()
+        }
+        // Older Firebase projects say when an email has no account. Keep that to ourselves.
+        return if (sent == AccountResult.Problem.WrongEmailOrPassword) AccountResult.Done else sent
+    }
+
+    override suspend fun refresh() {
+        // Without a connection nothing changes, and it's tried again the next time the app opens.
+        attempt {
+            val user = auth.currentUser ?: return@attempt
+            user.reload().await()
+            if (user.isEmailVerified) user.getIdToken(true).await()
+        }
+    }
+
+    override suspend fun signOut() {
+        auth.signOut()
+        waitUntilTheDatabaseKnows()
+        forgetGoogleAccount()
+    }
+
+    /** The person on this phone. If the first sign-in hasn't worked yet, this does it now. */
+    private suspend fun phoneUser(): FirebaseUser =
+        auth.currentUser ?: checkNotNull(auth.signInAnonymously().await().user)
+
+    private fun FirebaseUser.toAccount(): Account? {
+        if (isAnonymous) return null
+        val isGoogle = providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+        val address = email ?: providerData.firstNotNullOfOrNull { it.email }
+        return Account(address.orEmpty(), isConfirmed = isEmailVerified || isGoogle)
+    }
+
+    /**
+     * Firebase tells the database who is signed in a moment later, on the main thread. Something saved before
+     * that would be filed under the previous person and never sent. The main thread does things in order, so
+     * once it gets to this, the database has heard.
+     */
+    private suspend fun waitUntilTheDatabaseKnows() = suspendCancellableCoroutine { goOn ->
+        Handler(Looper.getMainLooper()).post { goOn.resume(Unit) }
+    }
+
+    private suspend fun attempt(request: suspend () -> Unit): AccountResult = try {
+        request()
+        waitUntilTheDatabaseKnows()
+        AccountResult.Done
+    } catch (failure: FirebaseException) {
+        problemWith(failure)
+    }
+}
+
+/** Turns Firebase's errors into the ones the app has something to say about. */
+internal fun problemWith(failure: FirebaseException): AccountResult.Problem = when (failure) {
+    is FirebaseNetworkException -> AccountResult.Problem.NoConnection
+    is FirebaseTooManyRequestsException -> AccountResult.Problem.TooManyTries
+    is FirebaseAuthUserCollisionException -> AccountResult.Problem.EmailTaken
+    // Firebase counts a weak password as a kind of wrong one, so this has to come first.
+    is FirebaseAuthWeakPasswordException -> AccountResult.Problem.PasswordTooWeak
+    is FirebaseAuthInvalidUserException -> AccountResult.Problem.WrongEmailOrPassword
+    is FirebaseAuthInvalidCredentialsException ->
+        if (failure.errorCode == "ERROR_INVALID_EMAIL") {
+            AccountResult.Problem.EmailInvalid
+        } else {
+            AccountResult.Problem.WrongEmailOrPassword
+        }
+    else -> AccountResult.Problem.SomethingElse
 }
