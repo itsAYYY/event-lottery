@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.draw
 
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.finding.EntryRepository
@@ -62,5 +63,70 @@ class PeopleRepositoryTest {
         firebase.givenWaiting("Ana")
         val people = PeopleRepository(firebase.phoneOf("ana").database)
         assertEquals(Live.Failed(Problem.NotAllowed), people.waiting("swim").first { it != Live.Loading })
+    }
+
+    @Test
+    fun selectedPeopleStartWithTheLeastTimeLeft() = runForReal {
+        firebase.given(closedEvent(spots = 2, takenSpots = 2).copy(drawnAt = daysAgo(2)))
+        firebase.given(entryOf("Ana", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(2)))
+        assertEquals(listOf("Ben", "Ana"), olgasPeople().selected("swim").names())
+    }
+
+    @Test
+    fun selectedPeopleAreOnlyTheOnesWhoHaveNotAnswered() = runForReal {
+        firebase.given(closedEvent(spots = 3, waitingCount = 1, takenSpots = 2).copy(drawnAt = daysAgo(1)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Cara", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(selectedAt = daysAgo(1)))
+        assertEquals(listOf("Ben"), olgasPeople().selected("swim").names())
+    }
+
+    @Test
+    fun peopleMoveToTheSelectedListWhenTheirNameIsDrawn() = runForReal {
+        firebase.given(closedEvent(spots = 1, waitingCount = 1))
+        firebase.givenWaiting("Ana")
+        val olga = firebase.phoneOf("olga").database
+        val selected = PeopleRepository(olga).selected("swim")
+        assertEquals(emptyList<String>(), selected.names())
+
+        DrawRepository(olga).drawNames("swim")
+
+        val drawn = selected.first { it is Live.Here && it.value.isNotEmpty() } as Live.Here
+        assertEquals(listOf("Ana"), drawn.value.map { it.name })
+    }
+
+    @Test
+    fun cancelledPeopleComeWithTheReason() = runForReal {
+        firebase.given(closedEvent(waitingCount = 1).copy(drawnAt = daysAgo(4)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.NO_ANSWER))
+        firebase.given(entryOf("Ben", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.ENTRANT))
+        firebase.given(entryOf("Cara", EntryStatus.CANCELLED).copy(cancelledBy = CancelledBy.ORGANIZER))
+
+        val cancelled = olgasPeople().cancelled("swim").first { it is Live.Here } as Live.Here
+
+        assertEquals(
+            listOf("Ben" to CancelledBy.ENTRANT, "Cara" to CancelledBy.ORGANIZER, "Dev" to CancelledBy.NO_ANSWER),
+            cancelled.value.map { it.name to it.cancelledBy },
+        )
+    }
+
+    @Test
+    fun namesAreSortedLikeAnAlphabet() {
+        val people = listOf("Zoe", "fay", "Élodie", "Dev").map { entryOf(it) }
+        assertEquals(listOf("Dev", "Élodie", "fay", "Zoe"), people.sortedByName().map { it.name })
+    }
+
+    @Test
+    fun enrolledPeopleAreOnlyTheOnesWhoAccepted() = runForReal {
+        firebase.given(closedEvent(spots = 3, waitingCount = 1, takenSpots = 3).copy(drawnAt = daysAgo(1)))
+        firebase.given(entryOf("Ana"))
+        firebase.given(entryOf("Ben", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Fay", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Cara", EntryStatus.ENROLLED).copy(selectedAt = daysAgo(1)))
+        firebase.given(entryOf("Dev", EntryStatus.CANCELLED).copy(selectedAt = daysAgo(1)))
+        assertEquals(listOf("Cara", "Fay"), olgasPeople().enrolled("swim").names())
     }
 }
