@@ -40,7 +40,13 @@ val Factory = viewModelFactory {
 }
 ```
 
-`account.userId` is who is using the phone. It arrives as soon as the phone is signed in, so a repository can wait for it. `account.state` says when signing in failed, and why.
+`account.userId` is who is using the phone. It arrives as soon as the phone is signed in, so a repository can wait for it. It changes when someone logs in or out, so collect it with `flatMapLatest`:
+
+```kotlin
+val mine = account.userId.flatMapLatest { userId -> database.entriesOf(userId).snapshots() }
+```
+
+`account.state` says more: when signing in failed and why, whether there's an account, and with `isVerified`, whether this person can join events for verified accounts.
 
 Changes to a shared folder go in a pull request of their own, so other work can pick them up first.
 
