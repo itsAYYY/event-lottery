@@ -29,18 +29,22 @@ fun CreateEventScreen(navController: NavController) {
 
     // On the first step, going back leaves. What was filled in is already kept on the phone.
     val goBack = { if (!model.back()) navController.popBackStack() }
-    BackHandler(enabled = state.step != FormStep.entries.first()) { goBack() }
+    BackHandler(enabled = state.filled.step != FormStep.entries.first()) { goBack() }
     CreateEventPage(
         state = state,
         today = LocalDate.now(),
         taps = CreateEventTaps(
-            form = FormTaps(onChange = model::change, onSwitch = model::change, onLeaveField = model::leaveField),
-            onBack = { goBack() },
-            onNext = model::next,
+            form = FormTaps(
+                onChange = model::change,
+                onSwitch = model::change,
+                onLeaveField = model::leaveField,
+                onNext = model::next,
+                onBack = { goBack() },
+                onJumped = model::jumped,
+            ),
             onCreate = model::create,
             onStartOver = model::startOver,
             onOpenProfile = { navController.navigate(MyProfile) },
-            onJumped = model::jumped,
         ),
     )
 }
@@ -49,15 +53,16 @@ fun CreateEventScreen(navController: NavController) {
 private fun Ready(state: CreateEventState, navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val code = remember(state.eventId, state.form.inviteOnly) { codeSquares(state.eventId, state.form.inviteOnly) }
-    val opensOn = state.form.opensOn?.takeIf { it > LocalDate.now() }
+    val form = state.filled.form
+    val code = remember(state.eventId, form.inviteOnly) { codeSquares(state.eventId, form.inviteOnly) }
+    val opensOn = form.opensOn?.takeIf { it > LocalDate.now() }
     EventReadyPage(
-        face = state.cardFace(),
+        face = form.cardFace(state.eventId),
         code = code,
         opensAt = opensOn?.atStartOfDay(ZoneId.systemDefault())?.toInstant(),
         taps = EventReadyTaps(
             onBack = { navController.popBackStack() },
-            onShare = { if (code != null) scope.launch { context.shareCode(state.form.name.trim(), code) } },
+            onShare = { if (code != null) scope.launch { context.shareCode(form.name.trim(), code) } },
             onSeeEvent = {
                 navController.navigate(EventPage(state.eventId)) { popUpTo<CreateEvent> { inclusive = true } }
             },

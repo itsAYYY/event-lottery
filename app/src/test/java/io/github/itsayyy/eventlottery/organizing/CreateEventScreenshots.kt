@@ -49,7 +49,7 @@ class CreateEventScreenshots {
         opensOn = today,
         closesOn = LocalDate.of(2027, 1, 18),
     )
-    private val noTaps = CreateEventTaps(FormTaps({ _, _ -> }, {}, {}), {}, {}, {}, {}, {}, {})
+    private val noTaps = CreateEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {})
 
     private fun show(dark: Boolean = false, content: @Composable () -> Unit) = compose.setContent { EventLotteryTheme(dark, content) }
 
@@ -58,10 +58,10 @@ class CreateEventScreenshots {
         compose.onRoot().saveScreenshot(name)
     }
 
-    private fun at(step: FormStep, form: EventForm = chess) = CreateEventState(eventId, form, step)
+    private fun at(step: FormStep, form: EventForm = chess) = CreateEventState(eventId, FormState(form, step))
 
     private fun withMistakes(step: FormStep, form: EventForm) =
-        at(step, form).copy(problems = form.problems(noon, ZoneOffset.UTC), checked = Field.entries.toSet())
+        CreateEventState(eventId, FormState(form, step, form.problems(noon, ZoneOffset.UTC), checked = Field.entries.toSet()))
 
     @Test
     fun anEmptyForm() = save("create-1-empty", at(FormStep.About, EventForm(opensOn = today)))
