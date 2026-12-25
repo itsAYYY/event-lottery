@@ -1,0 +1,109 @@
+# The database
+
+Everything is saved in Cloud Firestore. The app has no server of its own, so the security rules do the job of one: they check every change and refuse the ones that aren't allowed.
+
+- The rules are in [`firebase/firestore.rules`](../firebase/firestore.rules), and their tests in [`firebase/tests`](../firebase/tests).
+- The Kotlin classes for each document, and the paths to them, are in the app's [`data`](../app/src/main/java/io/github/itsayyy/eventlottery/data) folder.
+
+If you change a field, change it in both places. `RulesMatchTest` fails when they don't match.
+
+## What is saved where
+
+| Path | What it is | Who can read it |
+|---|---|---|
+| `users/{person}` | A profile | That person, admins |
+| `users/{person}/alerts/{alert}` | Something an organizer told them | That person, admins |
+| `contacts/{contact}/people/{person}` | Lets an organizer find someone to invite | Anyone who types the exact name, email or phone |
+| `events/{event}` | An event | Everyone signed in, unless it's invite-only or removed |
+| `events/{event}/entries/{person}` | One person's place in the draw | That person, the organizers, admins |
+| `events/{event}/invites/{person}` | An invite to the waiting list, or to be a co-organizer | That person, the organizers, admins |
+| `events/{event}/comments/{comment}` | A comment | Everyone who can see the event |
+| `posters/{event}` | The poster and how it sits on the card | Everyone who can see the event |
+| `alertLog/{line}` | One line for every message sent | Admins, and whoever sent it |
+| `admins/{person}` | An empty document. Having one makes someone an admin | That person, admins |
+
+`{person}` is always the ID that the phone signed in with.
+
+## Events
+
+| Field | Meaning |
+|---|---|
+| `name`, `description`, `place` | What people read. The description can be empty |
+| `startsAt`, `endsAt`, `repeatsWeekly` | When it is. `endsAt` can be null |
+| `priceCents` | 1500 is $15. Zero is free |
+| `ownerId`, `ownerName` | Who created it. These never change |
+| `organizerIds` | Everyone who can run it: the owner first, then co-organizers, 10 at most |
+| `inviteOnly` | A private event. It isn't listed, and people can only join with an invite |
+| `registrationOpensAt`, `registrationClosesAt` | When people can join |
+| `spots` | How many people get in. It's the number in the card's corner |
+| `waitingListLimit` | How many people can join, or null for no limit |
+| `needsLocation` | Whether joining asks for a location |
+| `answerDays` | How long someone has to answer after being picked. It can't change after the first draw |
+| `waitingCount` | People in the draw right now |
+| `takenSpots` | People who were picked or accepted. Never more than `spots` |
+| `drawnAt` | When names were first drawn, or null |
+| `hasPoster` | Whether `posters/{event}` exists |
+| `removed` | Taken down. Events are never deleted, so the people who joined can still see what happened |
+| `createdAt` | When it was created |
+
+## Entries
+
+| Status | Meaning | Can become |
+|---|---|---|
+| `WAITING` | In the draw. People who weren't picked stay here, because there could be another round | `SELECTED` |
+| `SELECTED` | Picked, and hasn't answered | `ENROLLED`, `CANCELLED` |
+| `ENROLLED` | Accepted | `SELECTED` (taking it back in time), `CANCELLED` |
+| `CANCELLED` | Was picked but isn't going. `cancelledBy` says whether they declined (`ENTRANT`), the organizer cancelled them (`ORGANIZER`), or time ran out (`NO_ANSWER`) | `SELECTED` (taking back a decline in time, if the spot is still free) |
+
+Leaving the draw deletes the entry. There is no "left" status.
+
+The time to answer ends `answerDays` days after `selectedAt`. `answerDeadline` works that out. Nothing happens by itself when it passes: the rules stop accepting an answer, and the organizer's app marks the entry `NO_ANSWER` when they draw a replacement.
+
+An entry keeps a copy of the person's name and email, so organizers can see their list without reading profiles. When a profile changes, its entries are updated too.
+
+## What has to be saved together
+
+The rules look at all the changes in one batch or transaction. These belong together, and the rules refuse half of them.
+
+| To do this | Save these together |
+|---|---|
+| Join | The new entry, and `waitingCount` + 1. Use a transaction, so two people can't take the last place |
+| Join by invite | The same, and the invite set to `ACCEPTED` |
+| Leave | Delete the entry, and `waitingCount` − 1 |
+| Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots` and `drawnAt`. Use a transaction |
+| Decline | The entry set to `CANCELLED`, and `takenSpots` − 1 |
+| Take back a decline | The entry set to `SELECTED`, and `takenSpots` + 1 |
+| Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
+| Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
+| Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED` |
+| Add or remove a poster | The poster, and `hasPoster` |
+| Send a message | One line in `alertLog`, and an alert for each person with that line's ID in `logId` |
+| Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply |
+| Delete a profile | One event at a time: the entry and that event's count. Then the alerts, the contacts and the profile |
+
+Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat.
+
+## Limits to know about
+
+- **Alerts: 15 people in one batch.** Rules may only look up 20 documents for each batch, and every alert needs a lookup. For more people, save the log line with the first 15, then send the rest in more batches with the same `logId`.
+- **Drawing has no such limit.** Fifty names at once is tested.
+- **The rules can't count.** They stop an event from being overfilled by its own numbers, but they trust the organizer's app to change `takenSpots` by the number of people it picked.
+- **Nothing runs while every phone is closed.** Alerts are saved right away, but a phone only shows one once the app looks for it.
+- **Poster pictures** are saved in the document itself, up to 700 KB. If they move to Firebase's file storage, only the `image` field changes.
+
+## Search indexes
+
+Searches that combine fields need an index, listed in [`firebase/firestore.indexes.json`](../firebase/firestore.indexes.json). The emulator doesn't ask for them but the real database does, so add one there with any new search.
+
+## Run it on your computer
+
+You need Node 22 and Java 21.
+
+```
+cd firebase
+npm install
+npm test            # tests the rules
+npm run emulators   # starts a pretend Firebase that the debug app connects to
+```
+
+The emulators' own page, at http://localhost:4000, shows what's saved. To make yourself an admin there, add an empty document to `admins` whose ID is your user ID.

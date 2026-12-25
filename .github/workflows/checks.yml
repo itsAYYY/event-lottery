@@ -50,6 +50,32 @@ jobs:
           path: app/build/screenshots
           if-no-files-found: ignore
 
+  rules:
+    name: Test the database rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      # The Firebase emulator needs Java.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('firebase/package-lock.json') }}
+      - run: npm ci
+      - run: npm test
+
   # Pull requests show screenshots of what changed. They live on a branch of their own, which only
   # ever has one commit, so the pictures never add to the size of the app's history.
   screenshots:

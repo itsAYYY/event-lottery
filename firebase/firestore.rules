@@ -1,0 +1,556 @@
+rules_version = '2';
+
+// Who may read and change what. doc/database.md explains each collection.
+//
+// The app has no server of its own, so these rules are what keeps the lottery fair: they check the
+// registration dates, the waiting list limit, the number of spots and the time left to answer.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- People ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function profileAfter(uid) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function hasProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // ---------- Small helpers ----------
+
+    function text(value, longest) {
+      return value is string && value.size() > 0 && value.size() <= longest;
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---------- Events ----------
+
+    function eventBefore(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
+    // What the event will look like once everything saved together is in.
+    function eventAfter(eventId) {
+      return getAfter(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
+    function entryPath(eventId, uid) {
+      return /databases/$(database)/documents/events/$(eventId)/entries/$(uid);
+    }
+
+    function invitePath(eventId, uid) {
+      return /databases/$(database)/documents/events/$(eventId)/invites/$(uid);
+    }
+
+    function isOrganizer(eventId) {
+      return signedIn() && request.auth.uid in eventBefore(eventId).organizerIds;
+    }
+
+    // Everyone sees public events. Invite-only and removed ones are for the people who are part of them.
+    function canSee(eventId, event) {
+      return signedIn() && (
+        (!event.inviteOnly && !event.removed)
+        || request.auth.uid in event.organizerIds
+        || exists(entryPath(eventId, request.auth.uid))
+        || exists(invitePath(eventId, request.auth.uid))
+        || isAdmin()
+      );
+    }
+
+    match /admins/{uid} {
+      // Nobody can make themselves an admin from the app. This list is only changed in the Firebase console.
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      function validProfile(profile) {
+        return profile.keys().hasAll(['name', 'email', 'phone', 'wantsNotifications', 'createdAt'])
+          && profile.keys().hasOnly(['name', 'email', 'phone', 'wantsNotifications', 'createdAt'])
+          && text(profile.name, 80)
+          && text(profile.email, 254)
+          && profile.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+          // Emails are always saved in lower case, so one person can't end up with two spellings.
+          && profile.email == profile.email.lower()
+          && (profile.phone == null || (profile.phone is string && profile.phone.matches('[+]?[0-9]{7,15}')))
+          && profile.wantsNotifications is bool;
+      }
+
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isMe(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMe(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isMe(uid) || isAdmin();
+
+      match /alerts/{alertId} {
+        function sentProperly(alert) {
+          let log = getAfter(/databases/$(database)/documents/alertLog/$(alert.logId)).data;
+          return isOrganizer(alert.eventId)
+            && (existsAfter(entryPath(alert.eventId, uid)) || existsAfter(invitePath(alert.eventId, uid)))
+            // Nothing reaches anyone without a matching line in the log that admins can read.
+            && log.senderId == request.auth.uid
+            && log.eventId == alert.eventId
+            && log.kind == alert.kind
+            && log.text == alert.text;
+        }
+
+        allow read: if isMe(uid) || isAdmin();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasAll(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
+          && request.resource.data.keys().hasOnly(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
+          && request.resource.data.sentAt == request.time
+          && request.resource.data.readAt == null
+          && request.resource.data.eventName == eventBefore(request.resource.data.eventId).name
+          && sentProperly(request.resource.data);
+        allow update: if isMe(uid)
+          && onlyChanges(['readAt'])
+          && request.resource.data.readAt == request.time;
+        allow delete: if isMe(uid) || isAdmin();
+      }
+    }
+
+    // Lets an organizer find someone to invite, but only by typing their exact name, email or phone.
+    // Lists of everyone's details can't be read.
+    match /contacts/{contact}/people/{uid} {
+      function isInMyProfile() {
+        let profile = profileAfter(uid);
+        return contact == 'name:' + profile.name.lower()
+          || contact == 'email:' + profile.email
+          || (profile.phone != null && contact == 'phone:' + profile.phone);
+      }
+
+      allow read: if signedIn();
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name == profileAfter(uid).name
+        && isInMyProfile();
+      allow delete: if isMe(uid) || isAdmin();
+    }
+
+    match /alertLog/{logId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.senderId == request.auth.uid);
+      allow create: if isOrganizer(request.resource.data.eventId)
+        && request.resource.data.keys().hasAll(['eventId', 'eventName', 'senderId', 'senderName', 'kind', 'audience', 'text', 'recipients', 'sentAt'])
+        && request.resource.data.keys().hasOnly(['eventId', 'eventName', 'senderId', 'senderName', 'kind', 'audience', 'text', 'recipients', 'sentAt'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderName == profileAfter(request.auth.uid).name
+        && request.resource.data.eventName == eventBefore(request.resource.data.eventId).name
+        && request.resource.data.kind in ['CHOSEN', 'NOT_CHOSEN', 'WAITING_LIST_INVITE', 'CO_ORGANIZER_INVITE', 'MESSAGE']
+        && request.resource.data.audience in ['WAITING', 'SELECTED', 'CANCELLED', 'INVITED']
+        && text(request.resource.data.text, 500)
+        && request.resource.data.recipients is int
+        && request.resource.data.recipients > 0
+        && request.resource.data.sentAt == request.time;
+      // A log that can be edited isn't a log.
+      allow update, delete: if false;
+    }
+
+    match /posters/{eventId} {
+      function validPoster(poster) {
+        return poster.keys().hasAll(['eventId', 'image', 'zoom', 'x', 'y', 'background', 'corners', 'updatedAt'])
+          && poster.keys().hasOnly(['eventId', 'image', 'zoom', 'x', 'y', 'background', 'corners', 'updatedAt'])
+          && poster.eventId == eventId
+          // A document can hold 1 MB at most.
+          && poster.image is bytes && poster.image.size() > 0 && poster.image.size() <= 700 * 1024
+          && poster.zoom is number && poster.zoom > 0 && poster.zoom <= 3
+          && poster.x is number && poster.y is number
+          && poster.background is string && poster.background.matches('#[0-9A-F]{6}')
+          && poster.corners is bool
+          && poster.updatedAt == request.time;
+      }
+
+      allow get: if canSee(eventId, eventBefore(eventId));
+      allow list: if isAdmin();
+      // Checked against the event as it will be, so a new event can be saved together with its poster.
+      allow create, update: if signedIn()
+        && request.auth.uid in eventAfter(eventId).organizerIds
+        && validPoster(request.resource.data)
+        && eventAfter(eventId).hasPoster;
+      allow delete: if (isOrganizer(eventId) || isAdmin()) && !eventAfter(eventId).hasPoster;
+    }
+
+    match /events/{eventId} {
+      function validEvent(event) {
+        return event.keys().hasAll(eventFields())
+          && event.keys().hasOnly(eventFields())
+          && validDetails(event)
+          && validDates(event)
+          && validNumbers(event);
+      }
+
+      function eventFields() {
+        return [
+          'name', 'description', 'place', 'startsAt', 'endsAt', 'repeatsWeekly', 'priceCents',
+          'ownerId', 'ownerName', 'organizerIds', 'inviteOnly', 'registrationOpensAt', 'registrationClosesAt',
+          'spots', 'waitingListLimit', 'needsLocation', 'answerDays', 'waitingCount', 'takenSpots',
+          'drawnAt', 'hasPoster', 'removed', 'createdAt'
+        ];
+      }
+
+      function validDetails(event) {
+        return text(event.name, 80)
+          && event.description is string && event.description.size() <= 2000
+          && text(event.place, 200)
+          && event.repeatsWeekly is bool
+          && event.inviteOnly is bool
+          && event.needsLocation is bool
+          && event.hasPoster is bool
+          && event.removed is bool;
+      }
+
+      function validDates(event) {
+        return event.registrationOpensAt is timestamp
+          && event.registrationClosesAt is timestamp
+          && event.startsAt is timestamp
+          && event.registrationOpensAt < event.registrationClosesAt
+          && event.registrationClosesAt <= event.startsAt
+          && (event.endsAt == null || (event.endsAt is timestamp && event.endsAt > event.startsAt));
+      }
+
+      function validNumbers(event) {
+        return event.priceCents is int && event.priceCents >= 0
+          && event.spots is int && event.spots >= 1 && event.spots <= 10000
+          && (event.waitingListLimit == null || (event.waitingListLimit is int && event.waitingListLimit >= 1))
+          && event.answerDays is int && event.answerDays >= 1 && event.answerDays <= 30
+          && event.waitingCount is int && event.waitingCount >= 0
+          // However often the organizer draws, an event can't be overfilled.
+          && event.takenSpots is int && event.takenSpots >= 0 && event.takenSpots <= event.spots;
+      }
+
+      function isOwner() {
+        return isMe(resource.data.ownerId);
+      }
+
+      // Only the owner picks co-organizers, and never someone who is in the draw.
+      function organizersStayFair() {
+        let before = resource.data.organizerIds;
+        let after = request.resource.data.organizerIds;
+        return after == before
+          || (isOwner() && removesOrganizers(before, after))
+          || (isOwner() && addsOneOrganizer(before, after) && !existsAfter(entryPath(eventId, after[before.size()])));
+      }
+
+      function removesOrganizers(before, after) {
+        return after.size() < before.size() && resource.data.ownerId in after && before.hasAll(after);
+      }
+
+      function addsOneOrganizer(before, after) {
+        return before.size() < 10
+          && after.size() == before.size() + 1
+          && after[0:before.size()] == before
+          && !(after[before.size()] in before);
+      }
+
+      function organizerEdit() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return request.auth.uid in before.organizerIds
+          && validEvent(after)
+          && after.ownerId == before.ownerId
+          && after.ownerName == before.ownerName
+          && after.createdAt == before.createdAt
+          && organizersStayFair()
+          && after.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
+          && (after.removed == before.removed || (isOwner() && after.removed))
+          && (after.drawnAt == before.drawnAt || (before.drawnAt == null && after.drawnAt == request.time))
+          // People who were drawn have already been told how long they have.
+          && (before.drawnAt == null || after.answerDays == before.answerDays);
+      }
+
+      function acceptsCoOrganizerInvite() {
+        let uid = request.auth.uid;
+        return onlyChanges(['organizerIds'])
+          && addsOneOrganizer(resource.data.organizerIds, request.resource.data.organizerIds)
+          && request.resource.data.organizerIds[resource.data.organizerIds.size()] == uid
+          && get(invitePath(eventId, uid)).data.kind == 'CO_ORGANIZER'
+          && get(invitePath(eventId, uid)).data.status == 'PENDING'
+          && getAfter(invitePath(eventId, uid)).data.status == 'ACCEPTED'
+          && !existsAfter(entryPath(eventId, uid));
+      }
+
+      function countsChange(waiting, taken) {
+        return request.resource.data.waitingCount == resource.data.waitingCount + waiting
+          && request.resource.data.takenSpots == resource.data.takenSpots + taken;
+      }
+
+      // Someone's own entry and the event's counts always change together, so the counts stay true.
+      function countsFollowMyEntry() {
+        let entry = entryPath(eventId, request.auth.uid);
+        return onlyChanges(['waitingCount', 'takenSpots'])
+          && request.resource.data.takenSpots <= resource.data.spots
+          && (
+            (!exists(entry) && existsAfter(entry) && countsChange(1, 0))
+            || (exists(entry) && !existsAfter(entry) && (
+              (get(entry).data.status == 'WAITING' && countsChange(-1, 0))
+              || (get(entry).data.status in ['SELECTED', 'ENROLLED'] && countsChange(0, -1))
+            ))
+            || (exists(entry) && existsAfter(entry) && (
+              (get(entry).data.status in ['SELECTED', 'ENROLLED']
+                && getAfter(entry).data.status == 'CANCELLED' && countsChange(0, -1))
+              || (get(entry).data.status == 'CANCELLED'
+                && getAfter(entry).data.status == 'SELECTED' && countsChange(0, 1))
+            ))
+          );
+      }
+
+      // Admins can take down an event or its poster, and fix the counts when they remove a person.
+      function adminEdit() {
+        return isAdmin()
+          && onlyChanges(['removed', 'hasPoster', 'waitingCount', 'takenSpots'])
+          && !(resource.data.removed && !request.resource.data.removed)
+          && !(request.resource.data.hasPoster && !resource.data.hasPoster)
+          && request.resource.data.waitingCount >= 0
+          && request.resource.data.waitingCount <= resource.data.waitingCount
+          && request.resource.data.takenSpots >= 0
+          && request.resource.data.takenSpots <= resource.data.takenSpots;
+      }
+
+      // An event that doesn't exist reads as empty, so the app can say so instead of showing an error.
+      allow get: if signedIn() && (resource == null || canSee(eventId, resource.data));
+      allow list: if signedIn() && (
+        (resource.data.inviteOnly == false && resource.data.removed == false)
+        || request.auth.uid in resource.data.organizerIds
+        || isAdmin()
+      );
+      allow create: if signedIn() && hasProfile()
+        && validEvent(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerName == profileAfter(request.auth.uid).name
+        && request.resource.data.organizerIds == [request.auth.uid]
+        && request.resource.data.waitingCount == 0
+        && request.resource.data.takenSpots == 0
+        && request.resource.data.drawnAt == null
+        && request.resource.data.removed == false
+        && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && (organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
+      // Events are marked as removed, never deleted, so the people who joined can still see what happened.
+      allow delete: if false;
+
+      match /entries/{uid} {
+        function entryFields() {
+          return ['userId', 'eventId', 'name', 'email', 'status', 'joinedAt', 'location', 'selectedAt', 'answeredAt', 'cancelledBy'];
+        }
+
+        function registrationIsOpen(event) {
+          return !event.removed
+            && request.time >= event.registrationOpensAt
+            && request.time < event.registrationClosesAt;
+        }
+
+        function hasRoom(event) {
+          return event.waitingListLimit == null || event.waitingCount < event.waitingListLimit;
+        }
+
+        function acceptedInvite() {
+          return getAfter(invitePath(eventId, uid)).data.kind == 'WAITING_LIST'
+            && getAfter(invitePath(eventId, uid)).data.status == 'ACCEPTED';
+        }
+
+        function matchesMyProfile(entry) {
+          return entry.name == profileAfter(uid).name && entry.email == profileAfter(uid).email;
+        }
+
+        function joins(entry) {
+          let event = eventBefore(eventId);
+          return isMe(uid)
+            && registrationIsOpen(event)
+            && hasRoom(event)
+            && !(uid in eventAfter(eventId).organizerIds)
+            && (!event.inviteOnly || acceptedInvite())
+            && eventAfter(eventId).waitingCount == event.waitingCount + 1
+            && entry.keys().hasAll(entryFields())
+            && entry.keys().hasOnly(entryFields())
+            && entry.userId == uid
+            && entry.eventId == eventId
+            && matchesMyProfile(entry)
+            && entry.status == 'WAITING'
+            && entry.joinedAt == request.time
+            && (event.needsLocation ? entry.location is latlng : entry.location == null)
+            && entry.selectedAt == null
+            && entry.answeredAt == null
+            && entry.cancelledBy == null;
+        }
+
+        function moves(from, to) {
+          return resource.data.status in from && request.resource.data.status == to;
+        }
+
+        function stillTimeToAnswer() {
+          return request.time <= resource.data.selectedAt + duration.value(eventBefore(eventId).answerDays, 'd');
+        }
+
+        function isDrawn() {
+          return moves(['WAITING'], 'SELECTED')
+            && onlyChanges(['status', 'selectedAt'])
+            && request.resource.data.selectedAt == request.time
+            && request.time >= eventBefore(eventId).registrationClosesAt
+            && !eventBefore(eventId).removed
+            && eventAfter(eventId).drawnAt != null;
+        }
+
+        function isCancelledByOrganizer() {
+          return moves(['SELECTED'], 'CANCELLED')
+            && onlyChanges(['status', 'cancelledBy'])
+            && (request.resource.data.cancelledBy == 'ORGANIZER'
+              || (request.resource.data.cancelledBy == 'NO_ANSWER' && !stillTimeToAnswer()));
+        }
+
+        function accepts() {
+          return moves(['SELECTED'], 'ENROLLED')
+            && onlyChanges(['status', 'answeredAt'])
+            && request.resource.data.answeredAt == request.time
+            && !eventBefore(eventId).removed
+            && stillTimeToAnswer();
+        }
+
+        function declines() {
+          return moves(['SELECTED', 'ENROLLED'], 'CANCELLED')
+            && onlyChanges(['status', 'answeredAt', 'cancelledBy'])
+            && request.resource.data.answeredAt == request.time
+            && request.resource.data.cancelledBy == 'ENTRANT'
+            && eventAfter(eventId).takenSpots == eventBefore(eventId).takenSpots - 1;
+        }
+
+        function takesBackAccept() {
+          return moves(['ENROLLED'], 'SELECTED')
+            && onlyChanges(['status', 'answeredAt'])
+            && request.resource.data.answeredAt == null
+            && stillTimeToAnswer();
+        }
+
+        // Only works while the spot is still free, because the event's own rules stop it from overfilling.
+        function takesBackDecline() {
+          return moves(['CANCELLED'], 'SELECTED')
+            && resource.data.cancelledBy == 'ENTRANT'
+            && onlyChanges(['status', 'answeredAt', 'cancelledBy'])
+            && request.resource.data.answeredAt == null
+            && request.resource.data.cancelledBy == null
+            && stillTimeToAnswer()
+            && eventAfter(eventId).takenSpots == eventBefore(eventId).takenSpots + 1;
+        }
+
+        function followsMyProfile() {
+          return onlyChanges(['name', 'email']) && matchesMyProfile(request.resource.data);
+        }
+
+        function leavesTheCountsRight() {
+          let before = eventBefore(eventId);
+          let after = eventAfter(eventId);
+          return resource.data.status == 'CANCELLED'
+            || (resource.data.status == 'WAITING' && after.waitingCount == before.waitingCount - 1)
+            || (resource.data.status in ['SELECTED', 'ENROLLED'] && after.takenSpots == before.takenSpots - 1);
+        }
+
+        allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
+        allow create: if joins(request.resource.data);
+        allow update: if (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()))
+          || (isMe(uid) && (accepts() || declines() || takesBackAccept() || takesBackDecline() || followsMyProfile()));
+        allow delete: if (isMe(uid) && leavesTheCountsRight())
+          || isAdmin()
+          // Someone who becomes a co-organizer leaves the draw at the same moment.
+          || (isOrganizer(eventId) && uid in eventAfter(eventId).organizerIds);
+      }
+
+      match /invites/{uid} {
+        function inviteFields() {
+          return ['userId', 'eventId', 'eventName', 'name', 'kind', 'status', 'invitedBy', 'invitedAt', 'answeredAt'];
+        }
+
+        function invites(invite) {
+          let event = eventBefore(eventId);
+          return request.auth.uid in event.organizerIds
+            && !event.removed
+            && invite.keys().hasAll(inviteFields())
+            && invite.keys().hasOnly(inviteFields())
+            && invite.userId == uid
+            && invite.eventId == eventId
+            && invite.eventName == event.name
+            && text(invite.name, 80)
+            && invite.status == 'PENDING'
+            && invite.invitedBy == request.auth.uid
+            && invite.invitedAt == request.time
+            && invite.answeredAt == null
+            && !(uid in event.organizerIds)
+            && (
+              (invite.kind == 'WAITING_LIST' && event.inviteOnly && !exists(entryPath(eventId, uid)))
+              || (invite.kind == 'CO_ORGANIZER' && isMe(event.ownerId))
+            );
+        }
+
+        function answers() {
+          return onlyChanges(['status', 'answeredAt'])
+            && resource.data.status == 'PENDING'
+            && request.resource.data.answeredAt == request.time
+            && (
+              request.resource.data.status == 'DECLINED'
+              || (request.resource.data.status == 'ACCEPTED' && (
+                // Accepting and joining happen together, so nobody is left halfway.
+                (resource.data.kind == 'WAITING_LIST' && existsAfter(entryPath(eventId, uid)))
+                || (resource.data.kind == 'CO_ORGANIZER' && uid in eventAfter(eventId).organizerIds)
+              ))
+            );
+        }
+
+        allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
+        allow create: if signedIn() && invites(request.resource.data);
+        // An organizer can invite someone again after they said no.
+        allow update: if (isMe(uid) && answers()) || (signedIn() && invites(request.resource.data));
+        allow delete: if isMe(uid) || isOrganizer(eventId) || isAdmin();
+      }
+
+      match /comments/{commentId} {
+        allow read: if canSee(eventId, eventBefore(eventId));
+        allow create: if canSee(eventId, eventBefore(eventId))
+          && !eventBefore(eventId).removed
+          && request.resource.data.keys().hasAll(['authorId', 'authorName', 'text', 'byOrganizer', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'text', 'byOrganizer', 'createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName == profileAfter(request.auth.uid).name
+          && text(request.resource.data.text, 500)
+          && request.resource.data.byOrganizer == (request.auth.uid in eventBefore(eventId).organizerIds)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
+          || isOrganizer(eventId)
+          || isAdmin();
+      }
+    }
+
+    // ---------- Searches across every event ----------
+
+    match /{path=**}/entries/{uid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /{path=**}/invites/{uid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /{path=**}/comments/{commentId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.authorId == request.auth.uid);
+    }
+  }
+}
