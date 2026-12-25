@@ -4,6 +4,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.util.CustomClassMapper
@@ -55,6 +56,12 @@ class DocumentsTest {
             GeoPoint(53.5, -113.5), moment, moment, CancelledBy.NO_ANSWER,
         )
         assertEquals(entry, savedAndReadBack(entry))
+    }
+
+    @Test
+    fun aNewEntryLeavesTheTimeToTheServer() {
+        val saved = CustomClassMapper.convertToPlainJavaTypes(Entry()) as Map<*, *>
+        assertEquals(FieldValue.serverTimestamp(), saved["joinedAt"])
     }
 
     @Test
