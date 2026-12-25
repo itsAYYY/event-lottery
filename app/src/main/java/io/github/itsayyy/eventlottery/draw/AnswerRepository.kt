@@ -5,10 +5,12 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
+import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.freeSpots
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
@@ -25,6 +27,9 @@ enum class AnswerResult {
 
     /** They weren't picked, or the organizer has given their spot away. */
     NoSpot,
+
+    /** They declined, and someone else has their spot now. */
+    SpotTaken,
 
     /** There won't be an event to go to. */
     EventRemoved,
@@ -49,17 +54,47 @@ class AnswerRepository(private val database: Database, private val account: Phon
         }
     }
 
+    /** Gives up a spot, before or after accepting it. It's free for someone else right away. */
+    suspend fun decline(eventId: String): AnswerResult = answer(eventId, ifRefused = AnswerResult.SomethingElse) { event, entry, place ->
+        when {
+            entry.cancelledBy == CancelledBy.ENTRANT -> AnswerResult.Saved
+            entry.status != EntryStatus.SELECTED && entry.status != EntryStatus.ENROLLED -> AnswerResult.NoSpot
+            else -> {
+                update(
+                    place,
+                    mapOf(
+                        "status" to EntryStatus.CANCELLED,
+                        "answeredAt" to FieldValue.serverTimestamp(),
+                        "cancelledBy" to CancelledBy.ENTRANT,
+                    ),
+                )
+                changeTakenSpots(event, by = -1)
+                AnswerResult.Saved
+            }
+        }
+    }
+
     /** Goes back to the moment before they answered. They have as much time left as they would have had. */
-    suspend fun undo(eventId: String): AnswerResult = answer(eventId, ifRefused = AnswerResult.TooLate) { _, entry, place ->
-        when (entry.status) {
-            EntryStatus.SELECTED -> AnswerResult.Saved
-            EntryStatus.ENROLLED -> {
+    suspend fun undo(eventId: String): AnswerResult = answer(eventId, ifRefused = AnswerResult.TooLate) { event, entry, place ->
+        when {
+            entry.status == EntryStatus.SELECTED -> AnswerResult.Saved
+            entry.status == EntryStatus.ENROLLED -> {
                 update(place, mapOf("status" to EntryStatus.SELECTED, "answeredAt" to null))
                 AnswerResult.Saved
             }
-            EntryStatus.WAITING, EntryStatus.CANCELLED -> AnswerResult.NoSpot
+            entry.cancelledBy != CancelledBy.ENTRANT -> AnswerResult.NoSpot
+            event.freeSpots <= 0 -> AnswerResult.SpotTaken
+            else -> {
+                update(place, mapOf("status" to EntryStatus.SELECTED, "answeredAt" to null, "cancelledBy" to null))
+                changeTakenSpots(event, by = 1)
+                AnswerResult.Saved
+            }
         }
     }
+
+    // Counted by the database, because other people can answer at the same moment.
+    private fun Transaction.changeTakenSpots(event: Event, by: Long) =
+        update(database.events.document(event.id), "takenSpots", FieldValue.increment(by))
 
     /**
      * Looks up the event and the person's entry, and saves [change] together with them.
