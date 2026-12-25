@@ -63,7 +63,7 @@ class AppNavigationTest {
     @Test
     fun theBarIsHiddenInsideAnEvent() {
         open(EventPage("swim"))
-        compose.onNodeWithText("Event page").assertIsDisplayed()
+        compose.onNodeWithText("Getting the event").assertIsDisplayed()
         tab("What's on").assertDoesNotExist()
     }
 
