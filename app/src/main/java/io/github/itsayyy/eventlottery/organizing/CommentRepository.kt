@@ -5,6 +5,7 @@ import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.live
@@ -32,11 +33,19 @@ class CommentRepository(private val database: Database, private val account: Pho
         val newComment = database.comments(eventId).document(commentId)
         return database.saveOnline { transaction ->
             val profile = transaction.get(database.users.document(me)).toObject<Profile>()
+            val event = transaction.get(database.events.document(eventId)).toObject<Event>()
             when {
                 profile == null -> Saving.Failed(Saving.Reason.NoProfile)
+                event == null || event.removed -> Saving.Failed(Saving.Reason.EventChanged)
                 transaction.get(newComment).exists() -> Saving.Done
                 else -> {
-                    transaction.set(newComment, Comment(authorId = me, authorName = profile.name, text = typed.trim()))
+                    val comment = Comment(
+                        authorId = me,
+                        authorName = profile.name,
+                        text = typed.trim(),
+                        byOrganizer = me in event.organizerIds,
+                    )
+                    transaction.set(newComment, comment)
                     Saving.Done
                 }
             }

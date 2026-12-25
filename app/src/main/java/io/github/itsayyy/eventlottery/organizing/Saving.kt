@@ -17,7 +17,7 @@ sealed interface Saving {
         /** They haven't filled in their profile yet, and other people need to see who this is from. */
         NoProfile,
 
-        /** Someone else changed the event in the meantime, and these changes don't fit it any more. */
+        /** The event was changed or removed in the meantime, and this doesn't fit it any more. */
         EventChanged,
 
         SomethingElse,
