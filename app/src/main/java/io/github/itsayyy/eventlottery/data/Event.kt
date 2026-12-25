@@ -1,0 +1,53 @@
+package io.github.itsayyy.eventlottery.data
+
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentId
+import java.time.Duration
+import java.time.Instant
+
+/** One event, as it's saved in `events`. doc/database.md explains each field. */
+data class Event(
+    @DocumentId val id: String = "",
+    val name: String = "",
+    val description: String = "",
+    val place: String = "",
+    val startsAt: Timestamp = Timestamp(0, 0),
+    val endsAt: Timestamp? = null,
+    val repeatsWeekly: Boolean = false,
+    val priceCents: Int = 0,
+    val ownerId: String = "",
+    val ownerName: String = "",
+    val organizerIds: List<String> = emptyList(),
+    val inviteOnly: Boolean = false,
+    val registrationOpensAt: Timestamp = Timestamp(0, 0),
+    val registrationClosesAt: Timestamp = Timestamp(0, 0),
+    val spots: Int = 0,
+    val waitingListLimit: Int? = null,
+    val needsLocation: Boolean = false,
+    val answerDays: Int = 3,
+    val waitingCount: Int = 0,
+    val takenSpots: Int = 0,
+    val drawnAt: Timestamp? = null,
+    val hasPoster: Boolean = false,
+    val removed: Boolean = false,
+    val createdAt: Timestamp? = null,
+)
+
+enum class Registration { NotOpenYet, Open, Full, Closed }
+
+/**
+ * Whether people can join at [now]. The database checks the same things again when someone joins,
+ * so a phone with the wrong time can't get anyone in.
+ */
+fun Event.registrationAt(now: Instant): Registration = when {
+    now < registrationOpensAt.toDate().toInstant() -> Registration.NotOpenYet
+    now >= registrationClosesAt.toDate().toInstant() -> Registration.Closed
+    waitingListLimit != null && waitingCount >= waitingListLimit -> Registration.Full
+    else -> Registration.Open
+}
+
+val Event.freeSpots: Int get() = spots - takenSpots
+
+/** The last moment [entry] can accept its spot, or null if that person wasn't picked. */
+fun Event.answerDeadline(entry: Entry): Instant? =
+    entry.selectedAt?.toDate()?.toInstant()?.plus(Duration.ofDays(answerDays.toLong()))
