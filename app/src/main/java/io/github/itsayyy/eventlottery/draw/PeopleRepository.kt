@@ -46,6 +46,13 @@ class PeopleRepository(private val database: Database) {
         peopleWho(EntryStatus.ENROLLED, eventId) { sortedByName() }
 
     /**
+     * Everyone whose location was saved when they joined, for the map. It doesn't matter if they were picked
+     * since. People who joined while the event didn't ask for a location aren't in here.
+     */
+    fun withLocation(eventId: String): Flow<Live<List<Entry>>> =
+        database.entries(eventId).whereNotEqualTo("location", null).live { it.toObjects<Entry>().sortedByName() }
+
+    /**
      * Takes back the spot of someone who was picked but hasn't accepted, so another name can be drawn.
      * Someone who has already accepted keeps theirs.
      */
