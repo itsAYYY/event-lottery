@@ -36,6 +36,11 @@ class EntryRepository(
     fun myEntries(): Flow<Live<List<Entry>>> =
         account.userId.flatMapLatest { userId -> database.entriesOf(userId).live { it.toObjects<Entry>() } }
 
+    /** Their place in one draw, or null when they aren't in it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun myEntry(eventId: String): Flow<Live<Entry?>> =
+        account.userId.flatMapLatest { userId -> database.entry(eventId, userId).live { it.toObject<Entry>() } }
+
     /**
      * Puts someone in the draw. Their entry and the event's count are saved in one transaction, so two
      * people can't both take the last place on the waiting list.
