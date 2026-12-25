@@ -82,7 +82,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Take back a decline | The entry set to `SELECTED`, and `takenSpots` + 1 |
 | Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
-| Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED` |
+| Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
 | Add or remove a poster | The poster, and `hasPoster` |
 | Send a message | One line in `alertLog`, and an alert for each person with that line's ID in `logId` |
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply |
