@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.theme.Lottery
 
@@ -25,7 +26,7 @@ const val CARD_HEIGHT = 35.4f
  * An event as a playing card, [width] wide. The height follows, because every card has the same
  * proportions.
  *
- * Once the person has joined, the card turns to foil and [light] shines on it wherever they touch.
+ * With a word in [CardFace.foil], the card turns to foil and [light] shines on it wherever they touch.
  * Pass your own light to call [CardLight.sweep] right after joining.
  */
 @Composable
@@ -36,10 +37,48 @@ fun EventCard(
     light: CardLight = rememberCardLight(),
 ) {
     val unit = width / CARD_WIDTH
+    CardSurface(face, unit, DpSize(width, unit * CARD_HEIGHT), wholePoster = false, light, modifier)
+}
+
+/**
+ * The same card in the shape of its poster, so all of the poster shows. Get [size] from [wholePosterSize].
+ * [unit] is the size of one card unit, so the border matches the normal cards next to it.
+ */
+@Composable
+fun WholePosterCard(
+    face: CardFace,
+    unit: Dp,
+    size: DpSize,
+    modifier: Modifier = Modifier,
+    light: CardLight = rememberCardLight(),
+) = CardSurface(face, unit, size, wholePoster = true, light, modifier)
+
+/** The biggest card with a poster of these proportions that fits in [room], border included. */
+fun wholePosterSize(posterWidth: Int, posterHeight: Int, unit: Dp, room: DpSize): DpSize {
+    val border = unit * (CARD_WIDTH - PICTURE_WIDTH)
+    val ratio = posterWidth.toFloat() / posterHeight
+    val height = minOf(room.height, (room.width - border) / ratio + border)
+    return DpSize((height - border) * ratio + border, height)
+}
+
+@Composable
+private fun CardSurface(
+    face: CardFace,
+    unit: Dp,
+    size: DpSize,
+    wholePoster: Boolean,
+    light: CardLight,
+    modifier: Modifier,
+) {
     val cardColor = Lottery.colors.cardFace
     val textMeasurer = rememberTextMeasurer()
-    val description =
-        if (face.inDraw) stringResource(R.string.card_in_draw, face.name) else face.name
+    val isFoil = face.foil != null
+    val description = when (face.foil) {
+        null -> face.name
+        FoilWord.InDraw -> stringResource(R.string.card_in_draw, face.name)
+        FoilWord.Picked -> stringResource(R.string.card_picked, face.name)
+        FoilWord.Going -> stringResource(R.string.card_going, face.name)
+    }
 
     Spacer(
         modifier
@@ -47,19 +86,19 @@ fun EventCard(
                 contentDescription = description
                 role = Role.Image
             }
-            .then(if (face.inDraw) Modifier.followedBy(light) else Modifier)
-            .size(width, unit * CARD_HEIGHT)
+            .then(if (isFoil) Modifier.followedBy(light) else Modifier)
+            .size(size)
             .graphicsLayer {
                 rotationX = (0.5f - light.position.y) * 26f * light.tilt
                 rotationY = (light.position.x - 0.5f) * 32f * light.tilt
                 scaleX = 1f + 0.03f * light.tilt
                 scaleY = scaleX
                 // The view is measured from 70 card units away. Android counts that distance in 72nds.
-                cameraDistance = size.width / CARD_WIDTH * 70f / 72f
+                cameraDistance = unit.toPx() * 70f / 72f
             }
-            .cardShadow(unit, RoundedCornerShape(unit * CORNER_RADIUS), joined = face.inDraw)
+            .cardShadow(unit, RoundedCornerShape(unit * CORNER_RADIUS), joined = isFoil)
             .drawWithCache {
-                val painter = CardPainter(face, cardColor, textMeasurer, this)
+                val painter = CardPainter(face, cardColor, textMeasurer, this, unit.toPx(), wholePoster)
                 onDrawBehind {
                     painter.paint(this, light.position, light.strength)
                 }
