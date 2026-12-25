@@ -11,9 +11,12 @@ data class CardFace(
     /** How many people get in. It's the number in the card's corners. */
     val spots: Int,
     val picture: CardPicture,
-    /** True once the person has joined. That means they're in the draw, not that they got a spot. */
-    val inDraw: Boolean = false,
+    /** Turns the card to foil with this word on it. Null for someone who isn't in the draw. */
+    val foil: FoilWord? = null,
 )
+
+/** What a foil card says. Joining isn't winning, so it never says more than what's true. */
+enum class FoilWord { InDraw, Picked, Going }
 
 @Immutable
 sealed interface CardPicture {
