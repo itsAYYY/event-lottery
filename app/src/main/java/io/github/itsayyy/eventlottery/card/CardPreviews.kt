@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 
@@ -42,7 +43,7 @@ internal fun CardGallery() {
             cards.forEachIndexed { index, card ->
                 // The first and third show the light. The other two show the foil by itself.
                 val light = remember { if (index % 2 == 0) lightAt(Offset(0.6f, 0.4f)) else CardLight() }
-                EventCard(card.copy(inDraw = true), width = 184.dp, light = light)
+                EventCard(card.copy(foil = FoilWord.InDraw), width = 184.dp, light = light)
             }
         }
     }
@@ -61,6 +62,30 @@ internal fun BackGallery() {
         CardBack(width = 252.dp, color = BackColor.Burgundy)
         CardBack(width = 115.dp)
         CardBack(width = 70.dp)
+    }
+}
+
+/** What the foil says later on, and a poster in its own shape. */
+@Composable
+internal fun FoilGallery() {
+    val wide = remember { samplePoster(width = 1600, height = 900) }
+    val tall = remember { samplePoster(width = 600, height = 1100) }
+    val swim = CardFace("Learn to swim", 20, CardPicture.Spade("Mondays from Jan 11", "6:00 PM", SpadePosition.RightLeaningRight))
+    val room = DpSize(372.dp, 322.dp)
+    Column(Modifier.padding(24.dp), Arrangement.spacedBy(28.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            EventCard(swim.copy(foil = FoilWord.Picked), width = 233.7.dp)
+            EventCard(swim.copy(foil = FoilWord.Going), width = 233.7.dp)
+            EventCard(CardFace("Kite day", 30, CardPicture.Poster(tall), FoilWord.Picked), width = 233.7.dp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            WholePosterCard(CardFace("Kite day", 30, CardPicture.Poster(wide)), 9.2.dp, wholePosterSize(1600, 900, 9.2.dp, room))
+            WholePosterCard(
+                CardFace("Kite day", 30, CardPicture.Poster(tall), FoilWord.Going),
+                9.2.dp,
+                wholePosterSize(600, 1100, 9.2.dp, room),
+            )
+        }
     }
 }
 

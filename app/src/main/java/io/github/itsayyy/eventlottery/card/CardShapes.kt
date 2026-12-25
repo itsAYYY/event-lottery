@@ -10,10 +10,9 @@ private const val SPADE =
         "C54.5 85.5 59 93.5 67.5 100H32.5C41 93.5 45.5 85.5 46.5 74.5" +
         "C42.5 81.5 35.5 86 27 86C15.5 86 5 77.5 5 63C5 36.5 44.5 17 50 0z"
 
-/**
- * The words IN DRAW, 100 tall, in Archivo at its widest and heaviest. They are a shape instead of
- * text so they look the same on every card, however small.
- */
+// The words on the foil edge, 100 tall, in Archivo at its widest and heaviest. They are shapes instead of
+// text so they look the same on every card, however small.
+
 private const val IN_DRAW =
     "M0 100V-0.3H36V100ZM49 100V-0.3H80.3L129.9 41.5Q130.8 42.3 132.4 43.7Q134 45.2 135.7 46.8" +
         "Q137.5 48.4 138.9 49.7H140.4Q140.4 47.7 140.4 44.2Q140.4 40.8 140.4 37.6V-0.3H174.2V100" +
@@ -36,6 +35,48 @@ private const val IN_DRAW =
         "L744.2 43.6Q743.6 41.1 743 38.6Q742.3 36.2 741.9 34.1Q741.4 32.1 741.2 30.9H740.1" +
         "Q739.7 32.7 739.1 35Q738.5 37.3 738 39.6Q737.5 41.8 737.1 43.6L722.5 100Z"
 
+private const val PICKED =
+    "M0 100V0H80.4Q90.3 0 97.8 4.4Q105.4 8.9 109.6 16.8Q113.8 24.7 113.8 35Q113.8 45.6 109.5 53.6" +
+        "Q105.2 61.6 97.7 66Q90.1 70.3 80.4 70.3H35.9V100ZM35.9 45.5H70.3Q75.9 45.5 78.6 42.9" +
+        "Q81.2 40.2 81.2 35.2Q81.2 31.7 80 29.4Q78.8 27.2 76.4 26Q74 24.9 70.3 24.9H35.9ZM125.7 100V0H161.6" +
+        "V100ZM243.2 101.7Q221.5 101.7 207.3 95.9Q193 90 186 78.5Q178.9 67 178.9 50Q178.9 25.1 195.3 11.7" +
+        "Q211.8 -1.7 243.5 -1.7Q260.9 -1.7 274.1 3.7Q287.4 9.2 294.8 18.8Q302.3 28.5 302.3 41.1H267.4" +
+        "Q267.4 35.9 264.4 31.8Q261.3 27.8 255.8 25.4Q250.3 23.1 242.9 23.1Q233.6 23.1 227.5 26.5" +
+        "Q221.5 29.8 218.7 35.5Q215.8 41.1 215.8 48.1V51.7Q215.8 58.4 218.7 64.2Q221.5 69.9 227.3 73.4" +
+        "Q233.1 76.9 242.2 76.9Q250.4 76.9 256.3 74.7Q262.2 72.5 265.3 68.6Q268.5 64.7 268.5 59.4H302.3" +
+        "Q302.3 71.7 295.3 81.2Q288.2 90.8 275 96.3Q261.8 101.7 243.2 101.7ZM319.6 100V0H355.5V44.2L403.9 0" +
+        "H448.4L404.2 40.8L449.6 100H405.8L377.8 62.4L355.5 80.4V100ZM463.2 100V0H570.1V24.9H499.3V37.8" +
+        "H560.3V61.3H499.3V75.1H571.2V100ZM588.2 100V0H646.4Q665 0 678.5 5.8Q692 11.6 699.3 22.8" +
+        "Q706.5 34 706.5 50Q706.5 66 699.3 77.2Q692 88.4 678.5 94.2Q665 100 646.4 100ZM624.1 75.1H644.2" +
+        "Q650.1 75.1 654.8 73.4Q659.4 71.7 662.8 68.5Q666.1 65.4 667.9 61.1Q669.6 56.8 669.6 51.6V48.1" +
+        "Q669.6 42.9 667.9 38.7Q666.1 34.4 662.8 31.3Q659.4 28.2 654.8 26.5Q650.1 24.9 644.2 24.9H624.1Z"
+
+private const val GOING =
+    "M60.9 101.7Q30.5 101.7 15.3 89Q0 76.2 0 50Q0 32.8 8.1 21.4Q16.1 9.9 31.4 4.1Q46.7 -1.7 68.2 -1.7" +
+        "Q81 -1.7 92.2 0.7Q103.5 3.1 112.1 7.8Q120.8 12.5 125.7 19.6Q130.5 26.7 130.5 36.2H95.6" +
+        "Q95.6 33.1 93.6 30.7Q91.6 28.2 87.9 26.5Q84.3 24.9 79.7 24Q75 23.1 69.8 23.1Q61.5 23.1 55.3 24.8" +
+        "Q49.1 26.5 45 29.7Q40.8 33 38.8 37.6Q36.8 42.3 36.8 48.3V51.7Q36.8 60.3 40.2 65.9" +
+        "Q43.6 71.5 50.4 74.2Q57.3 76.9 67.6 76.9Q75 76.9 81.4 75.6Q87.8 74.3 91.6 71.6Q95.5 68.9 95.5 65.1" +
+        "V64.5H65.1V44.2H130.7V100H110.3L107.1 89Q101.3 93.2 94.3 96.1Q87.4 99 79.1 100.4" +
+        "Q70.8 101.7 60.9 101.7ZM213.7 101.7Q193.4 101.7 178.4 95.5Q163.4 89.2 155.2 77.7" +
+        "Q147.1 66.1 147.1 50.1Q147.1 33.9 155.2 22.2Q163.4 10.6 178.4 4.4Q193.4 -1.7 213.7 -1.7" +
+        "Q234.4 -1.7 249.3 4.4Q264.2 10.6 272.4 22.2Q280.5 33.9 280.5 50.1Q280.5 66.1 272.4 77.7" +
+        "Q264.2 89.2 249.3 95.5Q234.4 101.7 213.7 101.7ZM213.8 76.9Q220.6 76.9 226.2 75.1" +
+        "Q231.7 73.3 235.6 69.8Q239.5 66.4 241.6 61.8Q243.6 57.1 243.6 51.6V48.1Q243.6 42.6 241.6 38" +
+        "Q239.5 33.4 235.6 30.1Q231.7 26.7 226.2 24.9Q220.6 23.1 213.8 23.1Q207 23.1 201.5 24.9" +
+        "Q195.9 26.7 192 30.1Q188.1 33.4 186 38Q184 42.6 184 48.1V51.6Q184 57.1 186 61.8" +
+        "Q188.1 66.4 192 69.8Q195.9 73.3 201.5 75.1Q207 76.9 213.8 76.9ZM297.8 100V0H333.7V100ZM355.2 100V0" +
+        "H386.5L435.9 41.7Q436.8 42.4 438.4 43.9Q440 45.3 441.7 46.9Q443.5 48.5 444.9 49.9H446.4" +
+        "Q446.4 47.8 446.4 44.4Q446.4 41 446.4 37.8V0H480.1V100H449.1L402.2 60.6Q399.1 58.1 395.7 55.1" +
+        "Q392.3 52 390.3 50.1H389Q389 52.2 389 55.9Q389 59.6 389 63.4V100ZM558.3 101.7Q527.9 101.7 512.6 89" +
+        "Q497.4 76.2 497.4 50Q497.4 32.8 505.5 21.4Q513.5 9.9 528.8 4.1Q544 -1.7 565.6 -1.7" +
+        "Q578.3 -1.7 589.6 0.7Q600.9 3.1 609.5 7.8Q618.2 12.5 623 19.6Q627.9 26.7 627.9 36.2H593" +
+        "Q593 33.1 591 30.7Q589 28.2 585.3 26.5Q581.7 24.9 577 24Q572.4 23.1 567.2 23.1" +
+        "Q558.9 23.1 552.7 24.8Q546.5 26.5 542.4 29.7Q538.2 33 536.2 37.6Q534.2 42.3 534.2 48.3V51.7" +
+        "Q534.2 60.3 537.6 65.9Q541 71.5 547.8 74.2Q554.7 76.9 565 76.9Q572.4 76.9 578.8 75.6" +
+        "Q585.2 74.3 589 71.6Q592.9 68.9 592.9 65.1V64.5H562.5V44.2H628.1V100H607.7L604.5 89" +
+        "Q598.7 93.2 591.7 96.1Q584.7 99 576.5 100.4Q568.2 101.7 558.3 101.7Z"
+
 internal fun spadePath(): Path = PathParser().parsePathString(SPADE).toPath()
 
 /** One spade with its top left corner at ([left], [top]). */
@@ -53,31 +94,38 @@ internal fun Path.leaningSpade(centreX: Float, centreY: Float, size: Float, degr
 }
 
 /**
- * Spade, IN DRAW, spade, IN DRAW, spade, along the top and bottom edges of a joined card with its
- * corners off. [unit] is the size of one card unit in pixels.
+ * Spade, word, spade, word, spade, along the top and bottom edges of a foil card with its corners off.
+ * Everything is in card units, and [unit] is the size of one in pixels.
  */
-internal fun inDrawEdges(spade: Path, unit: Float): Path {
-    val words = PathParser().parsePathString(IN_DRAW).toPath()
+internal fun foilEdges(word: FoilWord, spade: Path, unit: Float, cardWidth: Float, cardHeight: Float): Path {
+    val (path, firstLeft) = when (word) {
+        FoilWord.InDraw -> IN_DRAW to 6.535f
+        FoilWord.Picked -> PICKED to 6.91f
+        FoilWord.Going -> GOING to 7.149f
+    }
+    val shape = PathParser().parsePathString(path).toPath()
     val scale = 0.0061f * unit
+    // The numbers are for a normal card. On a wider one, all of it stays in the middle.
+    val shift = (cardWidth - CARD_WIDTH) / 2
     val edges = Path()
-    for (top in floatArrayOf(0.235f, 34.555f)) {
-        for (left in floatArrayOf(6.535f, 13.805f)) {
-            edges.addPath(words.moved { translate(left * unit, top * unit); scale(scale, scale) })
+    for (top in floatArrayOf(0.235f, cardHeight - 0.845f)) {
+        for (left in floatArrayOf(firstLeft, firstLeft + 7.27f)) {
+            edges.addPath(shape.moved { translate((left + shift) * unit, top * unit); scale(scale, scale) })
         }
         for (left in floatArrayOf(5.125f, 12.395f, 19.665f)) {
-            edges.addPath(spade.moved { translate(left * unit, top * unit); scale(scale, scale) })
+            edges.addPath(spade.moved { translate((left + shift) * unit, top * unit); scale(scale, scale) })
         }
     }
     return edges
 }
 
 /** The little spades hidden in the foil. They only show where the light is. */
-internal fun foilSpades(spade: Path, unit: Float): Path {
+internal fun foilSpades(spade: Path, unit: Float, cardWidth: Float, cardHeight: Float): Path {
     val spacing = 3.125f
     val size = 1.9375f
     val pattern = Path()
-    for (row in 0 until 12) {
-        for (column in 0 until 9) {
+    for (row in 0..(cardHeight / spacing).toInt()) {
+        for (column in 0..(cardWidth / spacing).toInt()) {
             // Every other row is shifted, so the spades sit like tiles on a floor.
             if ((row + column) % 2 == 0) {
                 val centreX = (column * spacing + 1.405f) * unit
