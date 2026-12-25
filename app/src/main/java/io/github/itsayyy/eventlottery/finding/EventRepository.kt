@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.finding
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
@@ -20,4 +21,7 @@ class EventRepository(private val database: Database, private val clock: Clock =
             .whereGreaterThan("registrationClosesAt", Timestamp(now.epochSecond, now.nano))
         emitAll(notClosedYet.live { it.toObjects<Event>() })
     }
+
+    /** One event, with the number of people waiting kept up to date. Null when no event has this ID. */
+    fun event(eventId: String): Flow<Live<Event?>> = database.events.document(eventId).live { it.toObject<Event>() }
 }
