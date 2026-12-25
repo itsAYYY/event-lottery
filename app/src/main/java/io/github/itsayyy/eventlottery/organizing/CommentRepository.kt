@@ -1,14 +1,17 @@
 package io.github.itsayyy.eventlottery.organizing
 
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 
 class CommentRepository(private val database: Database, private val account: PhoneAccount) {
@@ -18,5 +21,25 @@ class CommentRepository(private val database: Database, private val account: Pho
         database.comments(eventId)
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .live { found -> found.toObjects<Comment>() }
+    }
+
+    /** Get one when someone starts typing, and keep it until [post] works. */
+    fun newCommentId(eventId: String): String = database.comments(eventId).document().id
+
+    /** Posts what someone typed. Trying again with the same [commentId] never posts it twice. */
+    suspend fun post(eventId: String, commentId: String, typed: String): Saving {
+        val me = account.userId.first()
+        val newComment = database.comments(eventId).document(commentId)
+        return database.saveOnline { transaction ->
+            val profile = transaction.get(database.users.document(me)).toObject<Profile>()
+            when {
+                profile == null -> Saving.Failed(Saving.Reason.NoProfile)
+                transaction.get(newComment).exists() -> Saving.Done
+                else -> {
+                    transaction.set(newComment, Comment(authorId = me, authorName = profile.name, text = typed.trim()))
+                    Saving.Done
+                }
+            }
+        }
     }
 }
