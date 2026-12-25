@@ -10,7 +10,12 @@ This is my rebuild of a team project from CMPUT 301 at the University of Alberta
 2. Start the pretend Firebase, so the app has something to talk to: `npm install` and then `npm run emulators`, both in the `firebase` folder. This needs Node 22 and Java 21.
 3. Pick an emulator with Android 8.0 or newer, and press Run.
 
-To use a real Firebase project instead, turn on anonymous sign-in there, publish the rules and indexes from the `firebase` folder, and put the project's `google-services.json` in `app`. Git ignores that file.
+To use a real Firebase project instead:
+
+1. Under Authentication, turn on Anonymous, Email/Password and Google.
+2. Create a Firestore database, then publish the rules and indexes from the `firebase` folder.
+3. In the project settings, add an Android app named `io.github.itsayyy.eventlottery` with your computer's SHA-1 fingerprint. Google sign-in needs that.
+4. Put the project's `google-services.json` in `app`. Git ignores that file.
 
 From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 21. GitHub runs them on every pull request.
 
