@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.itsayyy.eventlottery.EventLotteryApp
+import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
@@ -20,15 +21,35 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
-/** The events someone can join right now. */
+data class ListedEvent(val event: Event, val isInDraw: Boolean)
+
+/** The events someone can join right now, and the open ones they already joined. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class WhatsOnViewModel(publicEvents: Flow<Live<List<Event>>>, minutes: Flow<Instant>) : ViewModel() {
+class WhatsOnViewModel(
+    publicEvents: Flow<Live<List<Event>>>,
+    myEntries: Flow<Live<List<Entry>>>,
+    minutes: Flow<Instant>,
+) : ViewModel() {
     private val tries = MutableStateFlow(1)
 
-    val events: StateFlow<Live<List<Event>>> =
-        combine(tries.flatMapLatest { publicEvents }, minutes) { events, now ->
-            events.map { all -> all.filter { it.registrationAt(now) == Registration.Open } }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+    val events: StateFlow<Live<List<ListedEvent>>> =
+        tries.flatMapLatest { combine(publicEvents, myEntries, minutes, ::listed) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+
+    private fun listed(events: Live<List<Event>>, entries: Live<List<Entry>>, now: Instant): Live<List<ListedEvent>> {
+        // Waiting for both means a card never shows up plain and then turns into a joined one.
+        if (entries == Live.Loading) return Live.Loading
+        val joined = (entries as? Live.Here)?.value.orEmpty().map { it.eventId }.toSet()
+        return events.map { all ->
+            all.map { ListedEvent(it, isInDraw = it.id in joined) }.filter { it.belongsAt(now) }
+        }
+    }
+
+    private fun ListedEvent.belongsAt(now: Instant) = when (event.registrationAt(now)) {
+        Registration.Open -> true
+        Registration.Full -> isInDraw
+        Registration.NotOpenYet, Registration.Closed -> false
+    }
 
     fun tryAgain() {
         tries.value++
@@ -38,7 +59,12 @@ class WhatsOnViewModel(publicEvents: Flow<Live<List<Event>>>, minutes: Flow<Inst
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as EventLotteryApp
-                WhatsOnViewModel(EventRepository(app.dependencies.database).publicEvents(), Clock.systemUTC().minutes())
+                val database = app.dependencies.database
+                WhatsOnViewModel(
+                    EventRepository(database).publicEvents(),
+                    EntryRepository(database, app.dependencies.account).myEntries(),
+                    Clock.systemUTC().minutes(),
+                )
             }
         }
     }

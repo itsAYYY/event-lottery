@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.finding
 
+import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
@@ -30,14 +31,17 @@ class WhatsOnViewModelTest {
     fun stopUsingIt() = Dispatchers.resetMain()
 
     /** The screen's ViewModel, with somebody looking at the screen. */
-    private fun TestScope.whatsOn(events: Flow<Live<List<Event>>>): WhatsOnViewModel {
-        val model = WhatsOnViewModel(events, clockFrom(noon).minutes())
+    private fun TestScope.whatsOn(
+        events: Flow<Live<List<Event>>>,
+        entries: Flow<Live<List<Entry>>> = flowOf(Live.Here(emptyList())),
+    ): WhatsOnViewModel {
+        val model = WhatsOnViewModel(events, entries, clockFrom(noon).minutes())
         backgroundScope.launch { model.events.collect {} }
         runCurrent()
         return model
     }
 
-    private fun WhatsOnViewModel.shownIds() = (events.value as Live.Here).value.map { it.id }
+    private fun WhatsOnViewModel.shownIds() = (events.value as Live.Here).value.map { it.event.id }
 
     @Test
     fun showsOnlyEventsPeopleCanJoinNow() = runTest {
@@ -66,6 +70,35 @@ class WhatsOnViewModelTest {
         assertEquals(listOf("closing"), model.shownIds())
         runCurrent()
         assertEquals(emptyList<String>(), model.shownIds())
+    }
+
+    @Test
+    fun eventsSomeoneJoinedAreMarked() = runTest {
+        val events = Live.Here(listOf(openEvent("swim"), openEvent("chess")))
+        val model = whatsOn(flowOf(events), flowOf(Live.Here(listOf(Entry("ana", "swim")))))
+        assertEquals(
+            Live.Here(listOf(ListedEvent(openEvent("swim"), isInDraw = true), ListedEvent(openEvent("chess"), isInDraw = false))),
+            model.events.value,
+        )
+    }
+
+    @Test
+    fun aFullEventStaysForPeopleWhoAreInIt() = runTest {
+        val full = openEvent("swim").copy(waitingListLimit = 5, waitingCount = 5)
+        val model = whatsOn(flowOf(Live.Here(listOf(full))), flowOf(Live.Here(listOf(Entry("ana", "swim")))))
+        assertEquals(listOf("swim"), model.shownIds())
+    }
+
+    @Test
+    fun theListWaitsUntilItKnowsWhatSomeoneJoined() = runTest {
+        val model = whatsOn(flowOf(Live.Here(listOf(openEvent("swim")))), flowOf(Live.Loading))
+        assertEquals(Live.Loading, model.events.value)
+    }
+
+    @Test
+    fun theListStillShowsWhenTheEntriesFail() = runTest {
+        val model = whatsOn(flowOf(Live.Here(listOf(openEvent("swim")))), flowOf(Live.Failed(Problem.SomethingElse)))
+        assertEquals(listOf("swim"), model.shownIds())
     }
 
     @Test
