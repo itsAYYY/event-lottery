@@ -19,5 +19,24 @@ val swimDraft = EventDraft(
     spots = 20,
 )
 
+/** Different from [swimDraft] in every way, and just as ready. */
+val chessDraft = EventDraft(
+    name = "Chess club",
+    description = "All levels.",
+    place = "Library",
+    startsAt = now + Duration.ofDays(20),
+    endsAt = now + Duration.ofDays(20) + Duration.ofHours(2),
+    repeatsWeekly = true,
+    priceCents = 1500,
+    inviteOnly = true,
+    verifiedOnly = true,
+    registrationOpensAt = now + Duration.ofDays(1),
+    registrationClosesAt = now + Duration.ofDays(15),
+    spots = 8,
+    waitingListLimit = 50,
+    needsLocation = true,
+    answerDays = 5,
+)
+
 val olga = Profile("Olga", "olga@example.com")
 val ana = Profile("Ana", "ana@example.com")

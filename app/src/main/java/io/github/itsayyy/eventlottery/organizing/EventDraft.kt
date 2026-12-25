@@ -44,8 +44,14 @@ enum class DraftProblem {
     RegistrationAlreadyOver,
     SpotsMissing,
     SpotsOutOfRange,
+
+    /** More people already have a spot than there would be. */
+    SpotsAlreadyTaken,
     WaitingListLimitBelowOne,
     AnswerDaysOutOfRange,
+
+    /** The people who were picked have been told how long they have. */
+    AnswerDaysAlreadyPromised,
 }
 
 /** The database rules have the same limits. They refuse anything outside of them. */

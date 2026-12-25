@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.organizing
 
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.flow.first
@@ -29,5 +30,27 @@ class EventRepository(private val database: Database, private val account: Phone
                 }
             }
         }
+    }
+
+    /** Saves what an organizer changed, from [before] to [after]. Everything else in the event stays as it is. */
+    suspend fun edit(eventId: String, before: EventDraft, after: EventDraft): Saving {
+        val changes = changedFields(before, after)
+        if (changes.isEmpty()) return Saving.Done
+        val event = database.events.document(eventId)
+        return database.saveOnline { transaction ->
+            val current = transaction.get(event).toObject<Event>()
+            if (current == null || current.removed || !changes.fit(current)) {
+                Saving.Failed(Saving.Reason.EventChanged)
+            } else {
+                transaction.update(event, changes)
+                Saving.Done
+            }
+        }
+    }
+
+    /** Names can be drawn while someone is still editing, which settles both of these. */
+    private fun Map<String, Any?>.fit(event: Event): Boolean {
+        val spots = this[Event::spots.name] as Int? ?: event.spots
+        return spots >= event.takenSpots && (event.drawnAt == null || Event::answerDays.name !in this)
     }
 }
