@@ -130,6 +130,17 @@ class JoiningTest {
     }
 
     @Test
+    fun aRemovedEventCannotBeJoinedWithAnInviteEither() = runForReal {
+        given(swim.copy(inviteOnly = true, removed = true))
+        val accepted = Invite(
+            "ana", "swim", swim.name, "Ana",
+            status = InviteStatus.ACCEPTED, invitedBy = "olga", invitedAt = now.saved(), answeredAt = now.saved(),
+        )
+        firebase.given("events/swim/invites/ana", accepted)
+        assertEquals(JoinResult.NoEvent, personCalled("Ana").entries.join("swim"))
+    }
+
+    @Test
     fun aLocationIsNeededAndSavedWhenTheOrganizerAsks() = runForReal {
         given(swim.copy(needsLocation = true))
         val ana = personCalled("Ana")
