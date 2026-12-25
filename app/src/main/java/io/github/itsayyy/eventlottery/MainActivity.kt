@@ -19,7 +19,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Here instead of onCreate, so coming back to the app tries again after a lost connection.
+        // Here instead of onCreate, so coming back tries again after a lost connection, and notices when
+        // someone returns from confirming their email.
         (application as EventLotteryApp).dependencies.account.signIn()
     }
 }

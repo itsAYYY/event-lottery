@@ -2,7 +2,10 @@ package io.github.itsayyy.eventlottery.finding
 
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -68,6 +71,13 @@ class LiveTest {
     @Test
     fun aFailureFromTheDatabaseIsShown() = runTest {
         val seen = flow<Answer<String>> { throw FirebaseFirestoreException("Pretend", Code.PERMISSION_DENIED) }.asLive().toList()
+        assertEquals(listOf(Live.Loading, Live.Failed(Problem.NotAllowed)), seen)
+    }
+
+    @Test
+    fun aRefusalWrappedInACancellationIsShownToo() = runTest {
+        val refusal = FirebaseFirestoreException("Pretend", Code.PERMISSION_DENIED)
+        val seen = callbackFlow<Answer<String>> { cancel("Pretend", refusal); awaitClose() }.asLive().toList()
         assertEquals(listOf(Live.Loading, Live.Failed(Problem.NotAllowed)), seen)
     }
 

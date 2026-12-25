@@ -70,8 +70,9 @@ internal fun <T> Flow<Answer<T>>.asLive(): Flow<Live<T>> = transformLatest<_, Li
 }.onStart {
     emit(Live.Loading)
 }.catch { failure ->
-    if (failure !is FirebaseFirestoreException) throw failure
-    emit(Live.Failed(failure.problem))
+    // When the database refuses, `snapshots` says it was cancelled and puts the real reason somewhere inside.
+    val reason = generateSequence(failure) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+    emit(Live.Failed((reason ?: throw failure).problem))
 }
 
 internal val FirebaseFirestoreException.problem: Problem
