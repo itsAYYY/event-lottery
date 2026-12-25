@@ -176,4 +176,47 @@ class InviteRepositoryTest {
         val result = withoutConnection { InviteRepository(it, olga.account).inviteToWaitingList("swim", ana, "Hi") }
         assertEquals(InviteResult.NoConnection, result)
     }
+
+    private suspend fun PretendFirebase.Phone.askAnaToHelp() = invites.inviteCoOrganizer("swim", ana, "Help me run this?")
+
+    @Test
+    fun someoneAskedToHelpOrganizeIsTold() = runForReal {
+        given(swim)
+        val olga = firebase.personCalled("Olga")
+        assertEquals(InviteResult.Invited, olga.askAnaToHelp())
+        assertEquals(InviteKind.CO_ORGANIZER, olga.savedInvite()?.kind)
+        val alert = firebase.phoneOf("ana").myAlerts().single()
+        assertEquals(AlertKind.CO_ORGANIZER_INVITE, alert.kind)
+        assertEquals("Help me run this?", alert.text)
+        assertEquals(AlertKind.CO_ORGANIZER_INVITE, olga.myLogLines().single().kind)
+    }
+
+    @Test
+    fun someoneInTheDrawCanBeAskedToHelp() = runForReal {
+        given(swim.copy(waitingCount = 1))
+        firebase.givenEntry("Ana")
+        assertEquals(InviteResult.Invited, firebase.personCalled("Olga").askAnaToHelp())
+    }
+
+    @Test
+    fun onlyTheOwnerCanAskSomeoneToHelp() = runForReal {
+        given(swim.copy(organizerIds = listOf("olga", "omar")))
+        assertEquals(InviteResult.NotAllowed, firebase.personCalled("Omar").askAnaToHelp())
+    }
+
+    @Test
+    fun anEventStopsAtTenOrganizers() = runForReal {
+        given(swim.copy(organizerIds = List(9) { "helper$it" } + "olga"))
+        assertEquals(InviteResult.TooManyOrganizers, firebase.personCalled("Olga").askAnaToHelp())
+    }
+
+    @Test
+    fun askingForHelpReplacesAnInviteToTheWaitingListButNotTheOtherWayAround() = runForReal {
+        given(privateSwim)
+        val olga = firebase.personCalled("Olga")
+        olga.inviteAna()
+        assertEquals(InviteResult.Invited, olga.askAnaToHelp())
+        assertEquals(InviteKind.CO_ORGANIZER, olga.savedInvite()?.kind)
+        assertEquals(InviteResult.AlreadyInvited, olga.inviteAna())
+    }
 }

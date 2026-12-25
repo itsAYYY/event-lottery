@@ -49,8 +49,13 @@ enum class InviteResult {
     /** It's a public event, which people join without an invite. */
     NotPrivate,
 
+    /** An event can have ten organizers, with its owner. */
+    TooManyOrganizers,
+
     /** It never existed, or it was removed. */
     NoEvent,
+
+    /** They don't organize this event. For inviting a co-organizer, they aren't its owner. */
     NotAllowed,
     NoConnection,
     SomethingElse,
@@ -79,10 +84,21 @@ class InviteRepository(
      * Invites someone to the waiting list of a private event, and tells them with [text]. Both are saved at
      * once, so nobody has an invite they never heard about. Someone who said no can be asked again.
      */
-    suspend fun inviteToWaitingList(eventId: String, person: Person, text: String): InviteResult {
+    suspend fun inviteToWaitingList(eventId: String, person: Person, text: String): InviteResult =
+        invite(eventId, person, InviteKind.WAITING_LIST, text)
+
+    /**
+     * Asks someone to help run an event, and tells them with [text]. Only the event's owner can. It also works
+     * for someone in the draw, who leaves it when they say yes, and it replaces an invite to the waiting list
+     * that they haven't answered.
+     */
+    suspend fun inviteCoOrganizer(eventId: String, person: Person, text: String): InviteResult =
+        invite(eventId, person, InviteKind.CO_ORGANIZER, text)
+
+    private suspend fun invite(eventId: String, person: Person, kind: InviteKind, text: String): InviteResult {
         val organizer = account.userId.first()
         return try {
-            database.firestore.runTransaction { it.invite(eventId, person, organizer, text) }.await()
+            database.firestore.runTransaction { it.invite(eventId, person, kind, organizer, text) }.await()
         } catch (failure: FirebaseFirestoreException) {
             when (failure.problem) {
                 Problem.NoConnection -> InviteResult.NoConnection
@@ -92,13 +108,22 @@ class InviteRepository(
         }
     }
 
-    private fun Transaction.invite(eventId: String, person: Person, organizer: String, text: String): InviteResult {
+    private fun Transaction.invite(
+        eventId: String,
+        person: Person,
+        kind: InviteKind,
+        organizer: String,
+        text: String,
+    ): InviteResult {
         val invitePlace = database.invite(eventId, person.userId)
         val event = get(database.events.document(eventId)).toObject<Event>() ?: return InviteResult.NoEvent
-        whyNot(event, person)?.let { return it }
-        if (get(database.entry(eventId, person.userId)).exists()) return InviteResult.AlreadyInDraw
+        whyNot(event, person, kind, organizer)?.let { return it }
+        val isInDraw = get(database.entry(eventId, person.userId)).exists()
+        if (kind == InviteKind.WAITING_LIST && isInDraw) return InviteResult.AlreadyInDraw
         val earlier = get(invitePlace).toObject<Invite>()
-        if (earlier?.status == InviteStatus.PENDING) return InviteResult.AlreadyInvited
+        // The other way around, a co-organizer could replace what the owner asked.
+        val canReplace = earlier?.kind == InviteKind.WAITING_LIST && kind == InviteKind.CO_ORGANIZER
+        if (earlier?.status == InviteStatus.PENDING && !canReplace) return InviteResult.AlreadyInvited
         val profile = get(database.users.document(organizer)).toObject<Profile>() ?: return InviteResult.SomethingElse
 
         val invite = Invite(
@@ -106,21 +131,24 @@ class InviteRepository(
             eventId = eventId,
             eventName = event.name,
             name = person.name,
-            kind = InviteKind.WAITING_LIST,
+            kind = kind,
             invitedBy = organizer,
         )
         set(invitePlace, invite)
-        tell(invite, senderName = profile.name, AlertKind.WAITING_LIST_INVITE, text)
+        tell(invite, senderName = profile.name, text)
         return InviteResult.Invited
     }
 
-    private fun Transaction.tell(invite: Invite, senderName: String, kind: AlertKind, text: String) {
+    private fun Transaction.tell(invite: Invite, senderName: String, text: String) {
         val line = AlertLogLine(
             eventId = invite.eventId,
             eventName = invite.eventName,
             senderId = invite.invitedBy,
             senderName = senderName,
-            kind = kind,
+            kind = when (invite.kind) {
+                InviteKind.WAITING_LIST -> AlertKind.WAITING_LIST_INVITE
+                InviteKind.CO_ORGANIZER -> AlertKind.CO_ORGANIZER_INVITE
+            },
             audience = Audience.INVITED,
             text = text.trim(),
             recipients = 1,
@@ -130,11 +158,23 @@ class InviteRepository(
         set(database.alerts(invite.userId).document(place.id), line.asAlert(place.id))
     }
 
-    private fun whyNot(event: Event, person: Person): InviteResult? = when {
+    private fun whyNot(event: Event, person: Person, kind: InviteKind, organizer: String): InviteResult? = when {
         event.removed -> InviteResult.NoEvent
-        !event.inviteOnly -> InviteResult.NotPrivate
         person.userId in event.organizerIds -> InviteResult.AlreadyOrganizer
-        event.registrationAt(clock.instant()) == Registration.Closed -> InviteResult.Closed
-        else -> null
+        else -> when (kind) {
+            InviteKind.WAITING_LIST -> when {
+                !event.inviteOnly -> InviteResult.NotPrivate
+                event.registrationAt(clock.instant()) == Registration.Closed -> InviteResult.Closed
+                else -> null
+            }
+            InviteKind.CO_ORGANIZER -> when {
+                organizer != event.ownerId -> InviteResult.NotAllowed
+                event.organizerIds.size >= MOST_ORGANIZERS -> InviteResult.TooManyOrganizers
+                else -> null
+            }
+        }
     }
 }
+
+/** With the owner. The rules stop at ten as well. */
+internal const val MOST_ORGANIZERS = 10
