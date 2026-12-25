@@ -8,6 +8,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun aMistakeWaitsUntilTheOrganizerLeavesTheField() {
+    fun aMistakeWaitsUntilTheOrganizerLeavesTheField() = runForReal {
         val model = firebase.phoneOf("olga").model()
 
         model.change(Field.Date) { copy(date = today.minusDays(1)) }
@@ -57,7 +58,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun anEmptyFieldIsNoMistakeUntilTheOrganizerGoesOn() {
+    fun anEmptyFieldIsNoMistakeUntilTheOrganizerGoesOn() = runForReal {
         val model = firebase.phoneOf("olga").model()
 
         model.leaveField(Field.Name)
@@ -70,7 +71,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun aMistakeGoesAwayAsSoonAsItIsFixed() {
+    fun aMistakeGoesAwayAsSoonAsItIsFixed() = runForReal {
         val model = firebase.phoneOf("olga").model()
         model.next()
 
@@ -80,7 +81,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun movingTheEventCanMakeTheLastDayToJoinWrong() {
+    fun movingTheEventCanMakeTheLastDayToJoinWrong() = runForReal {
         val model = firebase.phoneOf("olga").model()
         model.fillIn()
 
@@ -91,7 +92,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun goingBackReturnsToTheStepBeforeUntilTheFirst() {
+    fun goingBackReturnsToTheStepBeforeUntilTheFirst() = runForReal {
         val model = firebase.phoneOf("olga").model()
         model.fillIn()
         model.next()
@@ -134,7 +135,7 @@ class CreateEventViewModelTest {
     }
 
     @Test
-    fun creatingStopsAtTheFirstMistake() {
+    fun creatingStopsAtTheFirstMistake() = runForReal {
         val model = firebase.phoneOf("olga").model()
         model.fillIn()
         model.change(Field.Place) { copy(place = "") }
@@ -154,7 +155,7 @@ class CreateEventViewModelTest {
         model.next()
         val left = model.state.value
         // Give the phone a moment to write it down.
-        while (DraftStore(folder.root).read("olga")?.step != left.step) kotlinx.coroutines.delay(20)
+        while (DraftStore(folder.root).read("olga")?.step != left.step) delay(20)
 
         val again = phone.model().state.first { it.wasKept }
 
