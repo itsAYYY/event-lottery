@@ -7,8 +7,10 @@ This is my rebuild of a team project from CMPUT 301 at the University of Alberta
 ## Run it
 
 1. Open this folder in Android Studio.
-2. Pick an emulator with Android 8.0 or newer.
-3. Press Run.
+2. Start the pretend Firebase, so the app has something to talk to: `npm install` and then `npm run emulators`, both in the `firebase` folder. This needs Node 22 and Java 21.
+3. Pick an emulator with Android 8.0 or newer, and press Run.
+
+To use a real Firebase project instead, turn on anonymous sign-in there, publish the rules and indexes from the `firebase` folder, and put the project's `google-services.json` in `app`. Git ignores that file.
 
 From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 21. GitHub runs them on every pull request.
 
