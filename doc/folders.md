@@ -29,6 +29,19 @@ These are shared by all of them:
 
 A screen gets its state from a ViewModel, and the ViewModel gets its data from a repository in the same folder. Only repositories use `Database`.
 
+Everything the whole app shares comes from `AppDependencies`. A ViewModel gets it like this:
+
+```kotlin
+val Factory = viewModelFactory {
+    initializer {
+        val app = this[APPLICATION_KEY] as EventLotteryApp
+        AlertsViewModel(AlertRepository(app.dependencies.database, app.dependencies.account))
+    }
+}
+```
+
+`account.userId` is who is using the phone. It arrives as soon as the phone is signed in, so a repository can wait for it. `account.state` says when signing in failed, and why.
+
 Changes to a shared folder go in a pull request of their own, so other work can pick them up first.
 
 ## Tests

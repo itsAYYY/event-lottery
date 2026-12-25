@@ -16,4 +16,10 @@ class MainActivity : ComponentActivity() {
             EventLotteryTheme { AppNavigation() }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        // Here instead of onCreate, so coming back to the app tries again after a lost connection.
+        (application as EventLotteryApp).dependencies.account.signIn()
+    }
 }
