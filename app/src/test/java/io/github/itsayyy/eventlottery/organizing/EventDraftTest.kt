@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.organizing
 
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventDraftTest {
@@ -31,14 +32,14 @@ class EventDraftTest {
 
     @Test
     fun oneLetterTooManyIsTooLong() {
-        assertEquals(setOf(DraftProblem.NameTooLong), swimDraft.copy(name = "a".repeat(81)).problems(now))
-        assertEquals(setOf(DraftProblem.DescriptionTooLong), swimDraft.copy(description = "a".repeat(2001)).problems(now))
-        assertEquals(setOf(DraftProblem.PlaceTooLong), swimDraft.copy(place = "a".repeat(201)).problems(now))
+        assertEquals(setOf(DraftProblem.NameTooLong), swimDraft.copy(name = "a".repeat(61)).problems(now))
+        assertEquals(setOf(DraftProblem.DescriptionTooLong), swimDraft.copy(description = "a".repeat(401)).problems(now))
+        assertEquals(setOf(DraftProblem.PlaceTooLong), swimDraft.copy(place = "a".repeat(81)).problems(now))
     }
 
     @Test
     fun spacesAtTheEndsDoNotMakeSomethingTooLong() =
-        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(name = " ${"a".repeat(80)} ").problems(now))
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(name = " ${"a".repeat(60)} ").problems(now))
 
     @Test
     fun anEventHasToEndAfterItStarts() {
@@ -80,22 +81,32 @@ class EventDraftTest {
     fun anEventNeedsAtLeastOneSpotAndHasAMaximum() {
         assertEquals(setOf(DraftProblem.SpotsOutOfRange), swimDraft.copy(spots = 0).problems(now))
         assertEquals(emptySet<DraftProblem>(), swimDraft.copy(spots = 1).problems(now))
-        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(spots = 10_000).problems(now))
-        assertEquals(setOf(DraftProblem.SpotsOutOfRange), swimDraft.copy(spots = 10_001).problems(now))
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(spots = 999).problems(now))
+        assertEquals(setOf(DraftProblem.SpotsOutOfRange), swimDraft.copy(spots = 1000).problems(now))
     }
 
     @Test
     fun theWaitingListLimitIsOptionalButNeverZero() {
         assertEquals(emptySet<DraftProblem>(), swimDraft.copy(waitingListLimit = null).problems(now))
-        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(waitingListLimit = 1).problems(now))
-        assertEquals(setOf(DraftProblem.WaitingListLimitBelowOne), swimDraft.copy(waitingListLimit = 0).problems(now))
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(spots = 1, waitingListLimit = 1).problems(now))
+        assertTrue(DraftProblem.WaitingListLimitBelowOne in swimDraft.copy(waitingListLimit = 0).problems(now))
     }
 
     @Test
-    fun peopleGetBetweenOneAndThirtyDaysToAnswer() {
+    fun theWaitingListHoldsAtLeastAsManyPeopleAsThereAreSpots() {
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(spots = 20, waitingListLimit = 20).problems(now))
+        assertEquals(setOf(DraftProblem.WaitingListLimitBelowSpots), swimDraft.copy(spots = 20, waitingListLimit = 19).problems(now))
+    }
+
+    @Test
+    fun anEventCannotStartInThePast() =
+        assertTrue(DraftProblem.StartsInThePast in swimDraft.copy(startsAt = now).problems(now))
+
+    @Test
+    fun peopleGetBetweenOneAndFourteenDaysToAnswer() {
         assertEquals(setOf(DraftProblem.AnswerDaysOutOfRange), swimDraft.copy(answerDays = 0).problems(now))
         assertEquals(emptySet<DraftProblem>(), swimDraft.copy(answerDays = 1).problems(now))
-        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(answerDays = 30).problems(now))
-        assertEquals(setOf(DraftProblem.AnswerDaysOutOfRange), swimDraft.copy(answerDays = 31).problems(now))
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(answerDays = 14).problems(now))
+        assertEquals(setOf(DraftProblem.AnswerDaysOutOfRange), swimDraft.copy(answerDays = 15).problems(now))
     }
 }

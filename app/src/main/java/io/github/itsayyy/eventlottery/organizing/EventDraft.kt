@@ -35,6 +35,7 @@ enum class DraftProblem {
     PlaceMissing,
     PlaceTooLong,
     StartMissing,
+    StartsInThePast,
     EndsBeforeItStarts,
     PriceBelowZero,
     RegistrationOpeningMissing,
@@ -48,19 +49,22 @@ enum class DraftProblem {
     /** More people already have a spot than there would be. */
     SpotsAlreadyTaken,
     WaitingListLimitBelowOne,
+
+    /** Some spots could never be filled. */
+    WaitingListLimitBelowSpots,
     AnswerDaysOutOfRange,
 
     /** The people who were picked have been told how long they have. */
     AnswerDaysAlreadyPromised,
 }
 
-/** The database rules have the same limits. They refuse anything outside of them. */
+/** What fits on the screens. The database rules allow a little more, and refuse anything beyond that. */
 object EventLimits {
-    const val NAME_LENGTH = 80
-    const val DESCRIPTION_LENGTH = 2000
-    const val PLACE_LENGTH = 200
-    val spots = 1..10_000
-    val answerDays = 1..30
+    const val NAME_LENGTH = 60
+    const val DESCRIPTION_LENGTH = 400
+    const val PLACE_LENGTH = 80
+    val spots = 1..999
+    val answerDays = 1..14
 }
 
 /** Everything that's wrong at [now], all at once, so the organizer doesn't have to find out one at a time. */
@@ -71,6 +75,7 @@ fun EventDraft.problems(now: Instant): Set<DraftProblem> = buildSet {
     if (place.isBlank()) add(DraftProblem.PlaceMissing)
     if (place.trim().length > EventLimits.PLACE_LENGTH) add(DraftProblem.PlaceTooLong)
     if (startsAt == null) add(DraftProblem.StartMissing)
+    if (startsAt != null && startsAt <= now) add(DraftProblem.StartsInThePast)
     if (startsAt != null && endsAt != null && endsAt <= startsAt) add(DraftProblem.EndsBeforeItStarts)
     if (priceCents < 0) add(DraftProblem.PriceBelowZero)
     if (registrationOpensAt == null) add(DraftProblem.RegistrationOpeningMissing)
@@ -84,6 +89,7 @@ fun EventDraft.problems(now: Instant): Set<DraftProblem> = buildSet {
     if (spots == null) add(DraftProblem.SpotsMissing)
     if (spots != null && spots !in EventLimits.spots) add(DraftProblem.SpotsOutOfRange)
     if (waitingListLimit != null && waitingListLimit < 1) add(DraftProblem.WaitingListLimitBelowOne)
+    if (waitingListLimit != null && spots != null && waitingListLimit < spots) add(DraftProblem.WaitingListLimitBelowSpots)
     if (answerDays !in EventLimits.answerDays) add(DraftProblem.AnswerDaysOutOfRange)
 }
 
