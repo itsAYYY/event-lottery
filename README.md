@@ -22,4 +22,4 @@ Kotlin and Jetpack Compose. Library versions are in [`gradle/libs.versions.toml`
 
 ## Fonts
 
-[Anton](licenses/Anton.txt) and [Hanken Grotesk](licenses/HankenGrotesk.txt), both under the SIL Open Font License.
+Titles are in [Tall Soft](licenses/TallSoft.txt), which is Anton with its corners rounded. Everything else is in [Hanken Grotesk](licenses/HankenGrotesk.txt). Both are under the SIL Open Font License.
