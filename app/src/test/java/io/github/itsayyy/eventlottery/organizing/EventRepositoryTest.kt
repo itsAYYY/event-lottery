@@ -5,6 +5,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Registration
+import io.github.itsayyy.eventlottery.data.registrationAt
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Duration
 import kotlinx.coroutines.tasks.await
@@ -84,9 +86,33 @@ class EventRepositoryTest {
             spots = EventLimits.spots.last,
             answerDays = EventLimits.answerDays.last,
         )
-        assertEquals(emptySet<DraftProblem>(), largest.problems())
+        assertEquals(emptySet<DraftProblem>(), largest.problems(now))
 
         assertEquals(Saving.Done, firebase.phoneOf("olga").events().create("swim", largest))
+    }
+
+    @Test
+    fun registrationCanCloseTheMomentTheEventStarts() = runForReal {
+        firebase.given("users/olga", olga)
+        val draft = swimDraft.copy(registrationClosesAt = swimDraft.startsAt)
+
+        assertEquals(Saving.Done, firebase.phoneOf("olga").events().create("swim", draft))
+    }
+
+    @Test
+    fun aNewEventIsOpenForExactlyThePeriodThatWasChosen() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+        phone.events().create("swim", swimDraft)
+
+        val saved = phone.eventCalled("swim")!!
+        val opens = swimDraft.registrationOpensAt!!
+        val closes = swimDraft.registrationClosesAt!!
+
+        assertEquals(Registration.NotOpenYet, saved.registrationAt(opens.minusSeconds(1)))
+        assertEquals(Registration.Open, saved.registrationAt(opens))
+        assertEquals(Registration.Open, saved.registrationAt(closes.minusSeconds(1)))
+        assertEquals(Registration.Closed, saved.registrationAt(closes))
     }
 
     @Test

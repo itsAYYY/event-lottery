@@ -33,6 +33,9 @@ enum class DraftProblem {
     PriceBelowZero,
     RegistrationOpeningMissing,
     RegistrationClosingMissing,
+    RegistrationClosesBeforeItOpens,
+    RegistrationClosesAfterTheStart,
+    RegistrationAlreadyOver,
     SpotsMissing,
     SpotsOutOfRange,
     AnswerDaysOutOfRange,
@@ -47,8 +50,8 @@ object EventLimits {
     val answerDays = 1..30
 }
 
-/** Everything that's wrong at once, so the organizer doesn't have to find out one at a time. */
-fun EventDraft.problems(): Set<DraftProblem> = buildSet {
+/** Everything that's wrong at [now], all at once, so the organizer doesn't have to find out one at a time. */
+fun EventDraft.problems(now: Instant): Set<DraftProblem> = buildSet {
     if (name.isBlank()) add(DraftProblem.NameMissing)
     if (name.trim().length > EventLimits.NAME_LENGTH) add(DraftProblem.NameTooLong)
     if (description.trim().length > EventLimits.DESCRIPTION_LENGTH) add(DraftProblem.DescriptionTooLong)
@@ -59,6 +62,12 @@ fun EventDraft.problems(): Set<DraftProblem> = buildSet {
     if (priceCents < 0) add(DraftProblem.PriceBelowZero)
     if (registrationOpensAt == null) add(DraftProblem.RegistrationOpeningMissing)
     if (registrationClosesAt == null) add(DraftProblem.RegistrationClosingMissing)
+    if (registrationClosesAt != null) {
+        if (registrationOpensAt != null && registrationClosesAt <= registrationOpensAt) add(DraftProblem.RegistrationClosesBeforeItOpens)
+        if (startsAt != null && registrationClosesAt > startsAt) add(DraftProblem.RegistrationClosesAfterTheStart)
+        // The rules don't check this one, but nobody could ever join.
+        if (registrationClosesAt <= now) add(DraftProblem.RegistrationAlreadyOver)
+    }
     if (spots == null) add(DraftProblem.SpotsMissing)
     if (spots != null && spots !in EventLimits.spots) add(DraftProblem.SpotsOutOfRange)
     if (answerDays !in EventLimits.answerDays) add(DraftProblem.AnswerDaysOutOfRange)
