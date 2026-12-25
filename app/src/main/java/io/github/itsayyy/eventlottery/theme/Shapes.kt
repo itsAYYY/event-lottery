@@ -22,6 +22,10 @@ object LotteryShapes {
     val button = SquircleShape(24.dp)
     val bar = SquircleShape(32.dp)
 
+    /** Something to type in or pick from. */
+    val field = SquircleShape(20.dp)
+    val bigField = SquircleShape(26.dp)
+
     /** The bar's corner minus the 6 dp gap around the tab, so the two curves run side by side. */
     val openTab = SquircleShape(26.dp)
 
