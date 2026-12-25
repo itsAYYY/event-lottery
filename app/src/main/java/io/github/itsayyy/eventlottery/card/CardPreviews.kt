@@ -48,6 +48,22 @@ internal fun CardGallery() {
     }
 }
 
+@Preview(widthDp = 760, heightDp = 420)
+@Preview(widthDp = 760, heightDp = 420, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+private fun BacksPreview() = EventLotteryTheme { BackGallery() }
+
+/** The back at the size of the result screen, a list, and the draw. */
+@Composable
+internal fun BackGallery() {
+    Row(Modifier.padding(24.dp), Arrangement.spacedBy(24.dp)) {
+        CardBack(width = 252.dp)
+        CardBack(width = 252.dp, color = BackColor.Burgundy)
+        CardBack(width = 115.dp)
+        CardBack(width = 70.dp)
+    }
+}
+
 private fun lightAt(position: Offset) = CardLight().apply {
     moveTo(position)
     repeat(30) { step(16f) }

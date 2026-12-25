@@ -14,6 +14,9 @@ internal object CardColors {
     val name = Color(0xFFFFFBF4)
     val time = Color(0xFFC3CDF8)
 
+    /** The card behind the ace. */
+    val burgundyBack = Color(0xFF571327)
+
     /** Almost flat, so nothing on the foil looks like light until the real light arrives. */
     val foilTop = Color(0xFFA9204D)
     val foilBottom = Color(0xFF961A43)

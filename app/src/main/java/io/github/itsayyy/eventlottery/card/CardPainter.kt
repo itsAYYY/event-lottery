@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -13,7 +12,6 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.isSupported
@@ -30,7 +28,6 @@ import androidx.compose.ui.unit.IntSize
 import io.github.itsayyy.eventlottery.theme.ReadingFont
 import io.github.itsayyy.eventlottery.theme.TitleFont
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -83,23 +80,11 @@ internal class CardPainter(
     private fun DrawScope.paintBorder() {
         if (face.inDraw) {
             drawPath(cardOutline, foil)
-            paintRing(width = 0.13f * unit, inside = true, color = CardColors.foilEdge)
+            paintRing(width = 0.13f * unit, inside = true, radius = CORNER_RADIUS * unit, color = CardColors.foilEdge)
         } else {
             drawPath(cardOutline, cardColor)
-            paintRing(width = max(0.6f * density, 0.06f * unit), inside = false, color = CardColors.rim)
+            paintRing(width = rimWidth(unit), inside = false, radius = CORNER_RADIUS * unit, color = CardColors.rim)
         }
-    }
-
-    /** A thin line that follows the card's edge, just [inside] or just outside it. */
-    private fun DrawScope.paintRing(width: Float, inside: Boolean, color: Color) {
-        val shift = if (inside) width / 2 else -width / 2
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(shift, shift),
-            size = Size(card.width - 2 * shift, card.height - 2 * shift),
-            cornerRadius = CornerRadius(CORNER_RADIUS * unit - shift),
-            style = Stroke(width),
-        )
     }
 
     private fun DrawScope.paintPicture() {
