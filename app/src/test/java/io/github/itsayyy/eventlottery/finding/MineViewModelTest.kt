@@ -100,6 +100,12 @@ class MineViewModelTest {
     }
 
     @Test
+    fun anOldCopyOfTheEntriesMakesTheHistoryOld() = runTest {
+        val entries = flowOf(Live.Here(listOf(Entry("ana", "swim")), isOld = true))
+        assertEquals(true, (mine(entries, event("swim")).history.value as Live.Here).isOld)
+    }
+
+    @Test
     fun aNewEntryShowsUpByItself() = runTest {
         val entries = MutableStateFlow(Live.Here(listOf(Entry("ana", "swim"))))
         val model = mine(entries, event("swim"), event("chess"))
