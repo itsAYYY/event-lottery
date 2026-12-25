@@ -1,8 +1,9 @@
 package io.github.itsayyy.eventlottery
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,6 @@ class MainActivityTest {
 
     @Test
     fun appOpens() {
-        app.onNodeWithText("Event Lottery").assertIsDisplayed()
+        app.onNode(hasText("What's on") and isSelectable()).assertIsDisplayed()
     }
 }

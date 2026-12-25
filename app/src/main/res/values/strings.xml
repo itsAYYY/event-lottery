@@ -1,6 +1,11 @@
 <resources>
     <string name="app_name">Event Lottery</string>
 
+    <string name="tab_whats_on">What\'s on</string>
+    <string name="tab_mine">Mine</string>
+    <string name="tab_alerts">Alerts</string>
+    <string name="tab_profile">Profile</string>
+
     <!-- What a screen reader says for a joined card. %1$s is the event's name. -->
     <string name="card_in_draw">%1$s, you\'re in the draw</string>
 </resources>

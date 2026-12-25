@@ -1,0 +1,38 @@
+package io.github.itsayyy.eventlottery.navigation
+
+import kotlinx.serialization.Serializable
+
+// Every screen in the app, grouped by the folder it lives in. They are all listed here so any screen
+// can open any other one, even while the other one is still being built.
+
+// finding
+@Serializable data object WhatsOn
+@Serializable data object Search
+@Serializable data object ScanCode
+@Serializable data class EventPage(val eventId: String)
+@Serializable data object Mine
+@Serializable data object HowTheLotteryWorks
+
+// organizing
+@Serializable data object CreateEvent
+@Serializable data class EditEvent(val eventId: String)
+@Serializable data class EventCode(val eventId: String)
+@Serializable data class AddPoster(val eventId: String)
+@Serializable data class Comments(val eventId: String)
+
+// draw
+@Serializable data class People(val eventId: String)
+@Serializable data class Draw(val eventId: String)
+@Serializable data class Result(val eventId: String)
+@Serializable data class JoinMap(val eventId: String)
+
+// alerts
+@Serializable data object Alerts
+@Serializable data class InvitePeople(val eventId: String)
+@Serializable data class SendMessage(val eventId: String)
+
+// profile
+@Serializable data object MyProfile
+
+// admin
+@Serializable data object Admin
