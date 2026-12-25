@@ -1,0 +1,4 @@
+<resources>
+    <!-- Only for the moment before Compose draws. The app's look lives in ui/theme. -->
+    <style name="Theme.EventLottery" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
