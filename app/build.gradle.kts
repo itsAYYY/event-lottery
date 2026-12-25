@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.google.id)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     implementation(platform(libs.firebase.bom))
