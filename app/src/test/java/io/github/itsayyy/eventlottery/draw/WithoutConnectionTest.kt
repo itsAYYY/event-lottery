@@ -40,4 +40,9 @@ class WithoutConnectionTest {
     fun acceptingSaysThereIsNoConnection() = runForReal {
         assertEquals(AnswerResult.NoConnection, AnswerRepository(database, account).accept("swim"))
     }
+
+    @Test
+    fun cancellingSomeoneSaysThereIsNoConnection() = runForReal {
+        assertEquals(CancelResult.Failed(Problem.NoConnection), PeopleRepository(database).cancel("swim", "ben"))
+    }
 }
