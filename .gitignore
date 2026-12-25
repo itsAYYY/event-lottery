@@ -1,0 +1,18 @@
+# Build output
+.gradle/
+build/
+.kotlin/
+
+# This computer only
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Firebase settings are added per person, never shared here
+google-services.json
+
+# Rules tests
+node_modules/
+firebase-debug.log
+firestore-debug.log
