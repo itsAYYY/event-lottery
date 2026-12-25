@@ -24,6 +24,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      # Robolectric downloads Android itself for the tests, and Gradle doesn't keep that for it.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
       - name: Build
         run: ./gradlew assembleDebug
       - name: Test
@@ -35,7 +40,48 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reports
-          path: |
-            app/build/reports
-            app/build/screenshots
+          path: app/build/reports
           if-no-files-found: ignore
+      - name: Keep the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/screenshots
+          if-no-files-found: ignore
+
+  # Pull requests show screenshots of what changed. They live on a branch of their own, which only
+  # ever has one commit, so the pictures never add to the size of the app's history.
+  screenshots:
+    name: Publish the screenshots
+    needs: app
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: screenshots
+    steps:
+      - uses: actions/download-artifact@v5
+        id: download
+        continue-on-error: true
+        with:
+          name: screenshots
+          path: new
+      - name: Add them to the screenshots branch
+        if: ${{ steps.download.outcome == 'success' }}
+        env:
+          TOKEN: ${{ github.token }}
+          FOLDER: pull-request-${{ github.event.pull_request.number }}
+        run: |
+          repository="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git clone --quiet --depth 1 --branch screenshots "$repository" old || mkdir old
+          rm -rf old/.git "old/$FOLDER"
+          mv new "old/$FOLDER"
+          cd old
+          git init --quiet --initial-branch screenshots
+          git add .
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet --message "Screenshots of each pull request"
+          git push --quiet --force "$repository" screenshots
