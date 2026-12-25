@@ -22,10 +22,11 @@ import org.robolectric.RuntimeEnvironment
 class DocumentsTest {
     private val moment = Timestamp(1_800_000_000, 0)
 
+    private fun saved(document: Any) = CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>
+
     private fun <T : Any> savedAndReadBack(document: T): T {
-        val fields = CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>
         // The database only has one kind of decimal number.
-        val saved = fields.mapValues { (_, value) -> if (value is Float) value.toDouble() else value }
+        val saved = saved(document).mapValues { (_, value) -> if (value is Float) value.toDouble() else value }
         return CustomClassMapper.convertToCustomClass(saved, document.javaClass, swim())
     }
 
@@ -86,6 +87,14 @@ class DocumentsTest {
     fun comment() {
         val comment = Comment("swim", "ana", "Ana", "Is parking free?", byOrganizer = true, createdAt = moment)
         assertEquals(comment, savedAndReadBack(comment))
+    }
+
+    @Test
+    fun newDocumentsLeaveTheTimeToTheServer() {
+        val server = FieldValue.serverTimestamp()
+        assertEquals(server, saved(Event())["createdAt"])
+        assertEquals(server, saved(Comment())["createdAt"])
+        assertEquals(server, saved(Poster())["updatedAt"])
     }
 
     @Test

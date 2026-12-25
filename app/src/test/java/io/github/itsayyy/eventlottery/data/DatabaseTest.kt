@@ -7,6 +7,7 @@ import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.runForReal
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,5 +33,12 @@ class DatabaseTest {
         val phone = firebase.phoneOf("ben")
         val refusal = runCatching { phone.database.users.document("ana").get().await() }.exceptionOrNull()
         assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, (refusal as FirebaseFirestoreException).code)
+    }
+
+    @Test
+    fun anEventPutInPlaceWithoutATimeGetsOne() = runForReal {
+        firebase.given("events/swim", Event(name = "Learn to swim"))
+        val saved = firebase.phoneOf("ana").database.events.document("swim").get().await().toObject<Event>()
+        assertNotNull(saved!!.createdAt)
     }
 }

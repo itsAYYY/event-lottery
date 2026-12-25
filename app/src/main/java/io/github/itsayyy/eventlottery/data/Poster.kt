@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.ServerTimestamp
 
 /** An event's poster and how it sits on the card, saved in `posters/{event}`. */
 data class Poster(
@@ -13,5 +14,5 @@ data class Poster(
     /** Written like #E8502A. */
     val background: String = "#FFFFFF",
     val corners: Boolean = false,
-    val updatedAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
 )

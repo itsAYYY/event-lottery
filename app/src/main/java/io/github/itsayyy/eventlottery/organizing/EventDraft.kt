@@ -1,0 +1,98 @@
+package io.github.itsayyy.eventlottery.organizing
+
+import com.google.firebase.Timestamp
+import io.github.itsayyy.eventlottery.data.Event
+import java.time.Instant
+
+/** An event as the organizer has filled it in so far. Null means they haven't chosen yet. */
+data class EventDraft(
+    val name: String = "",
+    val description: String = "",
+    val place: String = "",
+    val startsAt: Instant? = null,
+    val endsAt: Instant? = null,
+    val repeatsWeekly: Boolean = false,
+    val priceCents: Int = 0,
+    /** A private event isn't listed, and people need an invite to join it. */
+    val inviteOnly: Boolean = false,
+    val registrationOpensAt: Instant? = null,
+    val registrationClosesAt: Instant? = null,
+    val spots: Int? = null,
+    /** How many people can join. Null for no limit, which is what an event starts with. */
+    val waitingListLimit: Int? = null,
+    val answerDays: Int = 3,
+)
+
+/** Something in a draft that has to change before it can be saved. */
+enum class DraftProblem {
+    NameMissing,
+    NameTooLong,
+    DescriptionTooLong,
+    PlaceMissing,
+    PlaceTooLong,
+    StartMissing,
+    EndsBeforeItStarts,
+    PriceBelowZero,
+    RegistrationOpeningMissing,
+    RegistrationClosingMissing,
+    RegistrationClosesBeforeItOpens,
+    RegistrationClosesAfterTheStart,
+    RegistrationAlreadyOver,
+    SpotsMissing,
+    SpotsOutOfRange,
+    WaitingListLimitBelowOne,
+    AnswerDaysOutOfRange,
+}
+
+/** The database rules have the same limits. They refuse anything outside of them. */
+object EventLimits {
+    const val NAME_LENGTH = 80
+    const val DESCRIPTION_LENGTH = 2000
+    const val PLACE_LENGTH = 200
+    val spots = 1..10_000
+    val answerDays = 1..30
+}
+
+/** Everything that's wrong at [now], all at once, so the organizer doesn't have to find out one at a time. */
+fun EventDraft.problems(now: Instant): Set<DraftProblem> = buildSet {
+    if (name.isBlank()) add(DraftProblem.NameMissing)
+    if (name.trim().length > EventLimits.NAME_LENGTH) add(DraftProblem.NameTooLong)
+    if (description.trim().length > EventLimits.DESCRIPTION_LENGTH) add(DraftProblem.DescriptionTooLong)
+    if (place.isBlank()) add(DraftProblem.PlaceMissing)
+    if (place.trim().length > EventLimits.PLACE_LENGTH) add(DraftProblem.PlaceTooLong)
+    if (startsAt == null) add(DraftProblem.StartMissing)
+    if (startsAt != null && endsAt != null && endsAt <= startsAt) add(DraftProblem.EndsBeforeItStarts)
+    if (priceCents < 0) add(DraftProblem.PriceBelowZero)
+    if (registrationOpensAt == null) add(DraftProblem.RegistrationOpeningMissing)
+    if (registrationClosesAt == null) add(DraftProblem.RegistrationClosingMissing)
+    if (registrationClosesAt != null) {
+        if (registrationOpensAt != null && registrationClosesAt <= registrationOpensAt) add(DraftProblem.RegistrationClosesBeforeItOpens)
+        if (startsAt != null && registrationClosesAt > startsAt) add(DraftProblem.RegistrationClosesAfterTheStart)
+        // The rules don't check this one, but nobody could ever join.
+        if (registrationClosesAt <= now) add(DraftProblem.RegistrationAlreadyOver)
+    }
+    if (spots == null) add(DraftProblem.SpotsMissing)
+    if (spots != null && spots !in EventLimits.spots) add(DraftProblem.SpotsOutOfRange)
+    if (waitingListLimit != null && waitingListLimit < 1) add(DraftProblem.WaitingListLimitBelowOne)
+    if (answerDays !in EventLimits.answerDays) add(DraftProblem.AnswerDaysOutOfRange)
+}
+
+/** The new event this draft becomes. Only works once [problems] has nothing left. */
+fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
+    name = name.trim(),
+    description = description.trim(),
+    place = place.trim(),
+    startsAt = Timestamp(requireNotNull(startsAt)),
+    endsAt = endsAt?.let(::Timestamp),
+    repeatsWeekly = repeatsWeekly,
+    priceCents = priceCents,
+    ownerId = ownerId,
+    ownerName = ownerName,
+    organizerIds = listOf(ownerId),
+    inviteOnly = inviteOnly,
+    registrationOpensAt = Timestamp(requireNotNull(registrationOpensAt)),
+    registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
+    spots = requireNotNull(spots),
+    waitingListLimit = waitingListLimit,
+    answerDays = answerDays,
+)
