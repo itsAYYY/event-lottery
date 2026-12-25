@@ -70,6 +70,13 @@ describe('drawing names', () => {
     await assertSucceeds(draw('olga', ['ana'], {}));
   });
 
+  it('can’t pick someone who gave up their spot or already has one', async () => {
+    await database.given({ [swim]: drawnEvent({ takenSpots: 0 }), [entryOf('ana')]: picked({ status: 'CANCELLED', cancelledBy: 'ENTRANT' }) });
+    await assertFails(draw('olga', ['ana'], {}));
+    await database.given({ [entryOf('ana')]: picked({ status: 'ENROLLED', answeredAt: fromNow(-1_000) }) });
+    await assertFails(draw('olga', ['ana'], {}));
+  });
+
   it('has to record that a draw happened, and when each person was picked', async () => {
     await database.given({ [swim]: closedEvent({ waitingCount: 3 }), ...waiting });
     await assertFails(draw('olga', ['ana'], {}));
@@ -101,6 +108,13 @@ describe('drawing names', () => {
     const names = Array.from({ length: 50 }, (_, index) => `person${index}`);
     const entries = Object.fromEntries(names.map(name => [entryOf(name), entry(name, name)]));
     await database.given({ [swim]: closedEvent({ waitingCount: 50, spots: 50 }), ...entries });
+    await assertSucceeds(draw('olga', names));
+  });
+
+  it('handles a thousand names at once', async () => {
+    const names = Array.from({ length: 1000 }, (_, index) => `person${index}`);
+    const entries = Object.fromEntries(names.map(name => [entryOf(name), entry(name, name)]));
+    await database.given({ [swim]: closedEvent({ waitingCount: 1000, spots: 1000 }), ...entries });
     await assertSucceeds(draw('olga', names));
   });
 
