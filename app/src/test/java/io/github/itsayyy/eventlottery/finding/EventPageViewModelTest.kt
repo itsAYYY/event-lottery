@@ -1,8 +1,13 @@
 package io.github.itsayyy.eventlottery.finding
 
+import com.google.firebase.firestore.GeoPoint
+import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Registration
+import io.github.itsayyy.eventlottery.draw.AnswerResult
+import io.github.itsayyy.eventlottery.profile.SignIn
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,10 +44,15 @@ class EventPageViewModelTest {
     private fun TestScope.page(
         event: Flow<Live<Event?>> = flowOf(Live.Here(swim)),
         entry: Flow<Live<Entry?>> = notIn,
-        join: suspend () -> JoinResult = { error("Nobody taps join in this test") },
+        poster: Flow<Live<Poster?>> = flow { error("This event has no poster") },
+        comments: Flow<Live<List<Comment>>> = flowOf(Live.Loading),
+        join: suspend (GeoPoint?) -> JoinResult = { error("Nobody taps join in this test") },
         leave: suspend () -> LeaveResult = { error("Nobody taps leave in this test") },
+        answer: suspend () -> AnswerResult = { error("Nobody answers in this test") },
+        findPhone: suspend () -> GeoPoint? = { error("Nobody asked where the phone is") },
     ): EventPageViewModel {
-        val model = EventPageViewModel(event, entry, flowOf("ana"), clockFrom(noon).minutes(), { join() }, leave)
+        val changes = EventPageChanges(join, leave, answer, answer, answer, findPhone, sendConfirmation = {})
+        val model = EventPageViewModel(event, entry, poster, comments, flowOf(SignIn.Done("ana")), clockFrom(noon).minutes(), changes)
         backgroundScope.launch { model.state.collect {} }
         runCurrent()
         return model
@@ -142,6 +152,59 @@ class EventPageViewModelTest {
         assertEquals(Live.Failed(Problem.SomethingElse), model.state.value.details)
         model.tryAgain()
         runCurrent()
+        assertEquals(Standing.NotIn(Registration.Open), model.standing)
+    }
+
+    @Test
+    fun joiningWithALocationFindsThePhoneFirst() = runTest {
+        val places = mutableListOf<GeoPoint?>()
+        val here = CompletableDeferred<GeoPoint?>()
+        val model = page(join = { places += it; JoinResult.Joined }, findPhone = { here.await() })
+        model.joinWithLocation()
+        runCurrent()
+        assertEquals(Action.FindingPhone, model.state.value.action)
+        here.complete(GeoPoint(53.5, -113.5))
+        runCurrent()
+        assertEquals(listOf(GeoPoint(53.5, -113.5)), places)
+    }
+
+    @Test
+    fun aPhoneThatCannotBeFoundDoesNotJoin() = runTest {
+        val model = page(findPhone = { null })
+        model.joinWithLocation()
+        runCurrent()
+        assertEquals(Action.CouldNotFindPhone, model.state.value.action)
+    }
+
+    @Test
+    fun anAnswerThatDidNotWorkSaysWhy() = runTest {
+        val model = page(answer = { AnswerResult.TooLate })
+        model.accept()
+        runCurrent()
+        assertEquals(Action.CouldNotAnswer(AnswerResult.TooLate), model.state.value.action)
+    }
+
+    @Test
+    fun thePageWaitsForThePoster() = runTest {
+        val poster = MutableStateFlow<Live<Poster?>>(Live.Loading)
+        val model = page(event = flowOf(Live.Here(swim.copy(hasPoster = true))), poster = poster)
+        assertEquals(Live.Loading, model.state.value.details)
+        poster.value = Live.Here(Poster("swim"))
+        runCurrent()
+        assertEquals("swim", (model.state.value.details as Live.Here).value?.poster?.eventId)
+    }
+
+    @Test
+    fun aPosterThatWillNotLoadDoesNotHideTheEvent() = runTest {
+        val broken = flowOf(Live.Failed(Problem.SomethingElse))
+        val model = page(event = flowOf(Live.Here(swim.copy(hasPoster = true))), poster = broken)
+        assertEquals(Standing.NotIn(Registration.Open), model.standing)
+    }
+
+    @Test
+    fun commentsThatWillNotLoadDoNotHideTheEvent() = runTest {
+        val model = page(comments = flowOf(Live.Failed(Problem.SomethingElse)))
+        assertEquals(Live.Failed(Problem.SomethingElse), model.state.value.comments)
         assertEquals(Standing.NotIn(Registration.Open), model.standing)
     }
 }

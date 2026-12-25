@@ -5,6 +5,7 @@ import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Poster
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -24,4 +25,7 @@ class EventRepository(private val database: Database, private val clock: Clock =
 
     /** One event, with the number of people waiting kept up to date. Null when no event has this ID. */
     fun event(eventId: String): Flow<Live<Event?>> = database.events.document(eventId).live { it.toObject<Event>() }
+
+    /** An event's poster, or null when it has none. */
+    fun poster(eventId: String): Flow<Live<Poster?>> = database.posters.document(eventId).live { it.toObject<Poster>() }
 }
