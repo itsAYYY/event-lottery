@@ -112,6 +112,42 @@ describe('co-organizers', () => {
       .commit());
   });
 
+  it('leave the draw when they accept, and their place is counted as free', async () => {
+    const accept = counts => {
+      const phone = database.as('ana');
+      return writeBatch(phone)
+        .update(doc(phone, swim), { organizerIds: ['olga', 'ana'], ...counts })
+        .delete(doc(phone, `${swim}/entries/ana`))
+        .update(doc(phone, `${swim}/invites/ana`), { status: 'ACCEPTED', answeredAt: serverTimestamp() })
+        .commit();
+    };
+    const givenAna = changes => given({
+      [swim]: openEvent({ waitingCount: 4, takenSpots: 1 }),
+      [`${swim}/entries/ana`]: entry('ana', 'Ana', changes),
+      [`${swim}/invites/ana`]: invite('ana', 'Ana', 'CO_ORGANIZER'),
+    });
+    await givenAna({ status: 'WAITING' });
+    await assertFails(accept({}));
+    await assertFails(accept({ waitingCount: 2 }));
+    await assertFails(accept({ waitingCount: 3, takenSpots: 0 }));
+    await assertSucceeds(accept({ waitingCount: 3 }));
+    await givenAna({ status: 'SELECTED', selectedAt: fromNow(-DAY) });
+    await assertFails(accept({ waitingCount: 3 }));
+    await assertSucceeds(accept({ takenSpots: 0 }));
+    await givenAna({ status: 'CANCELLED', cancelledBy: 'ENTRANT' });
+    await assertFails(accept({ takenSpots: 0 }));
+    await assertSucceeds(accept({}));
+  });
+
+  it('can’t change the counts when they weren’t in the draw', async () => {
+    await given({ [swim]: openEvent({ waitingCount: 4 }), [`${swim}/invites/ana`]: invite('ana', 'Ana', 'CO_ORGANIZER') });
+    const phone = database.as('ana');
+    await assertFails(writeBatch(phone)
+      .update(doc(phone, swim), { organizerIds: ['olga', 'ana'], waitingCount: 3 })
+      .update(doc(phone, `${swim}/invites/ana`), { status: 'ACCEPTED', answeredAt: serverTimestamp() })
+      .commit());
+  });
+
   it('can’t bend an invite', async () => {
     const accept = (organizerIds, status = 'ACCEPTED') => {
       const phone = database.as('ana');
