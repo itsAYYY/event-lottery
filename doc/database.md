@@ -90,7 +90,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply |
 | Delete a profile | One event at a time: the entry and that event's count. Then the alerts, the contacts and the profile |
 
-Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat.
+Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat. Saving a new `Event`, `Comment` or `Poster` does this by itself: leave its time as null.
 
 ## Limits to know about
 

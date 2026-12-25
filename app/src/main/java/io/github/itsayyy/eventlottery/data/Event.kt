@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.ServerTimestamp
 import java.time.Duration
 import java.time.Instant
 
@@ -31,7 +32,7 @@ data class Event(
     val drawnAt: Timestamp? = null,
     val hasPoster: Boolean = false,
     val removed: Boolean = false,
-    val createdAt: Timestamp? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
 )
 
 enum class Registration { NotOpenYet, Open, Full, Closed }

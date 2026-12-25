@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.firestoreSettings
@@ -128,6 +129,8 @@ class PretendFirebase : ExternalResource() {
         is Number -> JSONObject().put("doubleValue", value.toDouble())
         is Timestamp -> JSONObject().put("timestampValue", Instant.ofEpochSecond(value.seconds, value.nanoseconds.toLong()).toString())
         is GeoPoint -> JSONObject().put("geoPointValue", JSONObject().put("latitude", value.latitude).put("longitude", value.longitude))
+        // What an empty time turns into when the server is supposed to fill it in.
+        is FieldValue -> saved(Timestamp.now())
         is List<*> -> JSONObject().put("arrayValue", JSONObject().put("values", JSONArray(value.map(::saved))))
         else -> JSONObject().put("stringValue", value as String)
     }
