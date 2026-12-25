@@ -288,18 +288,27 @@ service cloud.firestore {
 
       function acceptsCoOrganizerInvite() {
         let uid = request.auth.uid;
-        return onlyChanges(['organizerIds'])
+        return onlyChanges(['organizerIds', 'waitingCount', 'takenSpots'])
           && addsOneOrganizer(resource.data.organizerIds, request.resource.data.organizerIds)
           && request.resource.data.organizerIds[resource.data.organizerIds.size()] == uid
           && get(invitePath(eventId, uid)).data.kind == 'CO_ORGANIZER'
           && get(invitePath(eventId, uid)).data.status == 'PENDING'
           && getAfter(invitePath(eventId, uid)).data.status == 'ACCEPTED'
-          && !existsAfter(entryPath(eventId, uid));
+          // They can't be in their own draw, so accepting takes them out of it.
+          && !existsAfter(entryPath(eventId, uid))
+          && (exists(entryPath(eventId, uid)) ? countsFollowMeLeaving() : countsChange(0, 0));
       }
 
       function countsChange(waiting, taken) {
         return request.resource.data.waitingCount == resource.data.waitingCount + waiting
           && request.resource.data.takenSpots == resource.data.takenSpots + taken;
+      }
+
+      function countsFollowMeLeaving() {
+        let status = get(entryPath(eventId, request.auth.uid)).data.status;
+        return (status == 'WAITING' && countsChange(-1, 0))
+          || (status in ['SELECTED', 'ENROLLED'] && countsChange(0, -1))
+          || (status == 'CANCELLED' && countsChange(0, 0));
       }
 
       // Someone's own entry and the event's counts always change together, so the counts stay true.
@@ -309,10 +318,7 @@ service cloud.firestore {
           && request.resource.data.takenSpots <= resource.data.spots
           && (
             (!exists(entry) && existsAfter(entry) && countsChange(1, 0))
-            || (exists(entry) && !existsAfter(entry) && (
-              (get(entry).data.status == 'WAITING' && countsChange(-1, 0))
-              || (get(entry).data.status in ['SELECTED', 'ENROLLED'] && countsChange(0, -1))
-            ))
+            || (exists(entry) && !existsAfter(entry) && countsFollowMeLeaving())
             || (exists(entry) && existsAfter(entry) && (
               (get(entry).data.status in ['SELECTED', 'ENROLLED']
                 && getAfter(entry).data.status == 'CANCELLED' && countsChange(0, -1))
