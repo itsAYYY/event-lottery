@@ -74,6 +74,23 @@ class EventPageViewModelTest {
     }
 
     @Test
+    fun alreadyBeingInIsNotAProblem() = runTest {
+        val model = page(join = { JoinResult.AlreadyIn })
+        model.join()
+        runCurrent()
+        assertEquals(Action.None, model.state.value.action)
+    }
+
+    @Test
+    fun dismissingDoesNotStopAJoinThatIsStillGoing() = runTest {
+        val model = page(join = { CompletableDeferred<JoinResult>().await() })
+        model.join()
+        model.dismissProblem()
+        runCurrent()
+        assertEquals(Action.Working, model.state.value.action)
+    }
+
+    @Test
     fun aJoinThatDidNotWorkSaysWhyUntilItIsDismissed() = runTest {
         val model = page(join = { JoinResult.Full })
         model.join()
