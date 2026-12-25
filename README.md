@@ -19,3 +19,7 @@ Kotlin and Jetpack Compose. Library versions are in [`gradle/libs.versions.toml`
 ## The original team
 
 [aarib44](https://github.com/aarib44), [emontoya113](https://github.com/emontoya113), [itsAYYY](https://github.com/itsAYYY), [rislam2-stack](https://github.com/rislam2-stack), [Vadish19](https://github.com/Vadish19) and [jchellak](https://github.com/jchellak). Our original mockups and diagrams are in [`doc`](doc).
+
+## Fonts
+
+[Anton](licenses/Anton.txt) and [Hanken Grotesk](licenses/HankenGrotesk.txt), both under the SIL Open Font License.
