@@ -2,7 +2,6 @@ package io.github.itsayyy.eventlottery.draw
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
@@ -43,17 +42,11 @@ class DrawRepository(
      * Fills the event's free spots with people from its waiting list. Needs a connection, and only works
      * for organizers once joining has closed. The database rules check both.
      */
-    suspend fun drawNames(eventId: String): DrawOutcome = drawNames(eventId, triesLeft = 3)
-
-    private suspend fun drawNames(eventId: String, triesLeft: Int): DrawOutcome = try {
-        drawOnce(eventId)
-    } catch (failure: FirebaseFirestoreException) {
+    suspend fun drawNames(eventId: String): DrawOutcome = try {
         // The rules refuse the whole draw if someone who was picked has just left. A new list won't have them.
-        if (failure.code in SOMEONE_LEFT && triesLeft > 1) {
-            drawNames(eventId, triesLeft - 1)
-        } else {
-            DrawOutcome.Failed(failure.problem)
-        }
+        tryAgainWhenRefused { drawOnce(eventId) }
+    } catch (failure: FirebaseFirestoreException) {
+        DrawOutcome.Failed(failure.problem)
     }
 
     private suspend fun drawOnce(eventId: String): DrawOutcome {
@@ -90,9 +83,5 @@ class DrawRepository(
             )
             DrawOutcome.Drawn(picked)
         }.await()
-    }
-
-    private companion object {
-        val SOMEONE_LEFT = setOf(Code.NOT_FOUND, Code.PERMISSION_DENIED)
     }
 }
