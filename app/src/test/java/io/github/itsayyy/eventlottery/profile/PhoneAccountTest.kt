@@ -2,73 +2,218 @@ package io.github.itsayyy.eventlottery.profile
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneAccountTest {
-    private val offline = SignIn.Failed(SignIn.Reason.NoConnection)
+    private val firebase = PretendSignIn()
 
-    private fun TestScope.accountWith(service: SignInService) = PhoneAccount(service, backgroundScope)
+    private fun TestScope.openedPhone() = PhoneAccount(firebase, backgroundScope).also {
+        it.signIn()
+        runCurrent()
+    }
+
+    private fun savedAccount(email: String = "ana@example.com", isConfirmed: Boolean = true, password: String? = "secret123") {
+        firebase.accounts += PretendSignIn.Saved("ana", email, password, isConfirmed)
+    }
+
+    private val PhoneAccount.current get() = state.value as SignIn.Done
+
+    // The phone's own ID
 
     @Test
-    fun firstOpenGivesThePhoneAnId() = runTest {
-        val account = accountWith(PretendSignIn(answers = arrayOf(SignIn.Done("ana"))))
-        account.signIn()
-        runCurrent()
-        assertEquals(SignIn.Done("ana"), account.state.value)
+    fun firstOpenGivesThePhoneAnIdAndNoAccount() = runTest {
+        assertEquals(SignIn.Done("phone1", account = null), openedPhone().state.value)
     }
 
     @Test
     fun laterOpensKeepTheIdWithoutAskingAgain() = runTest {
         val service = PretendSignIn(savedUserId = "ana")
-        val account = accountWith(service)
-        assertEquals(SignIn.Done("ana"), account.state.value)
-        account.signIn()
+        val phone = PhoneAccount(service, backgroundScope)
+        assertEquals(SignIn.Done("ana"), phone.state.value)
+        phone.signIn()
         runCurrent()
-        assertEquals(0, service.requests)
+        assertEquals(0, service.phoneIds)
     }
 
     @Test
-    fun noConnectionIsReported() = runTest {
-        val account = accountWith(PretendSignIn(answers = arrayOf(offline)))
-        account.signIn()
-        runCurrent()
-        assertEquals(offline, account.state.value)
-    }
-
-    @Test
-    fun tryingAgainAfterAFailureWorks() = runTest {
-        val account = accountWith(PretendSignIn(answers = arrayOf(offline, SignIn.Done("ana"))))
-        account.signIn()
-        runCurrent()
-        account.signIn()
-        assertEquals(SignIn.Working, account.state.value)
-        runCurrent()
-        assertEquals(SignIn.Done("ana"), account.state.value)
+    fun noConnectionIsReportedAndTryingAgainWorks() = runTest {
+        firebase.isOnline = false
+        val phone = openedPhone()
+        assertEquals(SignIn.Failed(SignIn.Reason.NoConnection), phone.state.value)
+        firebase.isOnline = true
+        phone.signIn()
+        assertEquals(SignIn.Working, phone.state.value)
+        assertEquals("phone1", phone.userId.first())
     }
 
     @Test
     fun askingTwiceAtOnceSignsInOnce() = runTest {
-        val service = PretendSignIn().apply { ready = CompletableDeferred() }
-        val account = accountWith(service)
-        account.signIn()
+        firebase.ready = CompletableDeferred()
+        val phone = openedPhone()
+        phone.signIn()
+        firebase.ready.complete(Unit)
         runCurrent()
-        account.signIn()
-        runCurrent()
-        assertEquals(1, service.requests)
+        assertEquals(1, firebase.phoneIds)
+    }
+
+    // Creating an account
+
+    @Test
+    fun creatingAnAccountKeepsTheIdAndAsksToConfirm() = runTest {
+        val phone = openedPhone()
+        assertEquals(AccountResult.Done, phone.createAccount(" Ana@Example.com ", "secret123"))
+        assertEquals(SignIn.Done("phone1", Account("ana@example.com", isConfirmed = false)), phone.state.value)
+        assertEquals(1, firebase.emailsSent)
+        assertFalse(phone.state.value.isVerified)
     }
 
     @Test
-    fun theIdArrivesOnceSigningInSucceeds() = runTest {
-        val account = accountWith(PretendSignIn(answers = arrayOf(offline, SignIn.Done("ana"))))
-        account.signIn()
+    fun confirmingTheEmailShowsWhenTheAppComesBack() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        firebase.accounts.single().isConfirmed = true
+        phone.signIn()
         runCurrent()
-        account.signIn()
-        assertEquals("ana", account.userId.first())
+        assertTrue(phone.state.value.isVerified)
+        assertEquals("phone1", phone.current.userId)
+    }
+
+    @Test
+    fun anEmailWithAnAccountCannotBeUsedAgain() = runTest {
+        savedAccount()
+        val phone = openedPhone()
+        assertEquals(AccountResult.Problem.EmailTaken, phone.createAccount("ana@example.com", "other-password"))
+        assertEquals(SignIn.Done("phone1", account = null), phone.state.value)
+    }
+
+    @Test
+    fun aSecondTapCreatesOnlyOneAccount() = runTest {
+        val phone = openedPhone()
+        firebase.ready = CompletableDeferred()
+        val taps = List(2) { async { phone.createAccount("ana@example.com", "secret123") } }
+        runCurrent()
+        firebase.ready.complete(Unit)
+        assertEquals(AccountResult.Done, taps[0].await())
+        assertEquals(AccountResult.Done, taps[1].await())
+        assertEquals(1, firebase.accounts.size)
+    }
+
+    @Test
+    fun closingTheScreenHalfwayStillFinishes() = runTest {
+        val phone = openedPhone()
+        firebase.ready = CompletableDeferred()
+        val screen = launch { phone.createAccount("ana@example.com", "secret123") }
+        runCurrent()
+        screen.cancel()
+        firebase.ready.complete(Unit)
+        runCurrent()
+        assertEquals("ana@example.com", phone.current.account?.email)
+    }
+
+    // Logging in
+
+    @Test
+    fun loggingInSwitchesToTheOldId() = runTest {
+        savedAccount()
+        val phone = openedPhone()
+        assertEquals(AccountResult.Done, phone.logIn("ANA@example.com", "secret123"))
+        assertEquals("ana", phone.userId.first())
+    }
+
+    @Test
+    fun aWrongPasswordChangesNothing() = runTest {
+        savedAccount()
+        val phone = openedPhone()
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.logIn("ana@example.com", "wrong"))
+        assertEquals("phone1", phone.current.userId)
+    }
+
+    @Test
+    fun anUnconfirmedEmailCannotLogInAndThePhoneKeepsItsId() = runTest {
+        savedAccount(isConfirmed = false)
+        val phone = openedPhone()
+        assertEquals(AccountResult.Problem.EmailNotConfirmed, phone.logIn("ana@example.com", "secret123"))
+        assertEquals("phone1", phone.current.userId)
+    }
+
+    @Test
+    fun loggingInAsksBeforeLeavingDrawsBehind() = runTest {
+        savedAccount()
+        val things = AccountResult.LeavesBehind(draws = 2, events = 1)
+        firebase.leftBehind = things
+        val phone = openedPhone()
+        assertEquals(things, phone.logIn("ana@example.com", "secret123"))
+        assertEquals("phone1", phone.current.userId)
+        assertEquals(AccountResult.Done, phone.logIn("ana@example.com", "secret123", leaveBehind = true))
+        assertEquals("ana", phone.current.userId)
+    }
+
+    @Test
+    fun loggingInStopsWhenItCannotTellWhatIsLeftBehind() = runTest {
+        savedAccount()
+        firebase.leftBehind = AccountResult.Problem.NoConnection
+        val phone = openedPhone()
+        assertEquals(AccountResult.Problem.NoConnection, phone.logIn("ana@example.com", "secret123"))
+        assertEquals("phone1", phone.current.userId)
+    }
+
+    // Google
+
+    @Test
+    fun aNewGoogleAccountKeepsTheIdAndIsVerifiedRightAway() = runTest {
+        val phone = openedPhone()
+        assertEquals(AccountResult.Done, phone.continueWithGoogle("ana@gmail.com"))
+        assertEquals("phone1", phone.current.userId)
+        assertTrue(phone.state.value.isVerified)
+        assertEquals(0, firebase.emailsSent)
+    }
+
+    @Test
+    fun aGoogleAccountThatIsAlreadyUsedLogsInToIt() = runTest {
+        savedAccount("ana@gmail.com", password = null)
+        val phone = openedPhone()
+        assertEquals(AccountResult.Done, phone.continueWithGoogle("ana@gmail.com"))
+        assertEquals("ana", phone.current.userId)
+    }
+
+    @Test
+    fun aGoogleAccountThatIsAlreadyUsedAlsoAsksFirst() = runTest {
+        savedAccount("ana@gmail.com", password = null)
+        val things = AccountResult.LeavesBehind(draws = 1, events = 0)
+        firebase.leftBehind = things
+        val phone = openedPhone()
+        assertEquals(things, phone.continueWithGoogle("ana@gmail.com"))
+        assertEquals("phone1", phone.current.userId)
+        phone.continueWithGoogle("ana@gmail.com", leaveBehind = true)
+        assertEquals("ana", phone.current.userId)
+    }
+
+    // Logging out
+
+    @Test
+    fun loggingOutGivesThePhoneANewId() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        phone.logOut()
+        assertEquals(SignIn.Done("phone2", account = null), phone.state.value)
+    }
+
+    @Test
+    fun someoneWithoutAnAccountCannotLogOut() = runTest {
+        val phone = openedPhone()
+        phone.logOut()
+        assertEquals("phone1", phone.current.userId)
+        assertNull(phone.current.account)
     }
 }

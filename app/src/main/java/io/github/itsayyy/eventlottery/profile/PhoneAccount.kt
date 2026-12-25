@@ -1,7 +1,9 @@
 package io.github.itsayyy.eventlottery.profile
 
+import io.github.itsayyy.eventlottery.data.cleanEmail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,45 +12,151 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-sealed interface SignIn {
-    data object Working : SignIn
-
-    data class Done(val userId: String) : SignIn
-
-    data class Failed(val why: Reason) : SignIn
-
-    enum class Reason { NoConnection, SomethingElse }
-}
-
-/** Gives this phone its ID. Tests use a pretend one. */
+/** What the app needs from Firebase to know who someone is. Tests use a pretend one. */
 interface SignInService {
-    /** The ID this phone already has, or null the first time the app opens. */
-    val savedUserId: String?
+    /** Who this phone is signed in as, or null the first time the app opens. */
+    val current: SignIn.Done?
 
-    /** Asks for a new ID. Returns [SignIn.Done] or [SignIn.Failed]. */
+    /** Gets the phone its own ID. Returns [SignIn.Done] or [SignIn.Failed]. */
     suspend fun signIn(): SignIn
+
+    /** Turns the phone's own ID into an account and sends the email that confirms it. The ID stays the same. */
+    suspend fun addEmail(email: String, password: String): AccountResult
+
+    /** Same as [addEmail], with the proof Google gives after someone picks their account. */
+    suspend fun addGoogle(idToken: String): AccountResult
+
+    /** Finds out if logging in would work, without switching to that account. */
+    suspend fun check(email: String, password: String): AccountResult
+
+    suspend fun logIn(email: String, password: String): AccountResult
+
+    suspend fun logInWithGoogle(idToken: String): AccountResult
+
+    /** What this phone would leave behind, or a problem when that can't be looked up. */
+    suspend fun leftBehind(): AccountResult
+
+    suspend fun sendConfirmation(): AccountResult
+
+    suspend fun sendPasswordReset(email: String): AccountResult
+
+    /** Asks Firebase for news about this person, such as an email they just confirmed. */
+    suspend fun refresh()
+
+    suspend fun signOut()
 }
 
 /**
- * Who this phone belongs to. The phone itself is the account, so there is no user name or password.
+ * Who is using this phone.
  *
- * The phone gets its ID the first time the app opens, which needs a connection. After that it keeps
- * the ID and works offline. Deleting the app deletes the ID too.
+ * The phone gets an ID the first time the app opens, without a password. That needs a connection. After
+ * that it keeps the ID and works offline. Deleting the app deletes the ID, so people can add an email or
+ * Google account to get back in, on this phone or another one.
  */
 class PhoneAccount(private val service: SignInService, private val scope: CoroutineScope) {
-    private val currentState = MutableStateFlow(service.savedUserId?.let(SignIn::Done) ?: SignIn.Working)
+    private val currentState = MutableStateFlow(service.current ?: SignIn.Working)
     val state: StateFlow<SignIn> = currentState.asStateFlow()
 
-    /** This person's ID, as soon as there is one. */
+    /**
+     * This person's ID, as soon as there is one. It changes when someone logs in or out, so collect it with
+     * `flatMapLatest` and the old person's data goes away by itself.
+     */
     val userId: Flow<String> = state.filterIsInstance<SignIn.Done>().map { it.userId }.distinctUntilChanged()
 
     private var attempt: Job? = null
+    private val oneAtATime = Mutex()
 
-    /** Signs in, or tries again after a failure. Does nothing when that's already done or on its way. */
+    /**
+     * Called whenever the app comes to the front. Gets the phone its ID, or tries again after a failure. If
+     * someone is waiting to confirm their email, it checks whether they just did.
+     */
     fun signIn() {
-        if (state.value is SignIn.Done || attempt?.isActive == true) return
+        if (attempt?.isActive == true) return
+        val now = state.value
+        if (now is SignIn.Done && now.account?.isConfirmed != false) return
+        if (now !is SignIn.Done) currentState.value = SignIn.Working
+        attempt = scope.launch {
+            oneAtATime.withLock {
+                if (service.current == null) {
+                    currentState.value = service.signIn()
+                } else {
+                    service.refresh()
+                    showCurrent()
+                }
+            }
+        }
+    }
+
+    /** Creates an account for the person using this phone. They keep their ID, and everything they did. */
+    suspend fun createAccount(email: String, password: String): AccountResult = change {
+        service.addEmail(cleanEmail(email), password)
+    }
+
+    /**
+     * Logs in to an account made earlier. Returns [AccountResult.LeavesBehind] first if this phone did
+     * something without an account, unless [leaveBehind] says that's fine.
+     */
+    suspend fun logIn(email: String, password: String, leaveBehind: Boolean = false): AccountResult = change {
+        val address = cleanEmail(email)
+        service.check(address, password)
+            .then { if (leaveBehind) AccountResult.Done else thingsLeftBehind() }
+            .then { service.logIn(address, password) }
+    }
+
+    /**
+     * Works for "Create account" and "Log in" alike. A new Google account is added to this phone's ID. One
+     * that already has an account logs in to it, after the same question as [logIn].
+     */
+    suspend fun continueWithGoogle(idToken: String, leaveBehind: Boolean = false): AccountResult = change {
+        when (val added = service.addGoogle(idToken)) {
+            AccountResult.Problem.EmailTaken ->
+                (if (leaveBehind) AccountResult.Done else thingsLeftBehind()).then { service.logInWithGoogle(idToken) }
+            else -> added
+        }
+    }
+
+    suspend fun sendConfirmation(): AccountResult = service.sendConfirmation()
+
+    /** Says it worked even when nobody has an account with this email, so it can't be used to find out. */
+    suspend fun sendPasswordReset(email: String): AccountResult = service.sendPasswordReset(cleanEmail(email))
+
+    /**
+     * Logs out and gives the phone a new ID of its own. Someone without an account can't log out, because
+     * they could never get back in.
+     */
+    suspend fun logOut() = finish {
+        if (service.current?.account == null) return@finish
+        service.signOut()
         currentState.value = SignIn.Working
-        attempt = scope.launch { currentState.value = service.signIn() }
+        currentState.value = service.signIn()
+    }
+
+    /** Runs one change to the account. A second tap finds someone already logged in and changes nothing. */
+    private suspend fun change(change: suspend () -> AccountResult): AccountResult = finish {
+        if (service.current?.account != null) return@finish AccountResult.Done
+        change().also { if (service.current != null) showCurrent() }
+    }
+
+    /**
+     * Runs in the app's own scope. If it stopped halfway because someone closed the screen, Firebase could
+     * have switched accounts without the rest of the app hearing about it.
+     */
+    private suspend fun <T> finish(block: suspend () -> T): T =
+        scope.async { oneAtATime.withLock { block() } }.await()
+
+    private suspend fun thingsLeftBehind(): AccountResult {
+        val things = service.leftBehind()
+        return if (things == AccountResult.LeavesBehind(draws = 0, events = 0)) AccountResult.Done else things
+    }
+
+    private fun showCurrent() {
+        currentState.value = service.current ?: SignIn.Working
     }
 }
+
+/** Goes on with the next step only if this one worked. */
+private suspend fun AccountResult.then(next: suspend () -> AccountResult): AccountResult =
+    if (this == AccountResult.Done) next() else this
