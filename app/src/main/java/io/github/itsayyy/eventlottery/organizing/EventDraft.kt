@@ -18,6 +18,8 @@ data class EventDraft(
     val registrationOpensAt: Instant? = null,
     val registrationClosesAt: Instant? = null,
     val spots: Int? = null,
+    /** How many people can join. Null for no limit, which is what an event starts with. */
+    val waitingListLimit: Int? = null,
     val answerDays: Int = 3,
 )
 
@@ -38,6 +40,7 @@ enum class DraftProblem {
     RegistrationAlreadyOver,
     SpotsMissing,
     SpotsOutOfRange,
+    WaitingListLimitBelowOne,
     AnswerDaysOutOfRange,
 }
 
@@ -70,6 +73,7 @@ fun EventDraft.problems(now: Instant): Set<DraftProblem> = buildSet {
     }
     if (spots == null) add(DraftProblem.SpotsMissing)
     if (spots != null && spots !in EventLimits.spots) add(DraftProblem.SpotsOutOfRange)
+    if (waitingListLimit != null && waitingListLimit < 1) add(DraftProblem.WaitingListLimitBelowOne)
     if (answerDays !in EventLimits.answerDays) add(DraftProblem.AnswerDaysOutOfRange)
 }
 
@@ -89,5 +93,6 @@ fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
     registrationOpensAt = Timestamp(requireNotNull(registrationOpensAt)),
     registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
     spots = requireNotNull(spots),
+    waitingListLimit = waitingListLimit,
     answerDays = answerDays,
 )
