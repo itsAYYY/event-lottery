@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -35,6 +37,12 @@ android {
     testOptions {
         // Lets the tests on this computer load the app's text, fonts and colours.
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Gradle reuses old results when nothing changed. These two change what the tests find as well.
+            it.inputs.file("../firebase/firestore.rules")
+            it.inputs.property("emulators", System.getenv("FIRESTORE_EMULATOR_HOST").orEmpty())
+            it.testLogging.exceptionFormat = TestExceptionFormat.FULL
+        }
     }
 }
 
