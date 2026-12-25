@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.withIndex
+import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -69,6 +71,36 @@ class EventRepositoryTest {
             .take(2)
             .toList()
         assertEquals(listOf(4, 5), sizes)
+    }
+
+    @Test
+    fun anEventIsOldWhileThereIsNoConnection() = runForReal {
+        firebase.given("events/swim", openEvent("swim", now))
+        val phone = firebase.phoneOf("ana")
+        val old = EventRepository(phone.database).event("swim")
+            .filterIsInstance<Live.Here<Event?>>()
+            .map { it.isOld }
+            .distinctUntilChanged()
+            .withIndex()
+            .onEach { (step, _) ->
+                if (step == 0) phone.database.firestore.disableNetwork()
+                if (step == 1) phone.database.firestore.enableNetwork()
+            }
+            .map { it.value }
+            .take(3)
+            .toList()
+        assertEquals(listOf(false, true, false), old)
+    }
+
+    @Test
+    fun nothingSavedAndNoConnectionIsAProblem() = runForReal {
+        firebase.given("events/swim", openEvent("swim", now))
+        val phone = firebase.phoneOf("ana")
+        phone.database.firestore.disableNetwork().await()
+        val events = EventRepository(phone.database)
+        val noConnection = Live.Failed(Problem.NoConnection)
+        assertEquals(noConnection, events.event("swim").first { it != Live.Loading })
+        assertEquals(noConnection, events.publicEvents().first { it != Live.Loading })
     }
 
     @Test
