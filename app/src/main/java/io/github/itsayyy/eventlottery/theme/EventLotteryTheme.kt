@@ -9,8 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
-/** The app's colours for the current mode, as in `Lottery.colors.page`. */
+/** The app's look: `Lottery.colors.page` for the current mode, and `Lottery.shapes.button`. */
 object Lottery {
+    val shapes = LotteryShapes
+
     val colors: LotteryColors
         @Composable @ReadOnlyComposable get() = LocalLotteryColors.current
 }
