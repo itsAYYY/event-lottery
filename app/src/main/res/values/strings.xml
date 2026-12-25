@@ -6,6 +6,8 @@
     <string name="tab_alerts">Alerts</string>
     <string name="tab_profile">Profile</string>
 
-    <!-- What a screen reader says for a joined card. %1$s is the event's name. -->
+    <!-- What a screen reader says for a foil card. %1$s is the event's name. -->
     <string name="card_in_draw">%1$s, you\'re in the draw</string>
+    <string name="card_picked">%1$s, you got a spot</string>
+    <string name="card_going">%1$s, you\'re going</string>
 </resources>
