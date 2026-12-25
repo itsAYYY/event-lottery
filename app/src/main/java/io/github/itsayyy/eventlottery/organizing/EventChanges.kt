@@ -26,7 +26,8 @@ fun Event.toDraft() = EventDraft(
 /** Like [problems], but for changing [event], which people may have joined or been picked for by now. */
 fun EventDraft.problemsChanging(event: Event, now: Instant): Set<DraftProblem> = buildSet {
     addAll(problems(now))
-    // Registration being over is only a problem for someone who's choosing a new date.
+    // A day that's over is only a problem for someone who's choosing a new one.
+    if (startsAt == event.startsAt.toInstant()) remove(DraftProblem.StartsInThePast)
     if (registrationClosesAt == event.registrationClosesAt.toInstant()) remove(DraftProblem.RegistrationAlreadyOver)
     if (spots != null && spots < event.takenSpots) add(DraftProblem.SpotsAlreadyTaken)
     if (event.drawnAt != null && answerDays != event.answerDays) add(DraftProblem.AnswerDaysAlreadyPromised)

@@ -43,6 +43,12 @@ class EventChangesTest {
     }
 
     @Test
+    fun anEventCanBeChangedWhileItIsOn() {
+        val during = swimDraft.startsAt!! + Duration.ofMinutes(5)
+        assertEquals(emptySet<DraftProblem>(), swimDraft.copy(place = "Pool").problemsChanging(swim, during))
+    }
+
+    @Test
     fun registrationCannotBeMovedToATimeThatIsOver() {
         val later = swimDraft.registrationClosesAt!! + Duration.ofDays(1)
         val moved = swimDraft.copy(registrationClosesAt = later - Duration.ofHours(1))
