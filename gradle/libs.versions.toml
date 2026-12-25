@@ -1,7 +1,7 @@
 [versions]
 agp = "9.0.1"
 # Android's Gradle plugin builds the Kotlin code, using the version set here.
-kotlin = "2.3.21"
+kotlin = "2.5.0"
 # The newest Compose that builds with Android SDK 36. From 1.12 on it needs SDK 37.
 composeBom = "2026.06.01"
 activity = "1.13.0"
