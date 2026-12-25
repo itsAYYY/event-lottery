@@ -18,6 +18,7 @@ import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
+import io.github.itsayyy.eventlottery.profile.isVerified
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +96,7 @@ class EntryRepository(
         if (get(entryPlace).exists()) return JoinResult.AlreadyIn
         whyNot(event, userId)?.let { return it }
         if (event.inviteOnly && !hasAccepted(database.invite(eventId, userId))) return JoinResult.NeedsInvite
+        if (event.verifiedOnly && !account.state.value.isVerified) return JoinResult.NeedsVerifiedAccount
         val profile = get(database.users.document(userId)).toObject<Profile>() ?: return JoinResult.NeedsProfile
         if (event.needsLocation && location == null) return JoinResult.NeedsLocation
 
@@ -158,6 +160,9 @@ enum class JoinResult {
 
     /** It's a private event, and they haven't accepted an invite. */
     NeedsInvite,
+
+    /** The organizer only lets in people with a confirmed email or a Google account. */
+    NeedsVerifiedAccount,
 
     /** The database said no. Something changed a moment ago, like the event being removed or closing. */
     NotAllowed,
