@@ -1,8 +1,11 @@
 package io.github.itsayyy.eventlottery.alerts
 
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Alert
 import io.github.itsayyy.eventlottery.data.AlertKind
+import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.saved
 import io.github.itsayyy.eventlottery.runForReal
@@ -94,6 +97,35 @@ class AlertRepositoryTest {
             ana.alerts.markAsRead(alert)
             assertNotNull(ana.alerts.myAlerts().firstWhere { it.single().readAt != null }.single().readAt)
             openList.cancel()
+        }
+    }
+
+    private suspend fun AlertRepository.wantsThem() = wantsNotifications().filterIsInstance<Live.Here<Boolean>>().first().value
+
+    @Test
+    fun notificationsStartOn() = runForReal {
+        assertEquals(true, firebase.personCalled("Ana").alerts.wantsThem())
+    }
+
+    @Test
+    fun turningNotificationsOffIsSavedWithTheProfile() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        ana.alerts.setWantsNotifications(false)
+        ana.database.firestore.waitForPendingWrites().await()
+        val saved = ana.database.users.document("ana").get(Source.SERVER).await().toObject<Profile>()
+        assertEquals(Profile("Ana", "ana@example.com", wantsNotifications = false, createdAt = saved?.createdAt), saved)
+    }
+
+    @Test
+    fun notificationsCanBeTurnedOffWithoutAConnection() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        coroutineScope {
+            val openSettings = launch { ana.alerts.wantsNotifications().collect() }
+            ana.alerts.wantsThem()
+            ana.database.firestore.disableNetwork().await()
+            ana.alerts.setWantsNotifications(false)
+            assertEquals(false, ana.alerts.wantsThem())
+            openSettings.cancel()
         }
     }
 }
