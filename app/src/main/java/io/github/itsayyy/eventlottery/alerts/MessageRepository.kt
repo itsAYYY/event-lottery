@@ -45,12 +45,16 @@ class MessageRepository(
     private val patience: Duration = 10.seconds,
 ) {
     suspend fun messageWaitingList(eventId: String, text: String): Sending =
-        message(eventId, Audience.WAITING, EntryStatus.WAITING, text)
+        message(eventId, Audience.WAITING, listOf(EntryStatus.WAITING), text)
 
-    private suspend fun message(eventId: String, audience: Audience, status: EntryStatus, text: String): Sending = try {
+    /** Everyone who was picked and still has their spot, whether they've accepted it yet or not. */
+    suspend fun messageSelected(eventId: String, text: String): Sending =
+        message(eventId, Audience.SELECTED, listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED), text)
+
+    private suspend fun message(eventId: String, audience: Audience, statuses: List<EntryStatus>, text: String): Sending = try {
         // From the server, because the list saved on the phone can miss people.
         val people = database.entries(eventId)
-            .whereEqualTo("status", status)
+            .whereIn("status", statuses)
             .get(Source.SERVER)
             .await()
             .toObjects<Entry>()
