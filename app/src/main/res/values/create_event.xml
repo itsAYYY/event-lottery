@@ -1,0 +1,87 @@
+<!-- Everything the screens for creating and changing an event say. -->
+<resources>
+    <string name="create_title">New event</string>
+    <string name="create_step">Step %1$d of %2$d</string>
+    <string name="create_unnamed">Your event</string>
+    <string name="create_start_over">Clear it and start again</string>
+
+    <string name="create_about">What\'s the event?</string>
+    <string name="field_name">Name</string>
+    <string name="field_name_example">Kite day</string>
+    <string name="field_description">What happens there</string>
+    <string name="field_optional">optional</string>
+    <string name="field_description_example">Tell people what to expect</string>
+
+    <string name="create_when">When and where?</string>
+    <string name="field_date">Date</string>
+    <string name="field_date_empty">Pick a day</string>
+    <string name="field_time">Starts at</string>
+    <string name="field_time_empty">Pick a time</string>
+    <string name="field_place">Place</string>
+    <string name="field_place_example">Hill Park, by the big hill</string>
+    <string name="field_price">Price</string>
+    <string name="field_price_hint">leave empty if it\'s free</string>
+    <string name="field_price_empty">Free</string>
+
+    <string name="create_who">Who gets in?</string>
+    <string name="field_spots">Spots</string>
+    <string name="spots_less">One less spot</string>
+    <string name="spots_more">One more spot</string>
+    <string name="field_opens">Joining opens</string>
+    <string name="field_closes">Joining closes</string>
+    <string name="field_answer_days">Time to accept a spot</string>
+    <string name="days_less">One day less</string>
+    <string name="days_more">One day more</string>
+
+    <string name="create_extras">Anything else?</string>
+    <string name="switch_private">Private event</string>
+    <string name="switch_private_details">It won\'t be in What\'s on, and people need an invite</string>
+    <string name="switch_location">Ask for location</string>
+    <string name="switch_location_details">You see on a map roughly where people joined from</string>
+    <string name="switch_verified">Verified accounts only</string>
+    <string name="switch_verified_details">People need an account with a confirmed email</string>
+    <string name="switch_limit">Limit the waiting list</string>
+    <string name="switch_limit_details">Joining stops once the list is full</string>
+    <string name="field_limit">Most people on the list</string>
+    <string name="field_limit_example">100</string>
+
+    <string name="button_next">Next</string>
+    <string name="button_create">Create event</string>
+    <string name="button_creating">Creating…</string>
+    <string name="button_choose">Choose</string>
+    <string name="button_cancel">Cancel</string>
+
+    <string name="mistake_name">Give your event a name.</string>
+    <string name="mistake_too_long">Make this a bit shorter.</string>
+    <string name="mistake_date">Pick a day.</string>
+    <string name="mistake_time">Pick a time.</string>
+    <string name="mistake_past">That day has already passed.</string>
+    <string name="mistake_place">Say where it is.</string>
+    <string name="mistake_spots">Choose between %1$d and %2$d spots.</string>
+    <string name="mistake_spots_taken">More people than that already have a spot.</string>
+    <string name="mistake_opens">Pick the first day to join.</string>
+    <string name="mistake_opens_late">This is after joining closes.</string>
+    <string name="mistake_closes">Pick the last day to join.</string>
+    <string name="mistake_closes_late">This has to be before the event.</string>
+    <string name="mistake_limit">Type a number, like 100.</string>
+    <!-- %s is a number. -->
+    <string name="mistake_limit_low">You have %s spots, so the list needs at least that many.</string>
+    <string name="mistake_answer_days">People have already been told how long they have.</string>
+    <string name="mistake_other">Something isn\'t right here.</string>
+
+    <string name="create_offline">You\'re offline. Your event is saved on this phone.</string>
+    <string name="create_needs_name">Add your name first, so people know who it\'s from.</string>
+
+    <!-- %s is the event's name. -->
+    <string name="ready_title">%s is ready</string>
+    <string name="ready_public">It\'s in What\'s on now. Scanning this code opens it too.</string>
+    <string name="ready_private">It\'s hidden from What\'s on. People need an invite to join.</string>
+    <!-- %s is a day, like Monday, Jan 4. -->
+    <string name="ready_opens">Joining opens %s.</string>
+    <string name="ready_turn">Turn the card over</string>
+    <string name="ready_see">See the event</string>
+    <string name="ready_share">Share the code</string>
+    <!-- %s is the event's name. -->
+    <string name="code_for">QR code for %s</string>
+    <string name="code_message">Scan this in Event Lottery to see %s.</string>
+</resources>

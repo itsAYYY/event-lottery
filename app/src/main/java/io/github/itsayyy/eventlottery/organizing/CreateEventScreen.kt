@@ -1,0 +1,66 @@
+package io.github.itsayyy.eventlottery.organizing
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import io.github.itsayyy.eventlottery.navigation.CreateEvent
+import io.github.itsayyy.eventlottery.navigation.EventPage
+import io.github.itsayyy.eventlottery.navigation.MyProfile
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.launch
+
+/** Connects the create page to what's behind it and to the other screens. */
+@Composable
+fun CreateEventScreen(navController: NavController) {
+    val model: CreateEventViewModel = viewModel(factory = CreateEventViewModel.Factory)
+    val state by model.state.collectAsStateWithLifecycle()
+
+    if (state.progress == Progress.Done) {
+        Ready(state, navController)
+        return
+    }
+
+    // On the first step, going back leaves. What was filled in is already kept on the phone.
+    val goBack = { if (!model.back()) navController.popBackStack() }
+    BackHandler(enabled = state.step != FormStep.entries.first()) { goBack() }
+    CreateEventPage(
+        state = state,
+        today = LocalDate.now(),
+        taps = CreateEventTaps(
+            form = FormTaps(onChange = model::change, onSwitch = model::change, onLeaveField = model::leaveField),
+            onBack = { goBack() },
+            onNext = model::next,
+            onCreate = model::create,
+            onStartOver = model::startOver,
+            onOpenProfile = { navController.navigate(MyProfile) },
+            onJumped = model::jumped,
+        ),
+    )
+}
+
+@Composable
+private fun Ready(state: CreateEventState, navController: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val code = remember(state.eventId, state.form.inviteOnly) { codeSquares(state.eventId, state.form.inviteOnly) }
+    val opensOn = state.form.opensOn?.takeIf { it > LocalDate.now() }
+    EventReadyPage(
+        face = state.cardFace(),
+        code = code,
+        opensAt = opensOn?.atStartOfDay(ZoneId.systemDefault())?.toInstant(),
+        taps = EventReadyTaps(
+            onBack = { navController.popBackStack() },
+            onShare = { if (code != null) scope.launch { context.shareCode(state.form.name.trim(), code) } },
+            onSeeEvent = {
+                navController.navigate(EventPage(state.eventId)) { popUpTo<CreateEvent> { inclusive = true } }
+            },
+        ),
+    )
+}

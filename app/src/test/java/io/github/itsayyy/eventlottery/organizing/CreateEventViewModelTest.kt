@@ -4,6 +4,7 @@ import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.runForReal
+import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -11,6 +12,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,6 +47,11 @@ class CreateEventViewModelTest {
         change(Field.Place) { copy(place = "Oak Hall") }
         change(Field.Closes) { copy(closesOn = today.plusDays(10)) }
     }
+
+    private val draft get() = File(folder.root, "event-draft-olga.json")
+
+    /** The draft is written and deleted in the background. */
+    private suspend fun waitFor(happened: () -> Boolean) = withTimeout(5_000) { while (!happened()) delay(10) }
 
     @Test
     fun aMistakeWaitsUntilTheOrganizerLeavesTheField() = runForReal {
@@ -111,15 +118,14 @@ class CreateEventViewModelTest {
         val phone = firebase.phoneOf("olga")
         val model = phone.model()
         model.fillIn()
+        waitFor { draft.exists() }
 
         model.create()
         val done = model.state.first { it.progress == Progress.Done }
 
         val saved = phone.database.events.document(done.eventId).get().await().toObject<Event>()
         assertEquals("Chess night", saved?.name)
-        val again = phone.model()
-        phone.account.userId.first()
-        assertFalse(again.state.value.wasKept)
+        waitFor { !draft.exists() }
     }
 
     @Test
@@ -169,8 +175,10 @@ class CreateEventViewModelTest {
         val model = firebase.phoneOf("olga").model()
         model.fillIn()
         val before = model.state.value.eventId
+        waitFor { draft.exists() }
 
         model.startOver()
+        waitFor { !draft.exists() }
 
         assertEquals("", model.state.value.form.name)
         assertFalse(model.state.value.isTouched)
