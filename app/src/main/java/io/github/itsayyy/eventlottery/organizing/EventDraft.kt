@@ -15,6 +15,8 @@ data class EventDraft(
     val priceCents: Int = 0,
     /** A private event isn't listed, and people need an invite to join it. */
     val inviteOnly: Boolean = false,
+    /** Whether joining needs a confirmed email or a Google account. */
+    val verifiedOnly: Boolean = false,
     val registrationOpensAt: Instant? = null,
     val registrationClosesAt: Instant? = null,
     val spots: Int? = null,
@@ -92,6 +94,7 @@ fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
     ownerName = ownerName,
     organizerIds = listOf(ownerId),
     inviteOnly = inviteOnly,
+    verifiedOnly = verifiedOnly,
     registrationOpensAt = Timestamp(requireNotNull(registrationOpensAt)),
     registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
     spots = requireNotNull(spots),

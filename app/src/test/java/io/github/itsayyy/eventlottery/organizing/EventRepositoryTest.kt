@@ -141,6 +141,18 @@ class EventRepositoryTest {
     }
 
     @Test
+    fun aNewEventIsOpenToEveryAccountUnlessTheOrganizerSaysOtherwise() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+
+        phone.events().create("swim", swimDraft)
+        phone.events().create("chess", swimDraft.copy(verifiedOnly = true))
+
+        assertFalse(phone.eventCalled("swim")!!.verifiedOnly)
+        assertTrue(phone.eventCalled("chess")!!.verifiedOnly)
+    }
+
+    @Test
     fun creatingTheSameEventAgainKeepsTheFirstOne() = runForReal {
         firebase.given("users/olga", olga)
         val phone = firebase.phoneOf("olga")
