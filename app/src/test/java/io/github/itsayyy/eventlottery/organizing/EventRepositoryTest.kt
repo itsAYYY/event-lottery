@@ -1,5 +1,7 @@
 package io.github.itsayyy.eventlottery.organizing
 
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Event
@@ -9,6 +11,7 @@ import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +47,30 @@ class EventRepositoryTest {
         val listed = firebase.phoneOf("ana").database.publicEvents().get().await().toObjects(Event::class.java)
 
         assertEquals(listOf("swim"), listed.map { it.id })
+    }
+
+    @Test
+    fun aPrivateEventIsHiddenFromEveryoneElse() = runForReal {
+        firebase.given("users/olga", olga)
+        firebase.phoneOf("olga").events().create("swim", swimDraft.copy(inviteOnly = true))
+        val anasPhone = firebase.phoneOf("ana")
+
+        val listed = anasPhone.database.publicEvents().get().await()
+        val refusal = runCatching { anasPhone.eventCalled("swim") }.exceptionOrNull()
+
+        assertTrue(listed.isEmpty)
+        assertEquals(Code.PERMISSION_DENIED, (refusal as FirebaseFirestoreException).code)
+    }
+
+    @Test
+    fun organizersStillSeeTheirPrivateEvent() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+        phone.events().create("swim", swimDraft.copy(inviteOnly = true))
+
+        val organized = phone.database.eventsOrganizedBy("olga").get().await().toObjects(Event::class.java)
+
+        assertEquals(listOf(true), organized.map { it.inviteOnly })
     }
 
     @Test

@@ -13,6 +13,8 @@ data class EventDraft(
     val endsAt: Instant? = null,
     val repeatsWeekly: Boolean = false,
     val priceCents: Int = 0,
+    /** A private event isn't listed, and people need an invite to join it. */
+    val inviteOnly: Boolean = false,
     val registrationOpensAt: Instant? = null,
     val registrationClosesAt: Instant? = null,
     val spots: Int? = null,
@@ -74,6 +76,7 @@ fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
     ownerId = ownerId,
     ownerName = ownerName,
     organizerIds = listOf(ownerId),
+    inviteOnly = inviteOnly,
     registrationOpensAt = Timestamp(requireNotNull(registrationOpensAt)),
     registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
     spots = requireNotNull(spots),

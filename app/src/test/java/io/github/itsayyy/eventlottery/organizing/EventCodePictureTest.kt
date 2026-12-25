@@ -5,12 +5,14 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.eventIdIn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EventCodePictureTest {
-    private val eventId = "Xk29fLq0aBcDeFgHiJkL"
+    private val event = Event(id = "Xk29fLq0aBcDeFgHiJkL")
 
     /** Draws the code the way a screen does, with room around it, and reads it like a camera. */
     private fun scan(squares: BitMatrix): String {
@@ -26,12 +28,15 @@ class EventCodePictureTest {
     }
 
     @Test
-    fun scanningTheCodeOpensItsEvent() = assertEquals(eventId, eventIdIn(scan(eventCodeSquares(eventId))))
+    fun scanningTheCodeOpensItsEvent() = assertEquals(event.id, eventIdIn(scan(event.codeSquares()!!)))
 
     @Test
     fun theCodeStillScansWithATornPatch() {
-        val torn = eventCodeSquares(eventId)
+        val torn = event.codeSquares()!!
         torn.setRegion(torn.width / 2, torn.height / 2, 6, 6)
-        assertEquals(eventId, eventIdIn(scan(torn)))
+        assertEquals(event.id, eventIdIn(scan(torn)))
     }
+
+    @Test
+    fun aPrivateEventHasNoCode() = assertNull(event.copy(inviteOnly = true).codeSquares())
 }
