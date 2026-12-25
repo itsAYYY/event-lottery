@@ -1,0 +1,41 @@
+# Where things go
+
+The code is in [`app/src/main/java/io/github/itsayyy/eventlottery`](../app/src/main/java/io/github/itsayyy/eventlottery). It's split by what people do in the app, so a feature's screen, logic and data are next to each other.
+
+| Folder | What's in it |
+|---|---|
+| `finding` | The events list, search, the event page, joining and leaving, the QR scanner, my events, how the lottery works |
+| `organizing` | Creating and editing events, their QR codes, posters and comments |
+| `draw` | The draw, the result, accepting and declining, the lists of people, the map |
+| `alerts` | Alerts, invites, and messages from organizers |
+| `profile` | Someone's own details, and signing in |
+| `admin` | What admins look through and take down |
+
+These are shared by all of them:
+
+| Folder | What's in it |
+|---|---|
+| `theme` | Colours, corners, fonts and text sizes. Use `Lottery.colors`, `Lottery.shapes` and `MaterialTheme.typography`, never a colour, corner or size of your own. Material's own buttons and sheets need the shape passed in, as in `Button(shape = Lottery.shapes.button)` |
+| `card` | The playing card. `EventCard` draws the front of every kind, and `CardBack` the back |
+| `navigation` | The list of every screen, and the floating bar |
+| `data` | The documents in the database and the paths to them. [`database.md`](database.md) explains them |
+
+## Building a screen
+
+1. Find it in `navigation/Routes.kt`. Every planned screen is already there.
+2. In its folder's `Screens.kt` file, replace the `Placeholder` with the real screen.
+3. Open other screens with `navController.navigate(EventPage(eventId))`. This works even when the other screen is still a placeholder.
+4. If it's one of the four main screens and it scrolls, leave `FloatingBarSpace` free at the end.
+
+A screen gets its state from a ViewModel, and the ViewModel gets its data from a repository in the same folder. Only repositories use `Database`.
+
+Changes to a shared folder go in a pull request of their own, so other work can pick them up first.
+
+## Tests
+
+| Kind | Where | Run it with |
+|---|---|---|
+| Logic and screens | `app/src/test`, in the same folders | `./gradlew testDebugUnitTest` |
+| Database rules | `firebase/tests` | `npm test` in `firebase` |
+
+To take a screenshot in a test, call `saveScreenshot("name")`. GitHub adds it to the `screenshots` branch, in a folder for the pull request.

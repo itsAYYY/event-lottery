@@ -12,6 +12,10 @@ This is my rebuild of a team project from CMPUT 301 at the University of Alberta
 
 From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 21. GitHub runs them on every pull request.
 
+## Look around
+
+[Where things go](doc/folders.md) explains the folders, and [the database](doc/database.md) explains what is saved and who may change it.
+
 ## Built with
 
 Kotlin and Jetpack Compose. Library versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
