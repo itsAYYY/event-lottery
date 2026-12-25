@@ -84,4 +84,38 @@
     <!-- %s is the event's name. -->
     <string name="code_for">QR code for %s</string>
     <string name="code_message">Scan this in Event Lottery to see %s.</string>
+
+    <string name="edit_title">Edit event</string>
+    <string name="edit_loading">Getting the event</string>
+    <string name="edit_unreachable">This event won\'t load. Check your connection, then try again.</string>
+    <string name="edit_not_yours">You can\'t change this event. It was removed, or someone else runs it.</string>
+    <string name="button_save">Save changes</string>
+    <string name="button_saving">Saving…</string>
+    <string name="edit_offline">You\'re offline. Your changes aren\'t saved yet.</string>
+    <string name="edit_changed">Someone else just changed this event. Go back to see how it looks now.</string>
+    <string name="edit_nobody_told">Your changes are saved, but people haven\'t been told yet.</string>
+    <string name="edit_saved">Your changes are saved.</string>
+    <string name="edit_saved_told">Saved. Everyone who joined was told.</string>
+
+    <string name="tell_title">Tell people about the change?</string>
+    <!-- %1$s is a number, %2$s is what changed, like "date and place". -->
+    <plurals name="tell_details">
+        <item quantity="one">%1$s person joined this event. They\'ll get an alert with the new %2$s.</item>
+        <item quantity="other">%1$s people joined this event. They\'ll get an alert with the new %2$s.</item>
+    </plurals>
+    <string name="tell_yes">Save and tell them</string>
+    <string name="tell_no">Go back</string>
+    <string name="plan_date">date</string>
+    <string name="plan_time">time</string>
+    <string name="plan_place">place</string>
+    <!-- Joins the things that changed: "date and time" or "date, time and place". -->
+    <string name="and_two">%1$s and %2$s</string>
+    <string name="and_three">%1$s, %2$s and %3$s</string>
+    <!-- The alert itself. %1$s is a day, %2$s a time, %3$s a place. -->
+    <string name="tell_message">The plans changed. It\'s now on %1$s at %2$s. Place: %3$s</string>
+
+    <string name="save_first_title">Save your changes?</string>
+    <string name="save_first_details">They aren\'t in the event yet.</string>
+    <string name="save_first_no">Don\'t save</string>
+    <string name="save_first_stay">Keep editing</string>
 </resources>
