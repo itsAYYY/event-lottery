@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Event Lottery</string>
+
+    <!-- What a screen reader says for a joined card. %1$s is the event's name. -->
+    <string name="card_in_draw">%1$s, you\'re in the draw</string>
 </resources>
