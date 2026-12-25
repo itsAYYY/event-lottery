@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,5 +76,38 @@ class CommentRepositoryTest {
         firebase.given("events/swim", swim.copy(inviteOnly = true))
         val answer = firebase.phoneOf("ana").comments().commentsOn("swim").first { it != Live.Loading }
         assertEquals(Live.Failed(Problem.NotAllowed), answer)
+    }
+
+    @Test
+    fun aPostedCommentShowsWhoWroteIt() = runForReal {
+        val phone = firebase.phoneOf("ana")
+
+        assertEquals(Saving.Done, phone.comments().post("swim", "one", " Is parking free? "))
+
+        val posted = phone.commentsOnSwim().single()
+        assertNotNull(posted.createdAt)
+        assertEquals(Comment("one", "ana", "Ana", "Is parking free?", createdAt = posted.createdAt), posted)
+    }
+
+    @Test
+    fun postingAgainAfterALostAnswerPostsOnce() = runForReal {
+        val phone = firebase.phoneOf("ana")
+        phone.comments().post("swim", "one", "Is parking free?")
+
+        assertEquals(Saving.Done, phone.comments().post("swim", "one", "Is parking free?"))
+
+        assertEquals(1, phone.commentsOnSwim().size)
+    }
+
+    @Test
+    fun theLongestCommentIsAccepted() = runForReal {
+        val saving = firebase.phoneOf("ana").comments().post("swim", "one", "é".repeat(COMMENT_LENGTH))
+        assertEquals(Saving.Done, saving)
+    }
+
+    @Test
+    fun commentingNeedsAProfile() = runForReal {
+        val saving = firebase.phoneOf("ben").comments().post("swim", "one", "Hello")
+        assertEquals(Saving.Failed(Saving.Reason.NoProfile), saving)
     }
 }
