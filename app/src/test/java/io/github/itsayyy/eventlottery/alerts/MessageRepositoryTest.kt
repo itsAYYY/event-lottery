@@ -68,6 +68,19 @@ class MessageRepositoryTest {
     }
 
     @Test
+    fun aMessageToSelectedPeopleReachesThoseWhoAcceptedToo() = runForReal {
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        firebase.givenEntry("Ben", EntryStatus.ENROLLED)
+        firebase.givenEntry("Cara")
+        firebase.givenEntry("Dev", EntryStatus.CANCELLED)
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Sending.Sent(2), olga.messages.messageSelected("swim", "Hi"))
+        assertEquals(Audience.SELECTED, olga.myLogLines().single().audience)
+        assertEquals(AlertKind.MESSAGE, firebase.phoneOf("ana").myAlerts().single().kind)
+        assertEquals(1, firebase.phoneOf("ben").myAlerts().size)
+    }
+
+    @Test
     fun aLongWaitingListAllHearsIt() = runForReal {
         val names = List(31) { "Person$it" }
         names.forEach { firebase.givenEntry(it) }
