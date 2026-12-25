@@ -81,6 +81,17 @@ class MessageRepositoryTest {
     }
 
     @Test
+    fun aMessageToCancelledPeopleSkipsEveryoneElse() = runForReal {
+        firebase.givenEntry("Ana", EntryStatus.CANCELLED)
+        firebase.givenEntry("Ben", EntryStatus.SELECTED)
+        firebase.givenEntry("Cara")
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Sending.Sent(1), olga.messages.messageCancelled("swim", "Hi"))
+        assertEquals(Audience.CANCELLED, olga.myLogLines().single().audience)
+        assertEquals(1, firebase.phoneOf("ana").myAlerts().size)
+    }
+
+    @Test
     fun aLongWaitingListAllHearsIt() = runForReal {
         val names = List(31) { "Person$it" }
         names.forEach { firebase.givenEntry(it) }
