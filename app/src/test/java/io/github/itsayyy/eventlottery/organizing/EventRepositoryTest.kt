@@ -129,6 +129,18 @@ class EventRepositoryTest {
     }
 
     @Test
+    fun aNewEventOnlyAsksForALocationWhenTheOrganizerWantsIt() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+
+        phone.events().create("swim", swimDraft)
+        phone.events().create("chess", swimDraft.copy(needsLocation = true))
+
+        assertFalse(phone.eventCalled("swim")!!.needsLocation)
+        assertTrue(phone.eventCalled("chess")!!.needsLocation)
+    }
+
+    @Test
     fun creatingTheSameEventAgainKeepsTheFirstOne() = runForReal {
         firebase.given("users/olga", olga)
         val phone = firebase.phoneOf("olga")

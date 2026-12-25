@@ -20,6 +20,8 @@ data class EventDraft(
     val spots: Int? = null,
     /** How many people can join. Null for no limit, which is what an event starts with. */
     val waitingListLimit: Int? = null,
+    /** Whether people have to share where they are when they join. */
+    val needsLocation: Boolean = false,
     val answerDays: Int = 3,
 )
 
@@ -94,5 +96,6 @@ fun EventDraft.toEvent(ownerId: String, ownerName: String) = Event(
     registrationClosesAt = Timestamp(requireNotNull(registrationClosesAt)),
     spots = requireNotNull(spots),
     waitingListLimit = waitingListLimit,
+    needsLocation = needsLocation,
     answerDays = answerDays,
 )
