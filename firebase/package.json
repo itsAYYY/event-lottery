@@ -5,7 +5,8 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "emulators": "firebase emulators:start --only auth,firestore --project demo-event-lottery",
-    "test": "firebase emulators:exec --only firestore --project demo-event-lottery \"node --test tests/*.test.js\""
+    "test": "firebase emulators:exec --only firestore --project demo-event-lottery \"node --test tests/*.test.js\"",
+    "test:app": "firebase emulators:exec --only auth,firestore --project demo-event-lottery \"../gradlew -p .. testDebugUnitTest\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
