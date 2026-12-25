@@ -34,6 +34,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `ownerId`, `ownerName` | Who created it. These never change |
 | `organizerIds` | Everyone who can run it: the owner first, then co-organizers, 10 at most |
 | `inviteOnly` | A private event. It isn't listed, and people can only join with an invite |
+| `verifiedOnly` | Only people with a verified account can join. It starts off. Everyone can still see the event, and people who joined before it was turned on stay in |
 | `registrationOpensAt`, `registrationClosesAt` | When people can join |
 | `spots` | How many people get in. It's the number in the card's corner |
 | `waitingListLimit` | How many people can join, or null for no limit |
@@ -45,6 +46,12 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `hasPoster` | Whether `posters/{event}` exists |
 | `removed` | Taken down. Events are never deleted, so the people who joined can still see what happened |
 | `createdAt` | When it was created |
+
+## Verified accounts
+
+Everyone starts with the phone's own account, which has no email. An account counts as verified once its email is confirmed, or if it's a Google account. The rules read this from what Firebase says about the person asking, so the app can't claim it. It's only checked when someone joins, invited or not.
+
+A phone learns that an email was confirmed when its sign-in is refreshed. Until then the rules still refuse.
 
 ## Entries
 

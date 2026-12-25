@@ -42,6 +42,7 @@ describe('a new event', () => check(
     'a missing description': { description: null },
     'a repeat that isn’t yes or no': { repeatsWeekly: 'Mondays' },
     'a privacy choice that isn’t yes or no': { inviteOnly: null },
+    'an account choice that isn’t yes or no': { verifiedOnly: 'yes' },
     'a location choice that isn’t yes or no': { needsLocation: 1 },
     'a start time that isn’t a time': { startsAt: 'tomorrow' },
     'an end before the start': { endsAt: fromNow(9 * DAY) },

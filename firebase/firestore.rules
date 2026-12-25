@@ -21,6 +21,13 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Someone who made an account and confirmed its email. Google has already checked its own, so those count
+    // right away. The phone's own account, which everyone starts with, has no email.
+    function hasVerifiedAccount() {
+      return request.auth.token.get('email_verified', false) == true
+        || request.auth.token.get(['firebase', 'identities', 'google.com'], []).size() > 0;
+    }
+
     function profileAfter(uid) {
       return getAfter(/databases/$(database)/documents/users/$(uid)).data;
     }
@@ -202,8 +209,8 @@ service cloud.firestore {
       function eventFields() {
         return [
           'name', 'description', 'place', 'startsAt', 'endsAt', 'repeatsWeekly', 'priceCents',
-          'ownerId', 'ownerName', 'organizerIds', 'inviteOnly', 'registrationOpensAt', 'registrationClosesAt',
-          'spots', 'waitingListLimit', 'needsLocation', 'answerDays', 'waitingCount', 'takenSpots',
+          'ownerId', 'ownerName', 'organizerIds', 'inviteOnly', 'verifiedOnly',
+          'registrationOpensAt', 'registrationClosesAt', 'spots', 'waitingListLimit', 'needsLocation', 'answerDays', 'waitingCount', 'takenSpots',
           'drawnAt', 'hasPoster', 'removed', 'createdAt'
         ];
       }
@@ -214,6 +221,7 @@ service cloud.firestore {
           && text(event.place, 200)
           && event.repeatsWeekly is bool
           && event.inviteOnly is bool
+          && event.verifiedOnly is bool
           && event.needsLocation is bool
           && event.hasPoster is bool
           && event.removed is bool;
@@ -380,6 +388,8 @@ service cloud.firestore {
             && hasRoom(event)
             && !(uid in eventAfter(eventId).organizerIds)
             && (!event.inviteOnly || acceptedInvite())
+            // Only checked here, so turning it on later doesn't remove anyone who already joined.
+            && (!event.verifiedOnly || hasVerifiedAccount())
             && eventAfter(eventId).waitingCount == event.waitingCount + 1
             && entry.keys().hasAll(entryFields())
             && entry.keys().hasOnly(entryFields())

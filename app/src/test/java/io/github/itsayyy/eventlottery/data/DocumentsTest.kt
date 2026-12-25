@@ -41,7 +41,7 @@ class DocumentsTest {
         val event = Event(
             id = "swim", name = "Learn to swim", place = "Rec centre", startsAt = moment, repeatsWeekly = true,
             priceCents = 1500, ownerId = "olga", ownerName = "Olga", organizerIds = listOf("olga", "omar"),
-            inviteOnly = true, registrationOpensAt = moment, registrationClosesAt = moment, spots = 20,
+            inviteOnly = true, verifiedOnly = true, registrationOpensAt = moment, registrationClosesAt = moment, spots = 20,
             waitingListLimit = 50, needsLocation = true, answerDays = 5, waitingCount = 4, takenSpots = 2,
             drawnAt = moment, hasPoster = true, removed = true, createdAt = moment,
         )
