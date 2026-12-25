@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
-data class ListedEvent(val event: Event, val isInDraw: Boolean)
-
 /** The events someone can join right now, and the open ones they already joined. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WhatsOnViewModel(
@@ -33,17 +31,11 @@ class WhatsOnViewModel(
     private val tries = MutableStateFlow(1)
 
     val events: StateFlow<Live<List<ListedEvent>>> =
-        tries.flatMapLatest { combine(publicEvents, myEntries, minutes, ::listed) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
-
-    private fun listed(events: Live<List<Event>>, entries: Live<List<Entry>>, now: Instant): Live<List<ListedEvent>> {
-        // Waiting for both means a card never shows up plain and then turns into a joined one.
-        if (entries == Live.Loading) return Live.Loading
-        val joined = (entries as? Live.Here)?.value.orEmpty().map { it.eventId }.toSet()
-        return events.map { all ->
-            all.map { ListedEvent(it, isInDraw = it.id in joined) }.filter { it.belongsAt(now) }
-        }
-    }
+        tries.flatMapLatest {
+            combine(publicEvents, myEntries, minutes) { events, entries, now ->
+                listed(events, entries).map { all -> all.filter { it.belongsAt(now) } }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
 
     private fun ListedEvent.belongsAt(now: Instant) = when (event.registrationAt(now)) {
         Registration.Open -> true
