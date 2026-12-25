@@ -95,29 +95,9 @@ class SlamState(firstFoil: FoilWord?, internal val light: CardLight) {
             layFlat()
             return
         }
-        val slam = chooseSlam(newFoil)
-        kind = slam
-        spades = List(slam.spades) { FlyingSpade(it, slam) }
         try {
             beforeSlam()
-            coroutineScope {
-                launch {
-                    snapshotFlow { pose.showsBack }.first { it }
-                    foil = newFoil
-                }
-                launch {
-                    delay((slam.milliseconds * HIT).toLong())
-                    launch { shaking.animateTo(0f, SHAKING) }
-                    burst.snapTo(0f)
-                    burst.animateTo(1f, tween(BURST_MILLISECONDS, easing = LinearEasing))
-                }
-                launch {
-                    delay((slam.milliseconds * HIT).toLong() + 140)
-                    light.sweep()
-                }
-                progress.snapTo(0f)
-                progress.animateTo(1f, tween(slam.milliseconds, easing = LinearEasing))
-            }
+            slam(chooseSlam(newFoil), whenBackShows = { foil = newFoil })
         } finally {
             // Closing the page or undoing can stop this before the back shows.
             foil = newFoil
@@ -129,6 +109,31 @@ class SlamState(firstFoil: FoilWord?, internal val light: CardLight) {
         progress.snapTo(0f)
         burst.snapTo(1f)
         shaking.snapTo(0f)
+    }
+
+    /** Slams the card down as it is. [whenBackShows] is the moment to change something nobody should see change. */
+    suspend fun slam(slam: Slam, whenBackShows: () -> Unit = {}) {
+        kind = slam
+        spades = List(slam.spades) { FlyingSpade(it, slam) }
+        coroutineScope {
+            launch {
+                snapshotFlow { pose.showsBack }.first { it }
+                whenBackShows()
+            }
+            launch {
+                delay((slam.milliseconds * HIT).toLong())
+                launch { shaking.animateTo(0f, SHAKING) }
+                burst.snapTo(0f)
+                burst.animateTo(1f, tween(BURST_MILLISECONDS, easing = LinearEasing))
+            }
+            launch {
+                delay((slam.milliseconds * HIT).toLong() + 140)
+                // Only foil shines.
+                if (foil != null) light.sweep()
+            }
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(slam.milliseconds, easing = LinearEasing))
+        }
     }
 
     /** The ring and the spades that fly off when the card hits. */
