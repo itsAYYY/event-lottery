@@ -94,6 +94,8 @@ Every "at" field that records when something happened has to be `FieldValue.serv
 
 - **Alerts: 15 people in one batch.** Rules may only look up 20 documents for each batch, and every alert needs a lookup. For more people, save the log line with the first 15, then send the rest in more batches with the same `logId`.
 - **Drawing has no such limit.** Fifty names at once is tested.
+- **Two people changing one event at once.** The rules check a change against the newest version of the event, so the slower phone can get `PERMISSION_DENIED` when it did nothing wrong. Firestore only tries again by itself for `ABORTED`. For counts that anyone can change, use `FieldValue.increment`, and run the transaction again after a refusal. The second time shows the real reason. `EntryRepository.save` does this.
+- **Following something you're not allowed to see.** `snapshots()` then ends with a `CancellationException`, and the `FirebaseFirestoreException` with the real reason is among its causes. `Live.kt` in `finding` handles this.
 - **The rules can't count.** They stop an event from being overfilled by its own numbers, but they trust the organizer's app to change `takenSpots` by the number of people it picked.
 - **Nothing runs while every phone is closed.** Alerts are saved right away, but a phone only shows one once the app looks for it.
 - **Poster pictures** are saved in the document itself, up to 700 KB. If they move to Firebase's file storage, only the `image` field changes.
