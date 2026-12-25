@@ -104,6 +104,13 @@ describe('drawing names', () => {
     await assertSucceeds(draw('olga', names));
   });
 
+  it('handles a thousand names at once', async () => {
+    const names = Array.from({ length: 1000 }, (_, index) => `person${index}`);
+    const entries = Object.fromEntries(names.map(name => [entryOf(name), entry(name, name)]));
+    await database.given({ [swim]: closedEvent({ waitingCount: 1000, spots: 1000 }), ...entries });
+    await assertSucceeds(draw('olga', names));
+  });
+
   it('can’t change how long people have after they were picked', async () => {
     await database.given({ [swim]: drawnEvent() });
     await assertFails(updateDoc(doc(database.as('olga'), swim), { answerDays: 1 }));
