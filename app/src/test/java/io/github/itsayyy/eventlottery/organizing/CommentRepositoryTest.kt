@@ -139,4 +139,30 @@ class CommentRepositoryTest {
         val saving = firebase.phoneOf("olga").comments().post("swim", "one", "Hello")
         assertEquals(Saving.Failed(Saving.Reason.EventChanged), saving)
     }
+
+    @Test
+    fun organizersCanDeleteAnyCommentOnTheirEvent() = runForReal {
+        firebase.given("events/swim/comments/one", commentFrom("ana", "Buy my shoes", minutesAgo = 5))
+        val phone = firebase.phoneOf("olga")
+
+        assertEquals(Saving.Done, phone.comments().delete("swim", "one"))
+
+        assertEquals(emptyList<Comment>(), phone.commentsOnSwim())
+    }
+
+    @Test
+    fun peopleCanDeleteTheirOwnComment() = runForReal {
+        firebase.given("events/swim/comments/one", commentFrom("ana", "Never mind", minutesAgo = 5))
+        assertEquals(Saving.Done, firebase.phoneOf("ana").comments().delete("swim", "one"))
+    }
+
+    @Test
+    fun nobodyElseCanDeleteAComment() = runForReal {
+        firebase.given("events/swim/comments/one", commentFrom("ana", "Is parking free?", minutesAgo = 5))
+        val phone = firebase.phoneOf("ben")
+
+        assertEquals(Saving.Failed(Saving.Reason.SomethingElse), phone.comments().delete("swim", "one"))
+
+        assertEquals(1, phone.commentsOnSwim().size)
+    }
 }

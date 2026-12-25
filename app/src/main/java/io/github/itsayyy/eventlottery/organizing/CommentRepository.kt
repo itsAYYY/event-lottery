@@ -51,4 +51,10 @@ class CommentRepository(private val database: Database, private val account: Pho
             }
         }
     }
+
+    /** Deletes a comment for everyone. [canBeDeletedBy] says who may do that. */
+    suspend fun delete(eventId: String, commentId: String): Saving = database.saveOnline { transaction ->
+        transaction.delete(database.comments(eventId).document(commentId))
+        Saving.Done
+    }
 }
