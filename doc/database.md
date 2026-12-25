@@ -51,7 +51,9 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 
 Everyone starts with the phone's own account, which has no email. An account counts as verified once its email is confirmed, or if it's a Google account. The rules read this from what Firebase says about the person asking, so the app can't claim it. It's only checked when someone joins, invited or not.
 
-A phone learns that an email was confirmed when its sign-in is refreshed. Until then the rules still refuse.
+A phone learns that an email was confirmed the next time the app comes to the front. Until then the rules still refuse.
+
+Firebase Authentication keeps the accounts and passwords. Nothing about them is saved in the database.
 
 ## Entries
 
