@@ -19,6 +19,7 @@ data class Event(
     val ownerName: String = "",
     val organizerIds: List<String> = emptyList(),
     val inviteOnly: Boolean = false,
+    val verifiedOnly: Boolean = false,
     val registrationOpensAt: Timestamp = Timestamp(0, 0),
     val registrationClosesAt: Timestamp = Timestamp(0, 0),
     val spots: Int = 0,

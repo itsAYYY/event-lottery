@@ -28,8 +28,11 @@ export function startDatabase(name) {
   after(() => environment.cleanup());
 
   return {
-    /** The database as this person's phone sees it, with the rules on. */
-    as: uid => environment.authenticatedContext(uid).firestore(),
+    /**
+     * The database as this person's phone sees it, with the rules on. [token] is what Firebase says about
+     * their account. Without it they only have the phone's own account.
+     */
+    as: (uid, token) => environment.authenticatedContext(uid, token).firestore(),
     signedOut: () => environment.unauthenticatedContext().firestore(),
     /** Puts documents in place before a test, with the rules off. */
     given: documents => environment.withSecurityRulesDisabled(async context => {
@@ -60,6 +63,7 @@ export const openEvent = (changes = {}) => ({
   ownerName: 'Olga',
   organizerIds: ['olga'],
   inviteOnly: false,
+  verifiedOnly: false,
   registrationOpensAt: fromNow(-DAY),
   registrationClosesAt: fromNow(DAY),
   spots: 2,

@@ -9,8 +9,8 @@ const people = { 'users/ana': profile('Ana'), 'users/ben': profile('Ben'), 'user
 const given = documents => database.given({ ...people, ...documents });
 
 /** Joins the way the app does: the entry and the count are saved together. */
-const join = (uid, name, changes) => {
-  const phone = database.as(uid);
+const join = (uid, name, changes, token) => {
+  const phone = database.as(uid, token);
   return writeBatch(phone)
     .set(doc(phone, `events/swim/entries/${uid}`), joining(uid, name, changes))
     .update(doc(phone, 'events/swim'), { waitingCount: increment(1) })
@@ -182,6 +182,61 @@ describe('invite-only events', () => {
   it('can’t be accepted without joining', async () => {
     await given({ [swim]: hidden, [`${swim}/invites/ana`]: invite('ana', 'Ana', 'WAITING_LIST') });
     await assertFails(updateDoc(doc(database.as('ana'), `${swim}/invites/ana`), { status: 'ACCEPTED', answeredAt: serverTimestamp() }));
+  });
+});
+
+describe('events for people with a verified account', () => {
+  const verifiedOnly = changes => ({ 'events/swim': openEvent({ verifiedOnly: true, ...changes }) });
+  const confirmed = { email: 'ana@example.com', email_verified: true };
+  const notConfirmed = { email: 'ana@example.com', email_verified: false };
+  const google = { firebase: { sign_in_provider: 'anonymous', identities: { 'google.com': ['1234'] } } };
+
+  it('can be seen by everyone', async () => {
+    await given(verifiedOnly());
+    await assertSucceeds(getDoc(doc(database.as('ana'), 'events/swim')));
+  });
+
+  it('can’t be joined with only the phone’s own account', async () => {
+    await given(verifiedOnly());
+    await assertFails(join('ana', 'Ana'));
+  });
+
+  it('can’t be joined before the email is confirmed', async () => {
+    await given(verifiedOnly());
+    await assertFails(join('ana', 'Ana', {}, notConfirmed));
+  });
+
+  it('can be joined with any confirmed email', async () => {
+    await given(verifiedOnly());
+    await assertSucceeds(join('ana', 'Ana', {}, confirmed));
+  });
+
+  it('can be joined with a Google account', async () => {
+    await given(verifiedOnly());
+    await assertSucceeds(join('ana', 'Ana', {}, google));
+  });
+
+  it('don’t open to someone just because their invite was accepted', async () => {
+    await given({
+      ...verifiedOnly({ inviteOnly: true }),
+      'events/swim/invites/ana': invite('ana', 'Ana', 'WAITING_LIST', { status: 'ACCEPTED' }),
+    });
+    await assertFails(join('ana', 'Ana'));
+    await assertSucceeds(join('ana', 'Ana', {}, confirmed));
+  });
+
+  it('keep the people who joined before the switch was turned on', async () => {
+    await given({ 'events/swim': openEvent({ waitingCount: 1 }), 'events/swim/entries/ana': entry('ana', 'Ana') });
+    await assertSucceeds(updateDoc(doc(database.as('olga'), 'events/swim'), { verifiedOnly: true }));
+    await assertSucceeds(getDoc(doc(database.as('ana'), 'events/swim/entries/ana')));
+  });
+
+  it('let someone who was picked accept, whatever account they have', async () => {
+    await given({
+      'events/swim': closedEvent({ verifiedOnly: true, takenSpots: 1, drawnAt: fromNow(-DAY) }),
+      'events/swim/entries/ana': entry('ana', 'Ana', { status: 'SELECTED', selectedAt: fromNow(-DAY) }),
+    });
+    await assertSucceeds(updateDoc(doc(database.as('ana'), 'events/swim/entries/ana'), { status: 'ENROLLED', answeredAt: serverTimestamp() }));
   });
 });
 
