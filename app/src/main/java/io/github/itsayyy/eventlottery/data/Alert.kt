@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.ServerTimestamp
 
 /** Something an organizer told one person, saved in `users/{person}/alerts`. */
 data class Alert(
@@ -11,7 +12,7 @@ data class Alert(
     val eventName: String = "",
     val text: String = "",
     val logId: String = "",
-    val sentAt: Timestamp? = null,
+    @ServerTimestamp val sentAt: Timestamp? = null,
     val readAt: Timestamp? = null,
 )
 
@@ -26,7 +27,7 @@ data class AlertLogLine(
     val audience: Audience = Audience.WAITING,
     val text: String = "",
     val recipients: Int = 0,
-    val sentAt: Timestamp? = null,
+    @ServerTimestamp val sentAt: Timestamp? = null,
 )
 
 enum class AlertKind { CHOSEN, NOT_CHOSEN, WAITING_LIST_INVITE, CO_ORGANIZER_INVITE, MESSAGE }
