@@ -10,7 +10,7 @@ This is my rebuild of a team project from CMPUT 301 at the University of Alberta
 2. Pick an emulator with Android 8.0 or newer.
 3. Press Run.
 
-From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 17 or newer.
+From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 21. GitHub runs them on every pull request.
 
 ## Built with
 
