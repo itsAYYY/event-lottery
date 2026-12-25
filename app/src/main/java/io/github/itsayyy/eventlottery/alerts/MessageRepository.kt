@@ -45,15 +45,15 @@ class MessageRepository(
     private val patience: Duration = 10.seconds,
 ) {
     suspend fun messageWaitingList(eventId: String, text: String): Sending =
-        message(eventId, Audience.WAITING, listOf(EntryStatus.WAITING), text)
+        tellAll(eventId, AlertKind.MESSAGE, Audience.WAITING, listOf(EntryStatus.WAITING), text)
 
     /** Everyone who was picked and still has their spot, whether they've accepted it yet or not. */
     suspend fun messageSelected(eventId: String, text: String): Sending =
-        message(eventId, Audience.SELECTED, listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED), text)
+        tellAll(eventId, AlertKind.MESSAGE, Audience.SELECTED, listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED), text)
 
     /** Everyone who was picked but isn't going, whether they said no, were cancelled or ran out of time. */
     suspend fun messageCancelled(eventId: String, text: String): Sending =
-        message(eventId, Audience.CANCELLED, listOf(EntryStatus.CANCELLED), text)
+        tellAll(eventId, AlertKind.MESSAGE, Audience.CANCELLED, listOf(EntryStatus.CANCELLED), text)
 
     /**
      * Tells the people who were just drawn. It takes their IDs, because everyone picked in an earlier round
@@ -65,7 +65,20 @@ class MessageRepository(
         Sending.Failed(failure.problem)
     }
 
-    private suspend fun message(eventId: String, audience: Audience, statuses: List<EntryStatus>, text: String): Sending = try {
+    /**
+     * Tells everyone who is still waiting that they weren't picked. They stay in the draw, so [text] should
+     * say that there could be another round. Never that there will be, because that's up to the organizer.
+     */
+    suspend fun tellNotChosen(eventId: String, text: String): Sending =
+        tellAll(eventId, AlertKind.NOT_CHOSEN, Audience.WAITING, listOf(EntryStatus.WAITING), text)
+
+    private suspend fun tellAll(
+        eventId: String,
+        kind: AlertKind,
+        audience: Audience,
+        statuses: List<EntryStatus>,
+        text: String,
+    ): Sending = try {
         // From the server, because the list saved on the phone can miss people.
         val people = database.entries(eventId)
             .whereIn("status", statuses)
@@ -73,7 +86,7 @@ class MessageRepository(
             .await()
             .toObjects<Entry>()
             .map { it.userId }
-        tell(people, eventId, AlertKind.MESSAGE, audience, text)
+        tell(people, eventId, kind, audience, text)
     } catch (failure: FirebaseFirestoreException) {
         Sending.Failed(failure.problem)
     }

@@ -111,6 +111,17 @@ class MessageRepositoryTest {
     }
 
     @Test
+    fun onlyPeopleStillWaitingHearThatTheyWereNotChosen() = runForReal {
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        firebase.givenEntry("Ben")
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Sending.Sent(1), olga.messages.tellNotChosen("swim", "Not this time."))
+        assertEquals(AlertKind.NOT_CHOSEN, firebase.phoneOf("ben").myAlerts().single().kind)
+        assertEquals(emptyList<Alert>(), firebase.phoneOf("ana").myAlerts())
+        assertEquals(AlertKind.NOT_CHOSEN, olga.myLogLines().single().kind)
+    }
+
+    @Test
     fun aLongWaitingListAllHearsIt() = runForReal {
         val names = List(31) { "Person$it" }
         names.forEach { firebase.givenEntry(it) }
