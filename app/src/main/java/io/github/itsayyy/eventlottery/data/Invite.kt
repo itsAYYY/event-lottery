@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.ServerTimestamp
 
 /** An organizer's invite to one person, saved in `events/{event}/invites/{person}`. */
 data class Invite(
@@ -11,7 +12,7 @@ data class Invite(
     val kind: InviteKind = InviteKind.WAITING_LIST,
     val status: InviteStatus = InviteStatus.PENDING,
     val invitedBy: String = "",
-    val invitedAt: Timestamp? = null,
+    @ServerTimestamp val invitedAt: Timestamp? = null,
     val answeredAt: Timestamp? = null,
 )
 
