@@ -51,6 +51,10 @@ class MessageRepository(
     suspend fun messageSelected(eventId: String, text: String): Sending =
         message(eventId, Audience.SELECTED, listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED), text)
 
+    /** Everyone who was picked but isn't going, whether they said no, were cancelled or ran out of time. */
+    suspend fun messageCancelled(eventId: String, text: String): Sending =
+        message(eventId, Audience.CANCELLED, listOf(EntryStatus.CANCELLED), text)
+
     private suspend fun message(eventId: String, audience: Audience, statuses: List<EntryStatus>, text: String): Sending = try {
         // From the server, because the list saved on the phone can miss people.
         val people = database.entries(eventId)
