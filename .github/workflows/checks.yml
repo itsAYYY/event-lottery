@@ -29,6 +29,8 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          # Adding a library changes the key, but the files are nearly always still the same ones.
+          restore-keys: robolectric-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
