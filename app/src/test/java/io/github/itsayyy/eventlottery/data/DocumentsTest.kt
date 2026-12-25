@@ -60,6 +60,12 @@ class DocumentsTest {
     }
 
     @Test
+    fun aNewEntryLeavesTheTimeToTheServer() {
+        val saved = CustomClassMapper.convertToPlainJavaTypes(Entry()) as Map<*, *>
+        assertEquals(FieldValue.serverTimestamp(), saved["joinedAt"])
+    }
+
+    @Test
     fun invite() {
         val invite = Invite("ana", "swim", "Learn to swim", "Ana", InviteKind.CO_ORGANIZER, InviteStatus.DECLINED, "olga", moment, moment)
         assertEquals(invite, savedAndReadBack(invite))

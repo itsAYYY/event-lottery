@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.ServerTimestamp
 
 /** One person's place in one event's draw, saved in `events/{event}/entries/{person}`. */
 data class Entry(
@@ -10,7 +11,7 @@ data class Entry(
     val name: String = "",
     val email: String = "",
     val status: EntryStatus = EntryStatus.WAITING,
-    val joinedAt: Timestamp? = null,
+    @ServerTimestamp val joinedAt: Timestamp? = null,
     val location: GeoPoint? = null,
     val selectedAt: Timestamp? = null,
     val answeredAt: Timestamp? = null,

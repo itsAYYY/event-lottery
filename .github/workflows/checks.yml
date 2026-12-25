@@ -29,10 +29,23 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('firebase/package-lock.json') }}
       - name: Build
         run: ./gradlew assembleDebug
+      # With the Firebase emulators running, so repositories are tested against the real rules.
       - name: Test
-        run: ./gradlew testDebugUnitTest
+        working-directory: firebase
+        run: |
+          npm ci
+          npm run test:app
       - name: Look for common mistakes
         run: ./gradlew lintDebug
       - name: Keep the reports

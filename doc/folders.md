@@ -49,6 +49,9 @@ Changes to a shared folder go in a pull request of their own, so other work can 
 | Kind | Where | Run it with |
 |---|---|---|
 | Logic and screens | `app/src/test`, in the same folders | `./gradlew testDebugUnitTest` |
+| Repositories, against the real rules | `app/src/test`, using `PretendFirebase` | `npm run test:app` in `firebase` |
 | Database rules | `firebase/tests` | `npm test` in `firebase` |
+
+`PretendFirebase` gives a test as many signed-in phones as it needs, and puts documents in place with the rules off. `npm run test:app` starts the emulators and runs everything in `app/src/test`. Without the emulators, the tests that need them are skipped.
 
 To take a screenshot in a test, call `saveScreenshot("name")`. GitHub adds it to the `screenshots` branch, in a folder for the pull request.
