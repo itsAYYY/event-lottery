@@ -70,6 +70,13 @@ describe('drawing names', () => {
     await assertSucceeds(draw('olga', ['ana'], {}));
   });
 
+  it('can’t pick someone who gave up their spot or already has one', async () => {
+    await database.given({ [swim]: drawnEvent({ takenSpots: 0 }), [entryOf('ana')]: picked({ status: 'CANCELLED', cancelledBy: 'ENTRANT' }) });
+    await assertFails(draw('olga', ['ana'], {}));
+    await database.given({ [entryOf('ana')]: picked({ status: 'ENROLLED', answeredAt: fromNow(-1_000) }) });
+    await assertFails(draw('olga', ['ana'], {}));
+  });
+
   it('has to record that a draw happened, and when each person was picked', async () => {
     await database.given({ [swim]: closedEvent({ waitingCount: 3 }), ...waiting });
     await assertFails(draw('olga', ['ana'], {}));
