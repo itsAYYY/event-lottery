@@ -23,6 +23,10 @@ class PeopleRepository(private val database: Database) {
     fun cancelled(eventId: String): Flow<Live<List<Entry>>> =
         peopleWho(EntryStatus.CANCELLED, eventId) { sortedByName() }
 
+    /** Everyone who accepted their spot, by name. Once the spots are filled, this is who to expect. */
+    fun enrolled(eventId: String): Flow<Live<List<Entry>>> =
+        peopleWho(EntryStatus.ENROLLED, eventId) { sortedByName() }
+
     // Sorted on the phone, so that each list can have its own order without a search index for it.
     private fun peopleWho(
         status: EntryStatus,
