@@ -434,6 +434,15 @@ describe('admins', () => {
     await assertFails(change({ takenSpots: -1 }));
   });
 
+  it('can take away a co-organizer, but not the owner, and can’t add anyone', async () => {
+    await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar'] }) });
+    const organizers = organizerIds => updateDoc(doc(database.as('amir'), swim), { organizerIds });
+    await assertFails(organizers(['omar']));
+    await assertFails(organizers(['olga', 'omar', 'amir']));
+    await assertFails(organizers(['olga', 'amir']));
+    await assertSucceeds(organizers(['olga']));
+  });
+
   it('can see every event', async () => {
     await given({ [swim]: openEvent({ inviteOnly: true }) });
     await assertSucceeds(getDocs(collection(database.as('amir'), 'events')));
