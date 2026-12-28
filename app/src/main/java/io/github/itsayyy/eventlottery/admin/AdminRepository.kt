@@ -75,6 +75,13 @@ class AdminRepository(private val database: Database, private val account: Phone
         Saving.Failed(if (isOffline) Saving.Reason.NoConnection else Saving.Reason.SomethingElse)
     }
 
+    /** Takes a poster down. The event goes on with a card that has none. */
+    suspend fun removePoster(eventId: String): Saving = database.saveOnline { transaction ->
+        transaction.delete(database.posters.document(eventId))
+        transaction.update(database.events.document(eventId), "hasPoster", false)
+        Saving.Done
+    }
+
     /** Starts over when someone else logs in on this phone, because they may not be an admin. */
     private fun <T> follow(query: Query, atMost: Int, read: (QuerySnapshot) -> T): Flow<Live<T>> =
         account.userId.flatMapLatest { query.limit(atMost.toLong()).live(read) }
