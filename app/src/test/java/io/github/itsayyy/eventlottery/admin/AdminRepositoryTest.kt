@@ -2,6 +2,8 @@ package io.github.itsayyy.eventlottery.admin
 
 import com.google.firebase.firestore.Source
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.alerts.personCalled
+import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.draw.daysAgo
 import io.github.itsayyy.eventlottery.draw.entryOf
@@ -99,5 +101,31 @@ class AdminRepositoryTest {
         firebase.given("users/ben", ben)
         firebase.given("users/ana", ana)
         assertEquals(listOf(Member("ana", ana), Member("ben", ben)), amir().people(atMost = 10).value())
+    }
+
+    @Test
+    fun aRemovedPersonLosesTheirProfileAndTheirPlaces() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        firebase.given("events/swim", openEvent().copy(waitingCount = 2))
+        firebase.given("events/swim/entries/ana", entryOf("Ana"))
+        firebase.given("events/swim/entries/ben", entryOf("Ben"))
+        firebase.given("events/swim/comments/hers", Comment(authorId = "ana", authorName = "Ana", text = "Hello"))
+
+        val amir = amir()
+        assertEquals(Saving.Done, amir.removePerson("ana"))
+
+        assertEquals(emptyList<Member>(), amir.people(atMost = 10).value())
+        assertEquals(1, ana.database.savedEvent().waitingCount)
+        assertEquals(0, ana.database.comments("swim").get(Source.SERVER).await().size())
+        assertFalse(ana.database.users.document("ana").get(Source.SERVER).await().exists())
+    }
+
+    @Test
+    fun nobodyElseCanRemoveSomeone() = runForReal {
+        firebase.personCalled("Ana")
+        val ben = firebase.phoneOf("ben")
+        val result = AdminRepository(ben.database, ben.account).removePerson("ana")
+        assertEquals(Saving.Failed(Saving.Reason.SomethingElse), result)
+        assertEquals(1, amir().people(atMost = 10).value().size)
     }
 }
