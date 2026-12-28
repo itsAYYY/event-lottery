@@ -5,6 +5,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
+import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Poster
@@ -23,6 +24,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 
 /** Someone with a profile. [userId] is the ID everything else about them is saved under. */
 data class Member(val userId: String, val profile: Profile)
+
+/** A comment, and the event it's on. */
+data class PostedComment(val eventId: String, val comment: Comment)
 
 /** What admins look through and take down. The database rules refuse all of it for anyone else. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,6 +58,15 @@ class AdminRepository(private val database: Database, private val account: Phone
     fun poster(eventId: String): Flow<Live<Poster?>> =
         account.userId.flatMapLatest { database.posters.document(eventId).live { it.toObject<Poster>() } }
 
+    /** The comments on every event, newest first. */
+    fun comments(atMost: Int): Flow<Live<List<PostedComment>>> = follow(database.allComments(), atMost) { found ->
+        found.documents.mapNotNull { document ->
+            val eventId = document.reference.parent.parent?.id
+            val comment = document.toObject<Comment>()
+            if (eventId == null || comment == null) null else PostedComment(eventId, comment)
+        }
+    }
+
     /** Takes an event down for good. The people who joined still see it, marked as removed. */
     suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->
         transaction.update(database.events.document(eventId), "removed", true)
@@ -79,6 +92,11 @@ class AdminRepository(private val database: Database, private val account: Phone
     suspend fun removePoster(eventId: String): Saving = database.saveOnline { transaction ->
         transaction.delete(database.posters.document(eventId))
         transaction.update(database.events.document(eventId), "hasPoster", false)
+        Saving.Done
+    }
+
+    suspend fun removeComment(posted: PostedComment): Saving = database.saveOnline { transaction ->
+        transaction.delete(database.comments(posted.eventId).document(posted.comment.id))
         Saving.Done
     }
 
