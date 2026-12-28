@@ -2,9 +2,11 @@ package io.github.itsayyy.eventlottery.admin
 
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.organizing.Saving
@@ -13,6 +15,9 @@ import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+
+/** Someone with a profile. [userId] is the ID everything else about them is saved under. */
+data class Member(val userId: String, val profile: Profile)
 
 /** What admins look through and take down. The database rules refuse all of it for anyone else. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,6 +29,12 @@ class AdminRepository(private val database: Database, private val account: Phone
     /** Every event, also private and removed ones, with the newest first. Ask for more when they scroll down. */
     fun events(atMost: Int): Flow<Live<List<Event>>> =
         follow(database.events.orderBy("createdAt", Query.Direction.DESCENDING), atMost) { it.toObjects<Event>() }
+
+    /** Everyone with a profile, by name. */
+    fun people(atMost: Int): Flow<Live<List<Member>>> =
+        follow(database.users.orderBy("name"), atMost) { found ->
+            found.documents.mapNotNull { person -> person.toObject<Profile>()?.let { Member(person.id, it) } }
+        }
 
     /** Takes an event down for good. The people who joined still see it, marked as removed. */
     suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->

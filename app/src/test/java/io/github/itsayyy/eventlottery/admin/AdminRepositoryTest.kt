@@ -91,4 +91,13 @@ class AdminRepositoryTest {
         assertEquals(Saving.Failed(Saving.Reason.SomethingElse), result)
         assertFalse(ana.database.savedEvent().removed)
     }
+
+    @Test
+    fun peopleAreListedByName() = runForReal {
+        val ben = Profile("Ben", "ben@example.com", "+17805550100", createdAt = daysAgo(2))
+        val ana = Profile("Ana", "ana@example.com", createdAt = daysAgo(1))
+        firebase.given("users/ben", ben)
+        firebase.given("users/ana", ana)
+        assertEquals(listOf(Member("ana", ana), Member("ben", ben)), amir().people(atMost = 10).value())
+    }
 }
