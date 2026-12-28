@@ -27,6 +27,13 @@ class PhoneAccountTest {
         firebase.accounts += PretendSignIn.Saved("ana", email, password, isConfirmed)
     }
 
+    private val twoDraws = Moving(name = "Ana", draws = 2)
+
+    /** This phone did something, so nothing moves until they agree. */
+    private fun askAbout(moving: Moving) {
+        firebase.move = { agreedTo -> if (agreedTo == moving) AccountResult.Done else AccountResult.Moves(moving) }
+    }
+
     private val PhoneAccount.current get() = state.value as SignIn.Done
 
     // The phone's own ID
@@ -148,21 +155,30 @@ class PhoneAccountTest {
     }
 
     @Test
-    fun loggingInAsksBeforeLeavingDrawsBehind() = runTest {
+    fun loggingInShowsWhatMovesFirst() = runTest {
         savedAccount()
-        val things = AccountResult.LeavesBehind(draws = 2, events = 1)
-        firebase.leftBehind = things
+        askAbout(twoDraws)
         val phone = openedPhone()
-        assertEquals(things, phone.logIn("ana@example.com", "secret123"))
+        assertEquals(AccountResult.Moves(twoDraws), phone.logIn("ana@example.com", "secret123"))
         assertEquals("phone1", phone.current.userId)
-        assertEquals(AccountResult.Done, phone.logIn("ana@example.com", "secret123", leaveBehind = true))
+        assertFalse("the account is forgotten when they stop here", firebase.isChecking)
+        assertEquals(AccountResult.Done, phone.logIn("ana@example.com", "secret123", agreedTo = twoDraws))
         assertEquals("ana", phone.current.userId)
     }
 
     @Test
-    fun loggingInStopsWhenItCannotTellWhatIsLeftBehind() = runTest {
+    fun aWrongPasswordShowsNothingAndMovesNothing() = runTest {
         savedAccount()
-        firebase.leftBehind = AccountResult.Problem.NoConnection
+        firebase.move = { error("Nothing may move") }
+        val phone = openedPhone()
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.logIn("ana@example.com", "wrong", agreedTo = twoDraws))
+        assertFalse(firebase.isChecking)
+    }
+
+    @Test
+    fun thePhoneKeepsItsIdWhenMovingStopsHalfway() = runTest {
+        savedAccount()
+        firebase.move = { AccountResult.Problem.NoConnection }
         val phone = openedPhone()
         assertEquals(AccountResult.Problem.NoConnection, phone.logIn("ana@example.com", "secret123"))
         assertEquals("phone1", phone.current.userId)
@@ -190,12 +206,11 @@ class PhoneAccountTest {
     @Test
     fun aGoogleAccountThatIsAlreadyUsedAlsoAsksFirst() = runTest {
         savedAccount("ana@gmail.com", password = null)
-        val things = AccountResult.LeavesBehind(draws = 1, events = 0)
-        firebase.leftBehind = things
+        askAbout(twoDraws)
         val phone = openedPhone()
-        assertEquals(things, phone.continueWithGoogle("ana@gmail.com"))
+        assertEquals(AccountResult.Moves(twoDraws), phone.continueWithGoogle("ana@gmail.com"))
         assertEquals("phone1", phone.current.userId)
-        phone.continueWithGoogle("ana@gmail.com", leaveBehind = true)
+        phone.continueWithGoogle("ana@gmail.com", agreedTo = twoDraws)
         assertEquals("ana", phone.current.userId)
     }
 

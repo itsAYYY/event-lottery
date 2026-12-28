@@ -14,6 +14,7 @@ class Database(val firestore: FirebaseFirestore) {
     val users: CollectionReference get() = firestore.collection("users")
     val posters: CollectionReference get() = firestore.collection("posters")
     val admins: CollectionReference get() = firestore.collection("admins")
+    val moves: CollectionReference get() = firestore.collection("moves")
     val alertLog: CollectionReference get() = firestore.collection("alertLog")
 
     fun alerts(userId: String): CollectionReference = users.document(userId).collection("alerts")

@@ -9,7 +9,11 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
     override var current: SignIn.Done? = savedUserId?.let { SignIn.Done(it) }
         private set
     val accounts = mutableListOf<Saved>()
-    var leftBehind: AccountResult = AccountResult.LeavesBehind(draws = 0, events = 0)
+
+    /** What [moveThings] does. [AccountMoveTest] tests the real one. */
+    var move: (agreedTo: Moving?) -> AccountResult = { AccountResult.Done }
+    var isChecking = false
+        private set
     var isOnline = true
     var phoneIds = 0
         private set
@@ -40,6 +44,7 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
     }
 
     override suspend fun check(email: String, password: String): AccountResult {
+        isChecking = true
         val account = accounts.find { it.email == email && it.password == password }
         return when {
             !isOnline -> AccountResult.Problem.NoConnection
@@ -47,6 +52,20 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
             !account.isConfirmed -> AccountResult.Problem.EmailNotConfirmed
             else -> AccountResult.Done
         }
+    }
+
+    override suspend fun checkGoogle(idToken: String): AccountResult {
+        isChecking = true
+        return AccountResult.Done
+    }
+
+    override suspend fun moveThings(agreedTo: Moving?): AccountResult {
+        check(isChecking) { "There's no account to move things to" }
+        return move(agreedTo)
+    }
+
+    override suspend fun endCheck() {
+        isChecking = false
     }
 
     override suspend fun logIn(email: String, password: String) = switchTo(email)
@@ -57,8 +76,6 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
         show(accounts.first { it.email == email })
         return AccountResult.Done
     }
-
-    override suspend fun leftBehind() = leftBehind
 
     override suspend fun sendConfirmation(): AccountResult = AccountResult.Done.also { emailsSent++ }
 

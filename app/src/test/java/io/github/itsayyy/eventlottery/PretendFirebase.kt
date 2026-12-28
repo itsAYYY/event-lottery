@@ -12,8 +12,9 @@ import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.memoryCacheSettings
 import com.google.firebase.firestore.util.CustomClassMapper
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.organizing.DraftStore
+import io.github.itsayyy.eventlottery.profile.AccountMove
 import io.github.itsayyy.eventlottery.profile.FirebaseSignIn
-import io.github.itsayyy.eventlottery.profile.GuestThings
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import io.github.itsayyy.eventlottery.profile.PretendSignIn
 import java.net.HttpURLConnection
@@ -72,10 +73,12 @@ class PretendFirebase : ExternalResource() {
     fun newPhone(): NewPhone {
         val app = appCalled("new")
         val database = databaseOf(app)
+        val spareApp = appCalled("spare")
+        val drafts = DraftStore(RuntimeEnvironment.getApplication().filesDir)
         val signIn = FirebaseSignIn(
             auth = authOf(app),
-            spareAuth = authOf(appCalled("spare")),
-            guestThings = GuestThings(database),
+            spareAuth = authOf(spareApp),
+            accountMove = AccountMove(asPhone = database, asAccount = databaseOf(spareApp), drafts),
             forgetGoogleAccount = {},
         )
         return NewPhone(database, PhoneAccount(signIn, CoroutineScope(Dispatchers.Default)))

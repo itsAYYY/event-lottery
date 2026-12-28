@@ -73,7 +73,9 @@ After that the account may do the following, and the rules refuse anything else:
 | An invite, an alert | The same document under the account's ID |
 | A comment | `authorId` and `authorName` change, and nothing else |
 
-Lines in `alertLog` keep the ID that sent them.
+Lines in `alertLog` keep the ID that sent them. If the account never had a profile, it gets the phone's.
+
+`AccountMove` does all of this while the phone still has its own ID, one event at a time. If the connection drops halfway, logging in again moves the rest.
 
 ## Entries
 

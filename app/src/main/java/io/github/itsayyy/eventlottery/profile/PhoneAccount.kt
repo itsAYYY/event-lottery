@@ -29,15 +29,21 @@ interface SignInService {
     /** Same as [addEmail], with the proof Google gives after someone picks their account. */
     suspend fun addGoogle(idToken: String): AccountResult
 
-    /** Finds out if logging in would work, without switching to that account. */
+    /** Finds out if logging in would work, without switching to that account. [moveThings] needs this first. */
     suspend fun check(email: String, password: String): AccountResult
+
+    /** Same as [check], for a Google account that somebody already uses. */
+    suspend fun checkGoogle(idToken: String): AccountResult
+
+    /** Moves what this phone did to the account that was checked. See [AccountMove.run]. */
+    suspend fun moveThings(agreedTo: Moving?): AccountResult
+
+    /** Forgets the account that was checked. */
+    suspend fun endCheck()
 
     suspend fun logIn(email: String, password: String): AccountResult
 
     suspend fun logInWithGoogle(idToken: String): AccountResult
-
-    /** What this phone would leave behind, or a problem when that can't be looked up. */
-    suspend fun leftBehind(): AccountResult
 
     suspend fun sendConfirmation(): AccountResult
 
@@ -102,24 +108,23 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
     }
 
     /**
-     * Logs in to an account made earlier. Returns [AccountResult.LeavesBehind] first if this phone did
-     * something without an account, unless [leaveBehind] says that's fine.
+     * Logs in to an account made earlier, and moves everything this phone did without one to it. Returns
+     * [AccountResult.Moves] first, so people can see what moves and stop when it isn't their phone. Give that
+     * back as [agreedTo] to go on.
      */
-    suspend fun logIn(email: String, password: String, leaveBehind: Boolean = false): AccountResult = change {
+    suspend fun logIn(email: String, password: String, agreedTo: Moving? = null): AccountResult = change {
         val address = cleanEmail(email)
-        service.check(address, password)
-            .then { if (leaveBehind) AccountResult.Done else thingsLeftBehind() }
-            .then { service.logIn(address, password) }
+        moveAfter(service.check(address, password), agreedTo).then { service.logIn(address, password) }
     }
 
     /**
      * Works for "Create account" and "Log in" alike. A new Google account is added to this phone's ID. One
-     * that already has an account logs in to it, after the same question as [logIn].
+     * that already has an account logs in to it, the same way as [logIn].
      */
-    suspend fun continueWithGoogle(idToken: String, leaveBehind: Boolean = false): AccountResult = change {
+    suspend fun continueWithGoogle(idToken: String, agreedTo: Moving? = null): AccountResult = change {
         when (val added = service.addGoogle(idToken)) {
             AccountResult.Problem.EmailTaken ->
-                (if (leaveBehind) AccountResult.Done else thingsLeftBehind()).then { service.logInWithGoogle(idToken) }
+                moveAfter(service.checkGoogle(idToken), agreedTo).then { service.logInWithGoogle(idToken) }
             else -> added
         }
     }
@@ -178,9 +183,11 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
     private suspend fun <T> finish(block: suspend () -> T): T =
         scope.async { oneAtATime.withLock { block() } }.await()
 
-    private suspend fun thingsLeftBehind(): AccountResult {
-        val things = service.leftBehind()
-        return if (things == AccountResult.LeavesBehind(draws = 0, events = 0)) AccountResult.Done else things
+    /** The phone only switches after this. Until then it still has its own ID, so nothing can get lost. */
+    private suspend fun moveAfter(checked: AccountResult, agreedTo: Moving?): AccountResult = try {
+        checked.then { service.moveThings(agreedTo) }
+    } finally {
+        service.endCheck()
     }
 
     private fun showCurrent() {

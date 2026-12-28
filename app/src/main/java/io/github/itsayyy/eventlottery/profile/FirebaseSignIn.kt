@@ -28,10 +28,11 @@ class FirebaseSignIn(
     private val auth: FirebaseAuth,
     /**
      * A second, separate sign-in. Firebase can only check a password by logging in, and logging in on [auth]
-     * would drop the phone's own ID before we know whether the email was confirmed.
+     * would drop the phone's own ID before we know whether the email was confirmed. It's also how the account
+     * can agree to take over what the phone did, while the phone still has its own ID.
      */
     private val spareAuth: FirebaseAuth,
-    private val guestThings: GuestThings,
+    private val accountMove: AccountMove,
     /** Makes Google ask which account to use next time, instead of reusing the last one. */
     private val forgetGoogleAccount: suspend () -> Unit,
 ) : SignInService {
@@ -61,9 +62,20 @@ class FirebaseSignIn(
         val checked = attempt {
             isConfirmed = spareAuth.signInWithEmailAndPassword(email, password).await().user?.isEmailVerified == true
         }
-        spareAuth.signOut()
         return if (checked == AccountResult.Done && !isConfirmed) AccountResult.Problem.EmailNotConfirmed else checked
     }
+
+    override suspend fun checkGoogle(idToken: String) = attempt {
+        spareAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+    }
+
+    override suspend fun moveThings(agreedTo: Moving?): AccountResult {
+        // If the first sign-in never worked, this phone hasn't done anything yet.
+        val phone = auth.currentUser ?: return AccountResult.Done
+        return accountMove.run(phone.uid, accountId = checkNotNull(spareAuth.currentUser).uid, agreedTo)
+    }
+
+    override suspend fun endCheck() = spareAuth.signOut()
 
     override suspend fun logIn(email: String, password: String) = attempt {
         auth.signInWithEmailAndPassword(email, password).await()
@@ -71,11 +83,6 @@ class FirebaseSignIn(
 
     override suspend fun logInWithGoogle(idToken: String) = attempt {
         auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-    }
-
-    override suspend fun leftBehind(): AccountResult {
-        val nothing = AccountResult.LeavesBehind(draws = 0, events = 0)
-        return auth.currentUser?.let { guestThings.count(it.uid) } ?: nothing
     }
 
     override suspend fun sendConfirmation() = attempt {
