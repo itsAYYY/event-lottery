@@ -5,6 +5,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
+import io.github.itsayyy.eventlottery.data.AlertLogLine
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
@@ -66,6 +67,10 @@ class AdminRepository(private val database: Database, private val account: Phone
             if (eventId == null || comment == null) null else PostedComment(eventId, comment)
         }
     }
+
+    /** Everything organizers sent, newest first. One line for each message, however many people got it. */
+    fun messageLog(atMost: Int): Flow<Live<List<AlertLogLine>>> =
+        follow(database.alertLog.orderBy("sentAt", Query.Direction.DESCENDING), atMost) { it.toObjects<AlertLogLine>() }
 
     /** Takes an event down for good. The people who joined still see it, marked as removed. */
     suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->
