@@ -2,10 +2,15 @@ package io.github.itsayyy.eventlottery.admin
 
 import com.google.firebase.firestore.Source
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.alerts.MessageRepository
+import io.github.itsayyy.eventlottery.alerts.Sending
 import io.github.itsayyy.eventlottery.alerts.personCalled
+import io.github.itsayyy.eventlottery.data.AlertKind
 import io.github.itsayyy.eventlottery.data.Comment
+import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
+import io.github.itsayyy.eventlottery.draw.closedEvent
 import io.github.itsayyy.eventlottery.draw.daysAgo
 import io.github.itsayyy.eventlottery.draw.entryOf
 import io.github.itsayyy.eventlottery.draw.savedEvent
@@ -194,5 +199,22 @@ class AdminRepositoryTest {
 
         assertEquals(Saving.Done, amir.removeComment(comments.last()))
         assertEquals(listOf("Fine"), amir.comments(atMost = 10).value().map { it.comment.text })
+    }
+
+    @Test
+    fun theLogHasEveryKindOfMessage() = runForReal {
+        val olga = firebase.personCalled("Olga")
+        firebase.given("events/swim", closedEvent(waitingCount = 1, takenSpots = 1).copy(drawnAt = daysAgo(1)))
+        firebase.given("events/swim/entries/ana", entryOf("Ana", EntryStatus.SELECTED).copy(selectedAt = daysAgo(1)))
+        firebase.given("events/swim/entries/ben", entryOf("Ben"))
+        val messages = MessageRepository(olga.database, olga.account)
+        assertEquals(Sending.Sent(1), messages.tellChosen("swim", listOf("ana"), "You got a spot."))
+        assertEquals(Sending.Sent(1), messages.tellNotChosen("swim", "Not this time."))
+        assertEquals(Sending.Sent(1), messages.messageWaitingList("swim", "Bring a towel."))
+
+        val log = amir().messageLog(atMost = 10).value()
+
+        assertEquals(listOf(AlertKind.MESSAGE, AlertKind.NOT_CHOSEN, AlertKind.CHOSEN), log.map { it.kind })
+        assertEquals("Olga" to "Learn to swim", log.first().senderName to log.first().eventName)
     }
 }
