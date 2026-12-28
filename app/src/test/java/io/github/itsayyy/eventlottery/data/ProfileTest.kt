@@ -29,7 +29,8 @@ class ProfileTest {
     }
 
     @Test
-    fun aNameWithASlashIsLeftOut() {
+    fun aNameOrEmailWithASlashIsLeftOut() {
         assertEquals(listOf("email:ana@example.com"), Profile("Ana/Bea", "ana@example.com").contacts())
+        assertEquals(listOf("name:ana"), Profile("Ana", "ana/work@example.com").contacts())
     }
 }

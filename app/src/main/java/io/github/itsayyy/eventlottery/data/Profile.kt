@@ -31,8 +31,8 @@ fun cleanPhone(typed: String): String? {
  * is saved, these are saved with it, and the old ones are deleted.
  */
 fun Profile.contacts(): List<String> = listOfNotNull(
-    // A slash would split the name into two folders, so a name with one can only be found another way.
-    "name:${name.lowercase(Locale.ROOT)}".takeUnless { '/' in name },
+    "name:${name.lowercase(Locale.ROOT)}",
     "email:$email",
     phone?.let { "phone:$it" },
-)
+    // A slash would split a name or email into two folders, so one with a slash can only be found another way.
+).filterNot { '/' in it }

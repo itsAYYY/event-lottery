@@ -140,9 +140,16 @@ service cloud.firestore {
     // Lets an organizer find someone to invite, but only by typing their exact name, email or phone.
     // Lists of everyone's details can't be read.
     match /contacts/{contact}/people/{uid} {
+      // The rules can only turn A to Z into lower case. The app also does it for letters like É, so a name with
+      // those can't be compared.
+      function isMyName(name) {
+        return contact == 'name:' + name.lower()
+          || (!name.matches('[ -~]*') && contact.matches('name:.+') && contact.size() <= 200);
+      }
+
       function isInMyProfile() {
         let profile = profileAfter(uid);
-        return contact == 'name:' + profile.name.lower()
+        return isMyName(profile.name)
           || contact == 'email:' + profile.email
           || (profile.phone != null && contact == 'phone:' + profile.phone);
       }
