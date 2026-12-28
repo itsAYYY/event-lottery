@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.admin
 
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.toObject
@@ -8,9 +9,12 @@ import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.live
+import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.organizing.saveOnline
+import io.github.itsayyy.eventlottery.profile.PersonRemover
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +44,21 @@ class AdminRepository(private val database: Database, private val account: Phone
     suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->
         transaction.update(database.events.document(eventId), "removed", true)
         Saving.Done
+    }
+
+    /**
+     * Removes someone's profile and everything else about them, the same as when they delete it themselves.
+     * The events they own are removed too, so warn the admin first. Trying again finishes what's left.
+     *
+     * Only the person can delete the account they log in with. They can still open the app, and start over
+     * with a new profile.
+     */
+    suspend fun removePerson(userId: String): Saving = try {
+        PersonRemover(database).remove(userId)
+        Saving.Done
+    } catch (failure: FirebaseFirestoreException) {
+        val isOffline = failure.problem == Problem.NoConnection
+        Saving.Failed(if (isOffline) Saving.Reason.NoConnection else Saving.Reason.SomethingElse)
     }
 
     /** Starts over when someone else logs in on this phone, because they may not be an admin. */
