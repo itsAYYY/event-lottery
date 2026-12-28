@@ -6,6 +6,7 @@ import io.github.itsayyy.eventlottery.draw.daysAgo
 import io.github.itsayyy.eventlottery.finding.EntryRepository
 import io.github.itsayyy.eventlottery.finding.JoinResult
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.openEvent
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Instant
@@ -44,5 +45,23 @@ class AdminRepositoryTest {
         firebase.given("admins/omar", emptyMap<String, Any>())
         val omar = firebase.phoneOf("omar")
         assertEquals(JoinResult.Joined, EntryRepository(omar.database, omar.account).join("swim"))
+    }
+
+    @Test
+    fun theNewestEventsComeFirstAlsoPrivateAndRemovedOnes() = runForReal {
+        firebase.given("events/swim", openEvent("swim").copy(createdAt = daysAgo(3)))
+        firebase.given("events/chess", openEvent("chess").copy(createdAt = daysAgo(1), inviteOnly = true))
+        firebase.given("events/choir", openEvent("choir").copy(createdAt = daysAgo(2), removed = true))
+        val events = amir()
+        assertEquals(listOf("chess", "choir", "swim"), events.events(atMost = 10).value().map { it.id })
+        assertEquals(listOf("chess", "choir"), events.events(atMost = 2).value().map { it.id })
+    }
+
+    @Test
+    fun nobodyElseCanLookThroughEverything() = runForReal {
+        firebase.given("events/chess", openEvent("chess").copy(inviteOnly = true))
+        val ana = firebase.phoneOf("ana")
+        val found = AdminRepository(ana.database, ana.account).events(atMost = 10).first { it != Live.Loading }
+        assertEquals(Live.Failed(Problem.NotAllowed), found)
     }
 }
