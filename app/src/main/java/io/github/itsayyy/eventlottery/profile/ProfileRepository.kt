@@ -16,6 +16,7 @@ import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.finding.problem
+import io.github.itsayyy.eventlottery.organizing.DraftStore
 import io.github.itsayyy.eventlottery.organizing.Saving
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.tasks.await
 
 /** What the person using this phone told the app about themselves. */
-class ProfileRepository(private val database: Database, private val account: PhoneAccount) {
+class ProfileRepository(
+    private val database: Database,
+    private val account: PhoneAccount,
+    private val drafts: DraftStore,
+) {
     /** Null until they fill it in. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun myProfile(): Flow<Live<Profile?>> =
@@ -44,6 +49,23 @@ class ProfileRepository(private val database: Database, private val account: Pho
         } catch (failure: FirebaseFirestoreException) {
             val isOffline = failure.problem == Problem.NoConnection
             Saving.Failed(if (isOffline) Saving.Reason.NoConnection else Saving.Reason.SomethingElse)
+        }
+    }
+
+    /**
+     * Deletes their profile and everything else about them. The events they own are removed for everyone, so
+     * warn them first. [proof] is only needed when they have an account.
+     *
+     * If the connection drops halfway, trying again deletes the rest.
+     */
+    suspend fun delete(proof: Proof? = null): AccountResult = account.delete(proof) { me ->
+        try {
+            PersonRemover(database).remove(me)
+            drafts.forget(me)
+            AccountResult.Done
+        } catch (failure: FirebaseFirestoreException) {
+            val isOffline = failure.problem == Problem.NoConnection
+            if (isOffline) AccountResult.Problem.NoConnection else AccountResult.Problem.SomethingElse
         }
     }
 

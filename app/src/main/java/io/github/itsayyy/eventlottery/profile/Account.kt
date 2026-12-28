@@ -17,7 +17,17 @@ data class Account(
     val email: String,
     /** Google accounts always are, because Google already checked the email. */
     val isConfirmed: Boolean,
+    /** False for someone who only ever used Google, so they can't be asked for a password. */
+    val hasPassword: Boolean = true,
 )
+
+/** What someone shows to prove that an account is theirs, even though the phone is already logged in. */
+sealed interface Proof {
+    data class Password(val password: String) : Proof
+
+    /** From [GoogleAccountPicker]. */
+    data class Google(val idToken: String) : Proof
+}
 
 /** Whether this person can join events that are only for verified accounts. The database checks it too. */
 val SignIn.isVerified: Boolean get() = this is SignIn.Done && account?.isConfirmed == true

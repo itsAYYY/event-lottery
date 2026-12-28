@@ -72,9 +72,24 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
         current = null
     }
 
+    override suspend fun confirmIdentity(proof: Proof): AccountResult {
+        val mine = accounts.first { it.userId == id() }
+        val isRight = when (proof) {
+            is Proof.Password -> proof.password == mine.password
+            is Proof.Google -> proof.idToken == mine.email
+        }
+        return if (isRight) AccountResult.Done else AccountResult.Problem.WrongEmailOrPassword
+    }
+
+    override suspend fun deleteAccount(): AccountResult {
+        accounts.removeAll { it.userId == id() }
+        current = null
+        return AccountResult.Done
+    }
+
     private fun id() = checkNotNull(current).userId
 
     private fun show(account: Saved) {
-        current = SignIn.Done(account.userId, Account(account.email, account.isConfirmed))
+        current = SignIn.Done(account.userId, Account(account.email, account.isConfirmed, hasPassword = account.password != null))
     }
 }

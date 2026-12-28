@@ -47,6 +47,12 @@ interface SignInService {
     suspend fun refresh()
 
     suspend fun signOut()
+
+    /** Makes sure that this is really the person whose account is logged in. */
+    suspend fun confirmIdentity(proof: Proof): AccountResult
+
+    /** Deletes the email, password and Google account, and signs out. Only works soon after [confirmIdentity]. */
+    suspend fun deleteAccount(): AccountResult
 }
 
 /**
@@ -130,6 +136,31 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
     suspend fun logOut() = finish {
         if (service.current?.account == null) return@finish
         service.signOut()
+        startOver()
+    }
+
+    /**
+     * Deletes everything about this person, and gives the phone a new ID. Someone with an account has to give
+     * their password or pick their Google account first, so nobody can do this on a phone they borrowed.
+     *
+     * [deleteThings] deletes what they have in the database. It goes before the account, because afterwards
+     * nobody is allowed to.
+     */
+    suspend fun delete(proof: Proof?, deleteThings: suspend (userId: String) -> AccountResult): AccountResult = finish {
+        val person = service.current ?: return@finish AccountResult.Done
+        val hasAccount = person.account != null
+        val confirmed = when {
+            !hasAccount -> AccountResult.Done
+            proof == null -> AccountResult.Problem.WrongEmailOrPassword
+            else -> service.confirmIdentity(proof)
+        }
+        confirmed
+            .then { deleteThings(person.userId) }
+            .then { if (hasAccount) service.deleteAccount() else AccountResult.Done.also { service.signOut() } }
+            .then { AccountResult.Done.also { startOver() } }
+    }
+
+    private suspend fun startOver() {
         currentState.value = SignIn.Working
         currentState.value = service.signIn()
     }

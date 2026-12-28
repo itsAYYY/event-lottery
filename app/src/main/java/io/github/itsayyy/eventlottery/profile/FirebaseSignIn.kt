@@ -107,6 +107,21 @@ class FirebaseSignIn(
         forgetGoogleAccount()
     }
 
+    override suspend fun confirmIdentity(proof: Proof) = attempt {
+        val user = phoneUser()
+        val credential = when (proof) {
+            is Proof.Password -> EmailAuthProvider.getCredential(user.email.orEmpty(), proof.password)
+            is Proof.Google -> GoogleAuthProvider.getCredential(proof.idToken, null)
+        }
+        user.reauthenticate(credential).await()
+    }
+
+    override suspend fun deleteAccount(): AccountResult {
+        val deleted = attempt { phoneUser().delete().await() }
+        if (deleted == AccountResult.Done) forgetGoogleAccount()
+        return deleted
+    }
+
     /** The person on this phone. If the first sign-in hasn't worked yet, this does it now. */
     private suspend fun phoneUser(): FirebaseUser =
         auth.currentUser ?: checkNotNull(auth.signInAnonymously().await().user)
@@ -115,7 +130,11 @@ class FirebaseSignIn(
         if (isAnonymous) return null
         val isGoogle = providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
         val address = email ?: providerData.firstNotNullOfOrNull { it.email }
-        return Account(address.orEmpty(), isConfirmed = isEmailVerified || isGoogle)
+        return Account(
+            address.orEmpty(),
+            isConfirmed = isEmailVerified || isGoogle,
+            hasPassword = providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID },
+        )
     }
 
     /**

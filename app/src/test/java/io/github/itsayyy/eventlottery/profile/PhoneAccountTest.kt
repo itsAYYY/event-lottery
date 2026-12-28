@@ -216,4 +216,42 @@ class PhoneAccountTest {
         assertEquals("phone1", phone.current.userId)
         assertNull(phone.current.account)
     }
+
+    // Deleting
+
+    private val deleted = mutableListOf<String>()
+
+    private suspend fun PhoneAccount.deleteEverything(proof: Proof?, result: AccountResult = AccountResult.Done) =
+        delete(proof) { userId -> result.also { deleted += userId } }
+
+    @Test
+    fun deletingWithoutAnAccountStartsOverWithANewId() = runTest {
+        val phone = openedPhone()
+        assertEquals(AccountResult.Done, phone.deleteEverything(proof = null))
+        assertEquals(listOf("phone1"), deleted)
+        assertEquals(SignIn.Done("phone2", account = null), phone.state.value)
+    }
+
+    @Test
+    fun deletingAnAccountNeedsItsPassword() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.deleteEverything(proof = null))
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.deleteEverything(Proof.Password("wrong")))
+        assertEquals(emptyList<String>(), deleted)
+        assertEquals(1, firebase.accounts.size)
+        assertEquals(AccountResult.Done, phone.deleteEverything(Proof.Password("secret123")))
+        assertEquals(0, firebase.accounts.size)
+        assertEquals(SignIn.Done("phone2", account = null), phone.state.value)
+    }
+
+    @Test
+    fun theAccountStaysUntilEverythingElseIsDeleted() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        val result = phone.deleteEverything(Proof.Password("secret123"), AccountResult.Problem.NoConnection)
+        assertEquals(AccountResult.Problem.NoConnection, result)
+        assertEquals("phone1", phone.current.userId)
+        assertEquals(1, firebase.accounts.size)
+    }
 }
