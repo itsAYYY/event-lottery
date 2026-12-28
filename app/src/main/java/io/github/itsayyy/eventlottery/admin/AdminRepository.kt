@@ -7,6 +7,7 @@ import com.google.firebase.firestore.toObject
 import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
@@ -39,6 +40,19 @@ class AdminRepository(private val database: Database, private val account: Phone
         follow(database.users.orderBy("name"), atMost) { found ->
             found.documents.mapNotNull { person -> person.toObject<Profile>()?.let { Member(person.id, it) } }
         }
+
+    /**
+     * The events that have a poster, newest first. The pictures aren't in here, because they can be 700 KB
+     * each. Get each one with [poster] when it comes into view.
+     */
+    fun eventsWithPosters(atMost: Int): Flow<Live<List<Event>>> = follow(
+        database.events.whereEqualTo("hasPoster", true).orderBy("createdAt", Query.Direction.DESCENDING),
+        atMost,
+    ) { it.toObjects<Event>() }
+
+    /** Null when it was removed a moment ago. */
+    fun poster(eventId: String): Flow<Live<Poster?>> =
+        account.userId.flatMapLatest { database.posters.document(eventId).live { it.toObject<Poster>() } }
 
     /** Takes an event down for good. The people who joined still see it, marked as removed. */
     suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->
