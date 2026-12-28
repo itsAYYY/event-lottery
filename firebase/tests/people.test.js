@@ -99,6 +99,12 @@ describe('finding someone to invite', () => {
     await assertFails(saveWithContacts('ben', newProfile('Ben'), ['email:ana@example.com']));
   });
 
+  it('works for names with letters that the rules can’t compare', async () => {
+    await assertSucceeds(saveWithContacts('eva', newProfile('Éva', { email: 'eva@example.com' }), ['name:éva']));
+    await assertFails(saveWithContacts('ben', newProfile('Ben'), ['name:éva']));
+    await assertFails(saveWithContacts('ana', newProfile('Ána', { email: 'ana@example.com' }), ['email:ben@example.com']));
+  });
+
   it('can’t be used to list everyone', async () => {
     await assertFails(getDocs(collection(database.as('olga'), 'contacts')));
   });
