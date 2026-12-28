@@ -20,6 +20,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `events/{event}/comments/{comment}` | A comment | Everyone who can see the event |
 | `posters/{event}` | The poster and how it sits on the card | Everyone who can see the event |
 | `alertLog/{line}` | One line for every message sent | Admins, and whoever sent it |
+| `moves/{person}` | That this person agreed to move their things to an account. It's deleted afterwards | That person |
 | `admins/{person}` | An empty document. Having one makes someone an admin | That person, admins |
 
 `{person}` is always the ID that the phone signed in with.
@@ -55,6 +56,25 @@ A phone learns that an email was confirmed the next time the app comes to the fr
 
 Firebase Authentication keeps the accounts and passwords. Nothing about them is saved in the database.
 
+## Logging in to an account someone already had
+
+A phone can join draws and create events before anyone logs in, and all of that is saved under the phone's own ID. When someone logs in to an older account, it moves to the account's ID.
+
+First both have to agree. The phone, while it still has its own ID, saves `moves/{phone}` with the account's ID in `to`. The account saves `moves/{account}` with the phone's ID in `from`. Each can only write its own, so nobody can take someone else's things. Both have `agreedAt`, and the phone's yes counts for an hour. Only a phone without an account can agree to give its things away.
+
+After that the account may do the following, and the rules refuse anything else:
+
+| What | How it moves |
+|---|---|
+| An entry | The same entry under the account's ID, with the account's name and email. `selectedAt` stays, so a spot keeps its deadline |
+| Both are in one draw | One entry stays. The phone's only wins when it's `ENROLLED` and the account's isn't. The count that had the other one goes down by 1, so a spot that's given up can be drawn again |
+| An event | The account takes the phone's place in `organizerIds`, and in `ownerId` and `ownerName` if the phone was the owner. If the account is in that draw, its entry is deleted and the count goes down |
+| The phone is in the draw of an event that the account organizes | The entry is deleted and the count goes down |
+| An invite, an alert | The same document under the account's ID |
+| A comment | `authorId` and `authorName` change, and nothing else |
+
+Lines in `alertLog` keep the ID that sent them.
+
 ## Entries
 
 | Status | Meaning | Can become |
@@ -85,6 +105,8 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
+| Move an entry to an account | The account's entry, and deleting the phone's. When only one of two can stay, also the count that had the other |
+| Move an event to an account | `organizerIds`, with `ownerId` and `ownerName` for an owner. If the account is in the draw, delete its entry and lower the count |
 | Add or remove a poster | The poster, and `hasPoster` |
 | Send a message | One line in `alertLog` first, then an alert for each person with that line's ID in `logId` |
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply. After a new name or email, also `name` and `email` in the person's entries, and `ownerName` in the events they own |

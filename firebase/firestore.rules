@@ -36,6 +36,23 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
+    // ---------- Logging in to an account someone already had ----------
+
+    // What a phone did without an account moves to the account, but only if both said so. The phone named the
+    // account while it still had its own ID, and the account named the phone. Neither can write the other's
+    // part, so nobody can take someone else's things. An old yes doesn't count.
+    function agreedToMove(phone) {
+      let given = get(/databases/$(database)/documents/moves/$(phone)).data;
+      let taken = get(/databases/$(database)/documents/moves/$(request.auth.uid)).data;
+      return given.to == request.auth.uid
+        && taken.from == phone
+        && request.time < given.agreedAt + duration.value(1, 'h');
+    }
+
+    function phoneMovingToMe() {
+      return get(/databases/$(database)/documents/moves/$(request.auth.uid)).data.from;
+    }
+
     // ---------- Small helpers ----------
 
     function text(value, longest) {
@@ -87,6 +104,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /moves/{uid} {
+      allow get: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.agreedAt == request.time
+        && (phoneAgrees(request.resource.data) || accountAgrees(request.resource.data));
+      allow delete: if isMe(uid);
+
+      // Only a phone without an account. Nobody can give an account away.
+      function phoneAgrees(move) {
+        return move.keys().hasOnly(['to', 'agreedAt'])
+          && move.to is string
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+
+      function accountAgrees(move) {
+        return move.keys().hasOnly(['from', 'agreedAt'])
+          && move.from is string
+          && move.from != uid
+          && hasVerifiedAccount();
+      }
+    }
+
     match /users/{uid} {
       function validProfile(profile) {
         return profile.keys().hasAll(['name', 'email', 'phone', 'wantsNotifications', 'createdAt'])
@@ -122,18 +161,29 @@ service cloud.firestore {
             && log.text == alert.text;
         }
 
+        function isSentNow(alert) {
+          return signedIn()
+            && alert.keys().hasAll(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
+            && alert.keys().hasOnly(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
+            && alert.sentAt == request.time
+            && alert.readAt == null
+            && alert.eventName == eventBefore(alert.eventId).name
+            && sentProperly(alert);
+        }
+
+        // Moves along, word for word, when someone logs in.
+        function alertComesAlong() {
+          return isMe(uid)
+            && agreedToMove(phoneMovingToMe())
+            && request.resource.data == get(/databases/$(database)/documents/users/$(phoneMovingToMe())/alerts/$(alertId)).data;
+        }
+
         allow read: if isMe(uid) || isAdmin();
-        allow create: if signedIn()
-          && request.resource.data.keys().hasAll(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
-          && request.resource.data.keys().hasOnly(['kind', 'eventId', 'eventName', 'text', 'logId', 'sentAt', 'readAt'])
-          && request.resource.data.sentAt == request.time
-          && request.resource.data.readAt == null
-          && request.resource.data.eventName == eventBefore(request.resource.data.eventId).name
-          && sentProperly(request.resource.data);
+        allow create: if alertComesAlong() || isSentNow(request.resource.data);
         allow update: if isMe(uid)
           && onlyChanges(['readAt'])
           && request.resource.data.readAt == request.time;
-        allow delete: if isMe(uid) || isAdmin();
+        allow delete: if isMe(uid) || isAdmin() || agreedToMove(uid);
       }
     }
 
@@ -320,7 +370,10 @@ service cloud.firestore {
       }
 
       function countsFollowMeLeaving() {
-        let status = get(entryPath(eventId, request.auth.uid)).data.status;
+        return countsLose(get(entryPath(eventId, request.auth.uid)).data.status);
+      }
+
+      function countsLose(status) {
         return (status == 'WAITING' && countsChange(-1, 0))
           || (status in ['SELECTED', 'ENROLLED'] && countsChange(0, -1))
           || (status == 'CANCELLED' && countsChange(0, 0));
@@ -340,6 +393,46 @@ service cloud.firestore {
               || (get(entry).data.status == 'CANCELLED'
                 && getAfter(entry).data.status == 'SELECTED' && countsChange(0, 1))
             ))
+          );
+      }
+
+      // The events a phone organizes go to the account it logs in to. If the account was in the draw of one,
+      // it leaves at the same moment, because nobody can be in the draw of their own event.
+      function eventComesAlong() {
+        let me = request.auth.uid;
+        let phone = phoneMovingToMe();
+        let before = resource.data;
+        let after = request.resource.data;
+        return agreedToMove(phone)
+          && phone in before.organizerIds
+          && onlyChanges(['ownerId', 'ownerName', 'organizerIds', 'waitingCount', 'takenSpots'])
+          && (before.ownerId == phone
+            ? after.ownerId == me && after.ownerName == profileAfter(me).name
+            : after.ownerId == before.ownerId && after.ownerName == before.ownerName)
+          && after.organizerIds == organizersAfterMove(before, phone, me)
+          && !existsAfter(entryPath(eventId, me))
+          && (exists(entryPath(eventId, me)) ? countsFollowMeLeaving() : countsChange(0, 0));
+      }
+
+      // The owner stays first. Someone who was already on it isn't added twice.
+      function organizersAfterMove(event, phone, me) {
+        return event.ownerId == phone ? [me].concat(event.organizerIds.removeAll([phone, me]))
+          : me in event.organizerIds ? event.organizerIds.removeAll([phone])
+          : event.organizerIds.removeAll([phone]).concat([me]);
+      }
+
+      // When both were in one draw, only one entry stays. The counts lose the other one, so its spot is free.
+      function countsLoseMyPhonesEntry() {
+        let phone = entryPath(eventId, phoneMovingToMe());
+        let mine = entryPath(eventId, request.auth.uid);
+        return agreedToMove(phoneMovingToMe())
+          && onlyChanges(['waitingCount', 'takenSpots'])
+          && exists(phone) && !existsAfter(phone)
+          && (
+            // An entry that moves without replacing anything leaves the counts as they are.
+            (existsAfter(mine) && exists(mine) && getAfter(mine).data == get(mine).data && countsLose(get(phone).data.status))
+            || (existsAfter(mine) && exists(mine) && getAfter(mine).data != get(mine).data && countsLose(get(mine).data.status))
+            || (!exists(mine) && !existsAfter(mine) && countsLose(get(phone).data.status))
           );
       }
 
@@ -384,7 +477,8 @@ service cloud.firestore {
         && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
-        && (followsMyName() || stopsHelping() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
+        && (followsMyName() || stopsHelping() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry()
+          || eventComesAlong() || countsLoseMyPhonesEntry() || adminEdit());
       // Events are marked as removed, never deleted, so the people who joined can still see what happened.
       allow delete: if false;
 
@@ -505,12 +599,51 @@ service cloud.firestore {
             || (resource.data.status in ['SELECTED', 'ENROLLED'] && after.takenSpots == before.takenSpots - 1);
         }
 
+        // The same entry with the account's ID and name, so a spot keeps the time it had left.
+        function isMyPhonesEntry() {
+          let phone = phoneMovingToMe();
+          return isMe(uid)
+            && agreedToMove(phone)
+            && request.resource.data.userId == uid
+            && matchesMyProfile(request.resource.data)
+            && request.resource.data.diff(get(entryPath(eventId, phone)).data).affectedKeys().hasOnly(['userId', 'name', 'email'])
+            && !existsAfter(entryPath(eventId, phone));
+        }
+
+        function entryComesAlong() {
+          return isMyPhonesEntry()
+            && !(uid in eventAfter(eventId).organizerIds)
+            && eventAfter(eventId).waitingCount == eventBefore(eventId).waitingCount
+            && eventAfter(eventId).takenSpots == eventBefore(eventId).takenSpots;
+        }
+
+        // An accepted spot always wins. In every other case the account keeps its own entry.
+        function givesWayToMyPhone() {
+          return isMyPhonesEntry()
+            && resource.data.status != 'ENROLLED'
+            && request.resource.data.status == 'ENROLLED'
+            && leavesTheCountsRight();
+        }
+
+        // Either it lives on under the account, or its place in the counts is given back. The account can't leave
+        // in the same save, because then one lower count would cover two people.
+        function leavesWithItsPhone() {
+          let account = entryPath(eventId, request.auth.uid);
+          return agreedToMove(uid) && (
+            (existsAfter(account)
+              && getAfter(account).data.diff(resource.data).affectedKeys().hasOnly(['userId', 'name', 'email']))
+            || (exists(account) == existsAfter(account) && leavesTheCountsRight())
+          );
+        }
+
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
-        allow create: if joins(request.resource.data);
+        allow create: if joins(request.resource.data) || entryComesAlong();
         // Someone's own changes come first. They look up less, so a new name can reach all their draws at once.
         allow update: if (isMe(uid) && (followsMyProfile() || accepts() || declines() || takesBackAccept() || takesBackDecline()))
-          || (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()));
+          || (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()))
+          || givesWayToMyPhone();
         allow delete: if (isMe(uid) && leavesTheCountsRight())
+          || leavesWithItsPhone()
           || isAdmin()
           // Someone who becomes a co-organizer leaves the draw at the same moment.
           || (isOrganizer(eventId) && uid in eventAfter(eventId).organizerIds);
@@ -556,11 +689,20 @@ service cloud.firestore {
             );
         }
 
+        function inviteComesAlong() {
+          let phone = invitePath(eventId, phoneMovingToMe());
+          return isMe(uid)
+            && agreedToMove(phoneMovingToMe())
+            && request.resource.data.userId == uid
+            && request.resource.data.diff(get(phone).data).affectedKeys().hasOnly(['userId'])
+            && !existsAfter(phone);
+        }
+
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
-        allow create: if signedIn() && invites(request.resource.data);
+        allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data));
         // An organizer can invite someone again after they said no.
-        allow update: if (isMe(uid) && answers()) || (signedIn() && invites(request.resource.data));
-        allow delete: if isMe(uid) || isAdmin() || isOrganizer(eventId);
+        allow update: if (isMe(uid) && (answers() || inviteComesAlong())) || (signedIn() && invites(request.resource.data));
+        allow delete: if isMe(uid) || agreedToMove(uid) || isAdmin() || isOrganizer(eventId);
       }
 
       match /comments/{commentId} {
@@ -574,7 +716,11 @@ service cloud.firestore {
           && text(request.resource.data.text, 500)
           && request.resource.data.byOrganizer == (request.auth.uid in eventBefore(eventId).organizerIds)
           && request.resource.data.createdAt == request.time;
-        allow update: if false;
+        // Nobody can change what a comment says. It can only follow its author to their account.
+        allow update: if onlyChanges(['authorId', 'authorName'])
+          && agreedToMove(resource.data.authorId)
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName == profileAfter(request.auth.uid).name;
         // Organizers come last, because that looks up the event. Removing a person can delete comments on many.
         allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
           || isAdmin()
