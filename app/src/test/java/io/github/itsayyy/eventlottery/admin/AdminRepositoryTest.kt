@@ -4,6 +4,7 @@ import com.google.firebase.firestore.Source
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.alerts.personCalled
 import io.github.itsayyy.eventlottery.data.Comment
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.draw.daysAgo
 import io.github.itsayyy.eventlottery.draw.entryOf
@@ -164,5 +165,19 @@ class AdminRepositoryTest {
         val amir = amir()
         assertEquals(listOf("chess", "swim"), amir.eventsWithPosters(atMost = 10).value().map { it.id })
         assertEquals("#E8502A", amir.poster("chess").value()?.background)
+    }
+
+    @Test
+    fun aRemovedPosterLeavesTheEventAsItWas() = runForReal {
+        val before = openEvent().copy(hasPoster = true)
+        firebase.given("events/swim", before)
+        givenPoster("swim", background = "#E8502A")
+
+        val amir = amir()
+        assertEquals(Saving.Done, amir.removePoster("swim"))
+
+        assertEquals(emptyList<Event>(), amir.eventsWithPosters(atMost = 10).value())
+        assertEquals(null, amir.poster("swim").value())
+        assertEquals(before.copy(hasPoster = false), firebase.phoneOf("olga").database.savedEvent())
     }
 }
