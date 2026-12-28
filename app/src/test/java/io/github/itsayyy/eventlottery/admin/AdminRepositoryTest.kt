@@ -128,4 +128,20 @@ class AdminRepositoryTest {
         assertEquals(Saving.Failed(Saving.Reason.SomethingElse), result)
         assertEquals(1, amir().people(atMost = 10).value().size)
     }
+
+    @Test
+    fun removingAnOrganizerTakesTheirEventsDown() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        firebase.given("events/chess", openEvent("chess").copy(ownerId = "ana", ownerName = "Ana", organizerIds = listOf("ana")))
+        firebase.given("events/swim", openEvent().copy(organizerIds = listOf("olga", "ana")))
+
+        val amir = amir()
+        assertEquals(Saving.Done, amir.removePerson("ana"))
+
+        val events = amir.events(atMost = 10).value().associateBy { it.id }
+        assertTrue("her own event", events.getValue("chess").removed)
+        assertFalse("the one she helped with", events.getValue("swim").removed)
+        assertEquals(listOf("olga"), events.getValue("swim").organizerIds)
+        assertFalse(ana.database.users.document("ana").get(Source.SERVER).await().exists())
+    }
 }

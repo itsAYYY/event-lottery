@@ -350,10 +350,13 @@ service cloud.firestore {
           && request.resource.data.ownerName == profileAfter(request.auth.uid).name;
       }
 
-      // Admins can take down an event or its poster, and fix the counts when they remove a person.
+      // Admins can take down an event or its poster. When they remove a person, they also fix the counts and take
+      // them off the organizers.
       function adminEdit() {
         return isAdmin()
-          && onlyChanges(['removed', 'hasPoster', 'waitingCount', 'takenSpots'])
+          && onlyChanges(['removed', 'hasPoster', 'organizerIds', 'waitingCount', 'takenSpots'])
+          && (request.resource.data.organizerIds == resource.data.organizerIds
+            || removesOrganizers(resource.data.organizerIds, request.resource.data.organizerIds))
           && !(resource.data.removed && !request.resource.data.removed)
           && !(request.resource.data.hasPoster && !resource.data.hasPoster)
           && request.resource.data.waitingCount >= 0
