@@ -180,4 +180,19 @@ class AdminRepositoryTest {
         assertEquals(null, amir.poster("swim").value())
         assertEquals(before.copy(hasPoster = false), firebase.phoneOf("olga").database.savedEvent())
     }
+
+    @Test
+    fun commentsFromEveryEventCanBeReadAndRemoved() = runForReal {
+        firebase.given("events/swim", openEvent("swim"))
+        firebase.given("events/chess", openEvent("chess").copy(inviteOnly = true))
+        firebase.given("events/swim/comments/one", Comment(authorId = "ana", authorName = "Ana", text = "Rude", createdAt = daysAgo(2)))
+        firebase.given("events/chess/comments/two", Comment(authorId = "ben", authorName = "Ben", text = "Fine", createdAt = daysAgo(1)))
+
+        val amir = amir()
+        val comments = amir.comments(atMost = 10).value()
+        assertEquals(listOf("chess" to "Fine", "swim" to "Rude"), comments.map { it.eventId to it.comment.text })
+
+        assertEquals(Saving.Done, amir.removeComment(comments.last()))
+        assertEquals(listOf("Fine"), amir.comments(atMost = 10).value().map { it.comment.text })
+    }
 }
