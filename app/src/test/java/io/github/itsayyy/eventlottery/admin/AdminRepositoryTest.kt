@@ -1,18 +1,25 @@
 package io.github.itsayyy.eventlottery.admin
 
+import com.google.firebase.firestore.Source
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.draw.daysAgo
+import io.github.itsayyy.eventlottery.draw.entryOf
+import io.github.itsayyy.eventlottery.draw.savedEvent
 import io.github.itsayyy.eventlottery.finding.EntryRepository
 import io.github.itsayyy.eventlottery.finding.JoinResult
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.openEvent
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,5 +70,25 @@ class AdminRepositoryTest {
         val ana = firebase.phoneOf("ana")
         val found = AdminRepository(ana.database, ana.account).events(atMost = 10).first { it != Live.Loading }
         assertEquals(Live.Failed(Problem.NotAllowed), found)
+    }
+
+    @Test
+    fun aRemovedEventIsGoneForEveryoneWhoDidNotJoin() = runForReal {
+        firebase.given("events/swim", openEvent().copy(waitingCount = 1))
+        firebase.given("events/swim/entries/ana", entryOf("Ana"))
+        assertEquals(Saving.Done, amir().removeEvent("swim"))
+
+        val ben = firebase.phoneOf("ben").database
+        assertEquals(0, ben.publicEvents().get(Source.SERVER).await().size())
+        assertTrue(firebase.phoneOf("ana").database.savedEvent().removed)
+    }
+
+    @Test
+    fun nobodyElseCanRemoveAnEvent() = runForReal {
+        firebase.given("events/swim", openEvent())
+        val ana = firebase.phoneOf("ana")
+        val result = AdminRepository(ana.database, ana.account).removeEvent("swim")
+        assertEquals(Saving.Failed(Saving.Reason.SomethingElse), result)
+        assertFalse(ana.database.savedEvent().removed)
     }
 }

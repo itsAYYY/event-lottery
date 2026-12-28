@@ -7,6 +7,8 @@ import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.live
+import io.github.itsayyy.eventlottery.organizing.Saving
+import io.github.itsayyy.eventlottery.organizing.saveOnline
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,12 @@ class AdminRepository(private val database: Database, private val account: Phone
     /** Every event, also private and removed ones, with the newest first. Ask for more when they scroll down. */
     fun events(atMost: Int): Flow<Live<List<Event>>> =
         follow(database.events.orderBy("createdAt", Query.Direction.DESCENDING), atMost) { it.toObjects<Event>() }
+
+    /** Takes an event down for good. The people who joined still see it, marked as removed. */
+    suspend fun removeEvent(eventId: String): Saving = database.saveOnline { transaction ->
+        transaction.update(database.events.document(eventId), "removed", true)
+        Saving.Done
+    }
 
     /** Starts over when someone else logs in on this phone, because they may not be an admin. */
     private fun <T> follow(query: Query, atMost: Int, read: (QuerySnapshot) -> T): Flow<Live<T>> =
