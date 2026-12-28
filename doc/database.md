@@ -31,7 +31,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `name`, `description`, `place` | What people read. The description can be empty |
 | `startsAt`, `endsAt`, `repeatsWeekly` | When it is. `endsAt` can be null |
 | `priceCents` | 1500 is $15. Zero is free |
-| `ownerId`, `ownerName` | Who created it. These never change |
+| `ownerId`, `ownerName` | Who created it. The name follows their profile |
 | `organizerIds` | Everyone who can run it: the owner first, then co-organizers, 10 at most |
 | `inviteOnly` | A private event. It isn't listed, and people can only join with an invite |
 | `verifiedOnly` | Only people with a verified account can join. It starts off. Everyone can still see the event, and people who joined before it was turned on stay in |
@@ -87,7 +87,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
 | Add or remove a poster | The poster, and `hasPoster` |
 | Send a message | One line in `alertLog` first, then an alert for each person with that line's ID in `logId` |
-| Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply |
+| Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply. After a new name or email, also `name` and `email` in the person's entries, and `ownerName` in the events they own |
 | Delete a profile | One event at a time: the entry and that event's count. Then the alerts, the contacts and the profile |
 
 Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat. Saving a new `Event`, `Comment` or `Poster` does this by itself: leave its time as null.

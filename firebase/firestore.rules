@@ -335,6 +335,13 @@ service cloud.firestore {
           );
       }
 
+      // When the owner changes their name, their events change with it.
+      function followsMyName() {
+        return isOwner()
+          && onlyChanges(['ownerName'])
+          && request.resource.data.ownerName == profileAfter(request.auth.uid).name;
+      }
+
       // Admins can take down an event or its poster, and fix the counts when they remove a person.
       function adminEdit() {
         return isAdmin()
@@ -366,7 +373,7 @@ service cloud.firestore {
         && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
-        && (organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
+        && (followsMyName() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
       // Events are marked as removed, never deleted, so the people who joined can still see what happened.
       allow delete: if false;
 
@@ -489,8 +496,9 @@ service cloud.firestore {
 
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
         allow create: if joins(request.resource.data);
-        allow update: if (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()))
-          || (isMe(uid) && (accepts() || declines() || takesBackAccept() || takesBackDecline() || followsMyProfile()));
+        // Someone's own changes come first. They look up less, so a new name can reach all their draws at once.
+        allow update: if (isMe(uid) && (followsMyProfile() || accepts() || declines() || takesBackAccept() || takesBackDecline()))
+          || (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()));
         allow delete: if (isMe(uid) && leavesTheCountsRight())
           || isAdmin()
           // Someone who becomes a co-organizer leaves the draw at the same moment.

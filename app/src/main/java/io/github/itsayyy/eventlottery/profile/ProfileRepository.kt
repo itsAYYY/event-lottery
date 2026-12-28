@@ -1,19 +1,27 @@
 package io.github.itsayyy.eventlottery.profile
 
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
+import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.contacts
+import io.github.itsayyy.eventlottery.draw.tryAgainWhenRefused
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.live
+import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.organizing.Saving
-import io.github.itsayyy.eventlottery.organizing.saveOnline
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.tasks.await
 
 /** What the person using this phone told the app about themselves. */
 class ProfileRepository(private val database: Database, private val account: PhoneAccount) {
@@ -22,23 +30,46 @@ class ProfileRepository(private val database: Database, private val account: Pho
     fun myProfile(): Flow<Live<Profile?>> =
         account.userId.flatMapLatest { userId -> database.users.document(userId).live { it.toObject<Profile>() } }
 
-    /** Saves [details], which can't have any [problems]. Organizers can find them by the new ones right away. */
+    /**
+     * Saves [details], which can't have any [problems]. Organizers can find them by the new ones right away,
+     * and see the new name and email in their lists.
+     */
     suspend fun save(details: Details): Saving {
         require(details.problems().isEmpty()) { "These details still have problems: ${details.problems()}" }
         val me = account.userId.first()
-        val typed = details.asProfile()
-        return database.saveOnline { transaction ->
+        return try {
+            // Someone can leave a draw on another phone at the same moment. The next try finds the ones left.
+            tryAgainWhenRefused { save(me, details.asProfile()) }
+            Saving.Done
+        } catch (failure: FirebaseFirestoreException) {
+            val isOffline = failure.problem == Problem.NoConnection
+            Saving.Failed(if (isOffline) Saving.Reason.NoConnection else Saving.Reason.SomethingElse)
+        }
+    }
+
+    private suspend fun save(me: String, typed: Profile) {
+        // A transaction can't search, so the lists come first. The ones on the phone can be old.
+        val myEntries = database.entriesOf(me).get(Source.SERVER).await().map { it.reference }
+        val myEvents = database.eventsOrganizedBy(me).get(Source.SERVER).await()
+            .toObjects<Event>().filter { it.ownerId == me }.map { database.events.document(it.id) }
+        database.firestore.runTransaction { transaction ->
             val place = database.users.document(me)
             val before = transaction.get(place).toObject<Profile>()
-            val fields = mapOf("name" to typed.name, "email" to typed.email, "phone" to typed.phone)
-            if (before == null) {
-                val rest = mapOf("wantsNotifications" to true, "createdAt" to FieldValue.serverTimestamp())
-                transaction.set(place, fields + rest)
-            } else {
-                transaction.update(place, fields)
-            }
+            transaction.saveProfile(place, isNew = before == null, typed)
             transaction.replaceContacts(me, before, typed)
-            Saving.Done
+            if (before?.name != typed.name || before?.email != typed.email) {
+                myEntries.forEach { transaction.update(it, mapOf("name" to typed.name, "email" to typed.email)) }
+                myEvents.forEach { transaction.update(it, "ownerName", typed.name) }
+            }
+        }.await()
+    }
+
+    private fun Transaction.saveProfile(place: DocumentReference, isNew: Boolean, typed: Profile) {
+        val fields = mapOf("name" to typed.name, "email" to typed.email, "phone" to typed.phone)
+        if (isNew) {
+            set(place, fields + mapOf("wantsNotifications" to true, "createdAt" to FieldValue.serverTimestamp()))
+        } else {
+            update(place, fields)
         }
     }
 

@@ -72,6 +72,15 @@ describe('changing an event', () => {
     await assertFails(updateDoc(doc(database.as('olga'), swim), { createdAt: serverTimestamp() }));
   });
 
+  it('follows the owner’s new name, and only theirs', async () => {
+    await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar'] }), 'users/omar': profile('Omar') });
+    const rename = (uid, ownerName) => updateDoc(doc(database.as(uid), swim), { ownerName });
+    await assertFails(rename('olga', 'Olga Petrova'));
+    await assertFails(rename('omar', 'Omar'));
+    await assertSucceeds(updateDoc(doc(database.as('olga'), 'users/olga'), { name: 'Olga Petrova' }));
+    await assertSucceeds(rename('olga', 'Olga Petrova'));
+  });
+
   it('can’t claim a poster that isn’t there, or a count below zero', async () => {
     await given({ [swim]: openEvent() });
     await assertFails(updateDoc(doc(database.as('olga'), swim), { hasPoster: true }));
