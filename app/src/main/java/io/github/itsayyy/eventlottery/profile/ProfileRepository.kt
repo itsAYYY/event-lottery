@@ -1,6 +1,5 @@
 package io.github.itsayyy.eventlottery.profile
 
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
@@ -75,29 +74,29 @@ class ProfileRepository(
         val myEvents = database.eventsOrganizedBy(me).get(Source.SERVER).await()
             .toObjects<Event>().filter { it.ownerId == me }.map { database.events.document(it.id) }
         database.firestore.runTransaction { transaction ->
-            val place = database.users.document(me)
-            val before = transaction.get(place).toObject<Profile>()
-            transaction.saveProfile(place, isNew = before == null, typed)
-            transaction.replaceContacts(me, before, typed)
+            val before = transaction.get(database.users.document(me)).toObject<Profile>()
+            transaction.putProfile(database, me, before, typed)
             if (before?.name != typed.name || before?.email != typed.email) {
                 myEntries.forEach { transaction.update(it, mapOf("name" to typed.name, "email" to typed.email)) }
                 myEvents.forEach { transaction.update(it, "ownerName", typed.name) }
             }
         }.await()
     }
+}
 
-    private fun Transaction.saveProfile(place: DocumentReference, isNew: Boolean, typed: Profile) {
-        val fields = mapOf("name" to typed.name, "email" to typed.email, "phone" to typed.phone)
-        if (isNew) {
-            set(place, fields + mapOf("wantsNotifications" to true, "createdAt" to FieldValue.serverTimestamp()))
-        } else {
-            update(place, fields)
-        }
+/**
+ * Saves [after] as this person's profile, and makes them findable by it. [before] is null when they had none.
+ * The day it was created and the choice about notifications only change with a new profile.
+ */
+internal fun Transaction.putProfile(database: Database, userId: String, before: Profile?, after: Profile) {
+    val place = database.users.document(userId)
+    val fields = mapOf("name" to after.name, "email" to after.email, "phone" to after.phone)
+    if (before == null) {
+        set(place, fields + mapOf("wantsNotifications" to after.wantsNotifications, "createdAt" to FieldValue.serverTimestamp()))
+    } else {
+        update(place, fields)
     }
-
-    private fun Transaction.replaceContacts(me: String, before: Profile?, after: Profile) {
-        val old = before?.contacts().orEmpty() - after.contacts().toSet()
-        old.forEach { delete(database.peopleWith(it).document(me)) }
-        after.contacts().forEach { set(database.peopleWith(it).document(me), mapOf("name" to after.name)) }
-    }
+    val old = before?.contacts().orEmpty() - after.contacts().toSet()
+    old.forEach { delete(database.peopleWith(it).document(userId)) }
+    after.contacts().forEach { set(database.peopleWith(it).document(userId), mapOf("name" to after.name)) }
 }

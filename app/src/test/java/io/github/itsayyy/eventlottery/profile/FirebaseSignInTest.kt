@@ -182,24 +182,11 @@ class FirebaseSignInTest {
         saveProfile()
         phone.logOut()
         saveProfile()
-        phone.logIn(email, password, leaveBehind = true)
+        val moving = (phone.logIn(email, password) as AccountResult.Moves).moving
+        phone.logIn(email, password, agreedTo = moving)
         database.users.document(now.userId).update("wantsNotifications", false).await()
         phone.logOut()
         saveProfile()
-    }
-
-    @Test
-    fun loggingInAsksBeforeLeavingADrawBehind() = runForReal {
-        val id = createConfirmedAccount()
-        val event = createEvent(verifiedOnly = false)
-        phone.logOut()
-        saveProfile()
-        assertTrue(canJoin(event))
-        val phoneId = now.userId
-        assertEquals(AccountResult.LeavesBehind(draws = 1, events = 0), phone.logIn(email, password))
-        assertEquals(phoneId, now.userId)
-        assertEquals(AccountResult.Done, phone.logIn(email, password, leaveBehind = true))
-        assertEquals(id, now.userId)
     }
 
     // Deleting

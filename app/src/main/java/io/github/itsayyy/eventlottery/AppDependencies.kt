@@ -5,10 +5,13 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.firestoreSettings
+import com.google.firebase.firestore.memoryCacheSettings
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.organizing.DraftStore
+import io.github.itsayyy.eventlottery.profile.AccountMove
 import io.github.itsayyy.eventlottery.profile.FirebaseSignIn
 import io.github.itsayyy.eventlottery.profile.GoogleAccountPicker
-import io.github.itsayyy.eventlottery.profile.GuestThings
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,13 +34,24 @@ class FirebaseDependencies(context: Context) : AppDependencies {
         FirebaseFirestore.getInstance(firebase).apply { if (!hasOwnProject) useEmulator(COMPUTER, 8080) },
     )
 
+    /** For logging in to an account while the phone still has its own ID. [FirebaseSignIn] explains why. */
+    private val spareFirebase = FirebaseApp.initializeApp(context, firebase.options, "checking-an-account")
+
+    /** Nothing from it is kept on the phone, because someone may still decide not to log in. */
+    private val spareDatabase = Database(
+        FirebaseFirestore.getInstance(spareFirebase).also { spare ->
+            spare.firestoreSettings = firestoreSettings { setLocalCacheSettings(memoryCacheSettings {}) }
+            if (!hasOwnProject) spare.useEmulator(COMPUTER, 8080)
+        },
+    )
+
     override val googleAccounts = GoogleAccountPicker(context)
 
     override val account = PhoneAccount(
         FirebaseSignIn(
             auth = authFor(firebase),
-            spareAuth = authFor(FirebaseApp.initializeApp(context, firebase.options, "checking-a-password")),
-            guestThings = GuestThings(database),
+            spareAuth = authFor(spareFirebase),
+            accountMove = AccountMove(asPhone = database, asAccount = spareDatabase, DraftStore(context.filesDir)),
             forgetGoogleAccount = googleAccounts::forget,
         ),
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),

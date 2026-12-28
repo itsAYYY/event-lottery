@@ -37,11 +37,11 @@ sealed interface AccountResult {
     data object Done : AccountResult
 
     /**
-     * Nothing has happened yet. Logging in would switch to another account, and what this phone did
-     * without one stays with its old ID, where nobody can reach it. Ask first, then try again with
-     * `leaveBehind = true`.
+     * Nothing has happened yet. This phone did something without an account, and logging in moves it. Show
+     * [moving], and try again with `agreedTo = moving` if they want that. It comes back when something
+     * changed in the meantime.
      */
-    data class LeavesBehind(val draws: Int, val events: Int) : AccountResult
+    data class Moves(val moving: Moving) : AccountResult
 
     enum class Problem : AccountResult {
         /** The email already has an account, so offer to log in instead. */
