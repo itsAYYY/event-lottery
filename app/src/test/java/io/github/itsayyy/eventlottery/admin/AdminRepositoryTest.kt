@@ -144,4 +144,25 @@ class AdminRepositoryTest {
         assertEquals(listOf("olga"), events.getValue("swim").organizerIds)
         assertFalse(ana.database.users.document("ana").get(Source.SERVER).await().exists())
     }
+
+    private fun givenPoster(eventId: String, background: String) = firebase.given(
+        "posters/$eventId",
+        // A pretend picture, because the test's own way of saving documents can't write one.
+        mapOf(
+            "eventId" to eventId, "zoom" to 1, "x" to 0, "y" to 0, "background" to background, "corners" to true,
+            "updatedAt" to daysAgo(1),
+        ),
+    )
+
+    @Test
+    fun postersAreListedWithTheNewestEventFirst() = runForReal {
+        firebase.given("events/swim", openEvent("swim").copy(createdAt = daysAgo(3), hasPoster = true))
+        firebase.given("events/chess", openEvent("chess").copy(createdAt = daysAgo(1), hasPoster = true, inviteOnly = true))
+        firebase.given("events/choir", openEvent("choir").copy(createdAt = daysAgo(2)))
+        givenPoster("chess", background = "#E8502A")
+
+        val amir = amir()
+        assertEquals(listOf("chess", "swim"), amir.eventsWithPosters(atMost = 10).value().map { it.id })
+        assertEquals("#E8502A", amir.poster("chess").value()?.background)
+    }
 }
