@@ -4,6 +4,8 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Database
+import io.github.itsayyy.eventlottery.organizing.DraftStore
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Duration
 import java.time.Instant
@@ -19,6 +21,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -30,6 +33,9 @@ import org.robolectric.RobolectricTestRunner
 class FirebaseSignInTest {
     @get:Rule
     val firebase = PretendFirebase()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private lateinit var phone: PhoneAccount
     private lateinit var database: Database
@@ -122,7 +128,7 @@ class FirebaseSignInTest {
     fun aNewGoogleAccountKeepsTheIdAndIsVerified() = runForReal {
         val id = now.userId
         assertEquals(AccountResult.Done, phone.continueWithGoogle(googleProof))
-        assertEquals(SignIn.Done(id, Account(email, isConfirmed = true)), now)
+        assertEquals(SignIn.Done(id, Account(email, isConfirmed = true, hasPassword = false)), now)
     }
 
     @Test
@@ -194,6 +200,49 @@ class FirebaseSignInTest {
         assertEquals(phoneId, now.userId)
         assertEquals(AccountResult.Done, phone.logIn(email, password, leaveBehind = true))
         assertEquals(id, now.userId)
+    }
+
+    // Deleting
+
+    private fun profiles() = ProfileRepository(database, phone, DraftStore(folder.root))
+
+    @Test
+    fun deletingWithTheWrongPasswordDeletesNothing() = runForReal {
+        createConfirmedAccount()
+        saveProfile()
+        val before = now
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, profiles().delete(Proof.Password("wrong-password")))
+        assertEquals(before, now)
+        assertTrue(database.users.document(now.userId).get().await().exists())
+    }
+
+    @Test
+    fun aDeletedAccountIsGoneAndItsEmailIsFree() = runForReal {
+        val id = createConfirmedAccount()
+        assertEquals(Saving.Done, profiles().save(Details("Ana", email)))
+        assertEquals(AccountResult.Done, profiles().delete(Proof.Password(password)))
+        assertNotEquals(id, now.userId)
+        assertEquals(null, now.account)
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.logIn(email, password))
+        assertEquals(AccountResult.Done, phone.createAccount(email, password))
+    }
+
+    @Test
+    fun aGoogleAccountIsDeletedByPickingItAgain() = runForReal {
+        phone.continueWithGoogle(googleProof)
+        val id = now.userId
+        val someoneElse = """{"sub": "${UUID.randomUUID()}", "email": "ben-$email", "email_verified": true}"""
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, profiles().delete(Proof.Google(someoneElse)))
+        assertEquals(AccountResult.Done, profiles().delete(Proof.Google(googleProof)))
+        assertNotEquals(id, now.userId)
+    }
+
+    @Test
+    fun deletingWithoutAnAccountGivesThePhoneANewId() = runForReal {
+        val id = now.userId
+        saveProfile()
+        assertEquals(AccountResult.Done, profiles().delete())
+        assertNotEquals(id, now.userId)
     }
 
     // The database, the way the rules want it

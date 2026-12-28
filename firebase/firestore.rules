@@ -293,6 +293,14 @@ service cloud.firestore {
           && (before.drawnAt == null || after.answerDays == before.answerDays);
       }
 
+      // Someone who deletes their profile stops helping. The owner can't leave their own event.
+      function stopsHelping() {
+        return onlyChanges(['organizerIds'])
+          && !isOwner()
+          && request.auth.uid in resource.data.organizerIds
+          && request.resource.data.organizerIds == resource.data.organizerIds.removeAll([request.auth.uid]);
+      }
+
       function acceptsCoOrganizerInvite() {
         let uid = request.auth.uid;
         return onlyChanges(['organizerIds', 'waitingCount', 'takenSpots'])
@@ -373,7 +381,7 @@ service cloud.firestore {
         && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
-        && (followsMyName() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
+        && (followsMyName() || stopsHelping() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry() || adminEdit());
       // Events are marked as removed, never deleted, so the people who joined can still see what happened.
       allow delete: if false;
 
@@ -549,7 +557,7 @@ service cloud.firestore {
         allow create: if signedIn() && invites(request.resource.data);
         // An organizer can invite someone again after they said no.
         allow update: if (isMe(uid) && answers()) || (signedIn() && invites(request.resource.data));
-        allow delete: if isMe(uid) || isOrganizer(eventId) || isAdmin();
+        allow delete: if isMe(uid) || isAdmin() || isOrganizer(eventId);
       }
 
       match /comments/{commentId} {
@@ -564,9 +572,10 @@ service cloud.firestore {
           && request.resource.data.byOrganizer == (request.auth.uid in eventBefore(eventId).organizerIds)
           && request.resource.data.createdAt == request.time;
         allow update: if false;
+        // Organizers come last, because that looks up the event. Removing a person can delete comments on many.
         allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
-          || isOrganizer(eventId)
-          || isAdmin();
+          || isAdmin()
+          || isOrganizer(eventId);
       }
     }
 

@@ -52,6 +52,8 @@ class Database(val firestore: FirebaseFirestore) {
         .whereEqualTo("userId", userId)
         .orderBy("invitedAt", Query.Direction.DESCENDING)
 
+    fun commentsBy(userId: String): Query = firestore.collectionGroup("comments").whereEqualTo("authorId", userId)
+
     /** Comments on every event, for admins. */
     fun allComments(): Query = firestore.collectionGroup("comments")
         .orderBy("createdAt", Query.Direction.DESCENDING)

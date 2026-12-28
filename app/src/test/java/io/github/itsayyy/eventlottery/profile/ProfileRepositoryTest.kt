@@ -13,6 +13,7 @@ import io.github.itsayyy.eventlottery.finding.EntryRepository
 import io.github.itsayyy.eventlottery.finding.LeaveResult
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.openEvent
+import io.github.itsayyy.eventlottery.organizing.DraftStore
 import io.github.itsayyy.eventlottery.organizing.OfflinePhone
 import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.runForReal
@@ -25,6 +26,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -33,11 +35,14 @@ class ProfileRepositoryTest {
     @get:Rule
     val firebase = PretendFirebase()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val details = Details("Ana", "ana@example.com", "+1 780 555 0100")
 
     private suspend fun <T> Flow<Live<T>>.value(): T = filterIsInstance<Live.Here<T>>().first().value
 
-    private fun PretendFirebase.Phone.profile() = ProfileRepository(database, account)
+    private fun PretendFirebase.Phone.profile() = ProfileRepository(database, account, DraftStore(folder.root))
 
     private suspend fun PretendFirebase.Phone.find(typed: String) =
         (InviteRepository(database, account).findPeople(typed) as PeopleSearch.Found).people
@@ -167,9 +172,20 @@ class ProfileWithoutConnectionTest {
     @get:Rule
     val phone = OfflinePhone()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun profiles() = ProfileRepository(phone.database, phone.account, DraftStore(folder.root))
+
     @Test
     fun savingSaysThereIsNoConnection() = runForReal {
-        val result = ProfileRepository(phone.database, phone.account).save(Details("Ana", "ana@example.com"))
+        val result = profiles().save(Details("Ana", "ana@example.com"))
         assertEquals(Saving.Failed(Saving.Reason.NoConnection), result)
+    }
+
+    @Test
+    fun deletingSaysThereIsNoConnectionAndKeepsTheId() = runForReal {
+        assertEquals(AccountResult.Problem.NoConnection, profiles().delete())
+        assertEquals("olga", phone.account.userId.first())
     }
 }

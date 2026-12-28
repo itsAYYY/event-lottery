@@ -188,6 +188,16 @@ describe('co-organizers', () => {
       .commit());
   });
 
+  it('can stop helping, but the owner can’t leave', async () => {
+    await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar', 'ana'] }) });
+    const organizers = (uid, organizerIds) => updateDoc(doc(database.as(uid), swim), { organizerIds });
+    await assertFails(organizers('omar', ['olga']));
+    await assertFails(organizers('omar', ['olga', 'omar']));
+    await assertFails(organizers('olga', ['omar', 'ana']));
+    await assertFails(organizers('ben', ['olga', 'omar', 'ana']));
+    await assertSucceeds(organizers('omar', ['olga', 'ana']));
+  });
+
   it('are added one at a time, at the end, and only once', async () => {
     await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar'] }) });
     const change = organizerIds => updateDoc(doc(database.as('olga'), swim), { organizerIds });

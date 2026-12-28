@@ -88,9 +88,12 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Add or remove a poster | The poster, and `hasPoster` |
 | Send a message | One line in `alertLog` first, then an alert for each person with that line's ID in `logId` |
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply. After a new name or email, also `name` and `email` in the person's entries, and `ownerName` in the events they own |
-| Delete a profile | One event at a time: the entry and that event's count. Then the alerts, the contacts and the profile |
+| Stop being a co-organizer | Take yourself out of `organizerIds` |
+| Delete a profile | One event at a time: the entry and that event's count. Then their events, invites, comments and alerts. The contacts and the profile go last, so it can be tried again if the connection drops. `PersonRemover` does all of it |
 
 Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat. Saving a new `Event`, `Comment` or `Poster` does this by itself: leave its time as null.
+
+What stays after someone deletes their profile: the events they created, marked as `removed`, and the lines in `alertLog` for messages they sent. Both still have their name.
 
 ## Limits to know about
 
