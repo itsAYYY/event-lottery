@@ -15,8 +15,10 @@ class EventRepository(private val database: Database, private val account: Phone
     /**
      * Saves a new event. If the answer gets lost on the way back, creating it again with the same
      * [eventId] finds the first one instead of making a second.
+     *
+     * Its [poster] is saved in the same moment, so nobody sees the event without it.
      */
-    suspend fun create(eventId: String, draft: EventDraft): Saving {
+    suspend fun create(eventId: String, draft: EventDraft, poster: PlacedPoster? = null): Saving {
         val me = account.userId.first()
         val newEvent = database.events.document(eventId)
         return database.saveOnline { transaction ->
@@ -25,7 +27,8 @@ class EventRepository(private val database: Database, private val account: Phone
                 profile == null -> Saving.Failed(Saving.Reason.NoProfile)
                 transaction.get(newEvent).exists() -> Saving.Done
                 else -> {
-                    transaction.set(newEvent, draft.toEvent(me, profile.name))
+                    transaction.set(newEvent, draft.toEvent(me, profile.name).copy(hasPoster = poster != null))
+                    if (poster != null) transaction.set(database.posters.document(eventId), poster.savedFor(eventId))
                     Saving.Done
                 }
             }
