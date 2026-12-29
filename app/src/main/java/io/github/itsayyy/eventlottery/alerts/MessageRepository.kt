@@ -35,6 +35,14 @@ sealed interface Sending {
     data class Failed(val why: Problem) : Sending
 }
 
+/** Who gets a message to the people who were picked. */
+enum class PickedPeople(internal val statuses: List<EntryStatus>) {
+    /** Everyone who still has their spot. */
+    Everyone(listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED)),
+    Accepted(listOf(EntryStatus.ENROLLED)),
+    NotAnswered(listOf(EntryStatus.SELECTED)),
+}
+
 /**
  * Sends alerts from an organizer to people in their event. Each person gets their own copy, and every
  * message also gets one line in the log that admins read.
@@ -47,9 +55,9 @@ class MessageRepository(
     suspend fun messageWaitingList(eventId: String, text: String): Sending =
         tellAll(eventId, AlertKind.MESSAGE, Audience.WAITING, listOf(EntryStatus.WAITING), text)
 
-    /** Everyone who was picked and still has their spot, whether they've accepted it yet or not. */
-    suspend fun messageSelected(eventId: String, text: String): Sending =
-        tellAll(eventId, AlertKind.MESSAGE, Audience.SELECTED, listOf(EntryStatus.SELECTED, EntryStatus.ENROLLED), text)
+    /** People who were picked. Those who gave up their spot get [messageCancelled] instead. */
+    suspend fun messageSelected(eventId: String, text: String, to: PickedPeople = PickedPeople.Everyone): Sending =
+        tellAll(eventId, AlertKind.MESSAGE, Audience.SELECTED, to.statuses, text)
 
     /** Everyone who was picked but isn't going, whether they said no, were cancelled or ran out of time. */
     suspend fun messageCancelled(eventId: String, text: String): Sending =
