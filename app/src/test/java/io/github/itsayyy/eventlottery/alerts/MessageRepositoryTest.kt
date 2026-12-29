@@ -69,15 +69,33 @@ class MessageRepositoryTest {
 
     @Test
     fun aMessageToSelectedPeopleReachesThoseWhoAcceptedToo() = runForReal {
-        firebase.givenEntry("Ana", EntryStatus.SELECTED)
-        firebase.givenEntry("Ben", EntryStatus.ENROLLED)
-        firebase.givenEntry("Cara")
-        firebase.givenEntry("Dev", EntryStatus.CANCELLED)
+        givenOnePersonOfEachStatus()
         val olga = firebase.personCalled("Olga")
         assertEquals(Sending.Sent(2), olga.messages.messageSelected("swim", "Hi"))
         assertEquals(Audience.SELECTED, olga.myLogLines().single().audience)
         assertEquals(AlertKind.MESSAGE, firebase.phoneOf("ana").myAlerts().single().kind)
         assertEquals(1, firebase.phoneOf("ben").myAlerts().size)
+    }
+
+    @Test
+    fun aMessageCanGoOnlyToThoseWhoAccepted() = runForReal {
+        givenOnePersonOfEachStatus()
+        assertEquals(Sending.Sent(1), firebase.personCalled("Olga").messages.messageSelected("swim", "Hi", PickedPeople.Accepted))
+        assertEquals(1, firebase.phoneOf("ben").myAlerts().size)
+    }
+
+    @Test
+    fun aMessageCanGoOnlyToThoseWhoHaveNotAnswered() = runForReal {
+        givenOnePersonOfEachStatus()
+        assertEquals(Sending.Sent(1), firebase.personCalled("Olga").messages.messageSelected("swim", "Hi", PickedPeople.NotAnswered))
+        assertEquals(1, firebase.phoneOf("ana").myAlerts().size)
+    }
+
+    private fun givenOnePersonOfEachStatus() {
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        firebase.givenEntry("Ben", EntryStatus.ENROLLED)
+        firebase.givenEntry("Cara")
+        firebase.givenEntry("Dev", EntryStatus.CANCELLED)
     }
 
     @Test
