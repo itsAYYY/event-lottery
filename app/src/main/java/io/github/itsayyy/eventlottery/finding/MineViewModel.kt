@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -30,9 +31,26 @@ class MineViewModel(
     private val minutes: Flow<Instant>,
 ) : ViewModel() {
     private val tries = MutableStateFlow(1)
+    private val currentOnlyWaiting = MutableStateFlow(false)
 
     val history: StateFlow<Live<List<EventDetails>>> = tries.flatMapLatest { loadHistory() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+
+    /** Whether the "Waiting on the draw" filter is on. */
+    val onlyWaiting: StateFlow<Boolean> = currentOnlyWaiting.asStateFlow()
+
+    /**
+     * What the list shows: all of [history], or with [onlyWaiting] just the draws where no names were drawn yet,
+     * even when joining has closed. If only this one is empty, they joined something, but none of it is waiting.
+     */
+    val shown: StateFlow<Live<List<EventDetails>>> =
+        combine(history, onlyWaiting) { all, onlyWaiting ->
+            if (onlyWaiting) all.map { details -> details.filter { it.standing is Standing.InDraw } } else all
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+
+    fun showOnlyWaiting(only: Boolean) {
+        currentOnlyWaiting.value = only
+    }
 
     fun tryAgain() {
         tries.value++
