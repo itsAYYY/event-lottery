@@ -16,6 +16,7 @@ lifecycle = "2.10.0"
 # 2.10 is out, but this is the newest that was made for the same Compose version.
 navigation = "2.9.8"
 robolectric = "4.16.1"
+work = "2.12.0"
 zxing = "3.5.4"
 
 [libraries]
@@ -25,6 +26,8 @@ androidx-credentials-play-services = { module = "androidx.credentials:credential
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
