@@ -10,25 +10,33 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.google.firebase.firestore.FirebaseFirestoreException
 import io.github.itsayyy.eventlottery.EventLotteryApp
+import io.github.itsayyy.eventlottery.organizing.HandoverCheck
 import java.time.Duration
 
-/** Runs [AlertCheck] about every 15 minutes, also while the app is closed and after the phone restarts. */
+/** Runs [HandoverCheck] and [AlertCheck] about every 15 minutes, also while the app is closed and after the phone restarts. */
 class AlertCheckWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val dependencies = (applicationContext as EventLotteryApp).dependencies
-        val check = AlertCheck(
+        // This one can bring new alerts, so it goes first.
+        val handovers = HandoverCheck(dependencies.database, dependencies.account)
+        val alerts = AlertCheck(
             dependencies.database,
             dependencies.account,
             CheckMemory(applicationContext),
             PhoneNotifications(applicationContext),
         )
+        attempt { handovers.run() }
+        attempt { alerts.run() }
+        return Result.success()
+    }
+
+    private suspend fun attempt(check: suspend () -> Unit) {
         try {
-            check.run()
+            check()
         } catch (_: FirebaseFirestoreException) {
             // Most likely the connection dropped. Nothing was remembered, so the next check finds the same
-            // alerts. Trying again sooner would only cost battery.
+            // things. Trying again sooner would only cost battery.
         }
-        return Result.success()
     }
 
     companion object {
