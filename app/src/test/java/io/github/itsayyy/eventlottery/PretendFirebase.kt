@@ -49,7 +49,17 @@ class PretendFirebase : ExternalResource() {
     override fun before() {
         // The Firebase tools set these when they start the emulators.
         assumeTrue("The Firebase emulators aren't running", firestoreHost != null && authHost != null)
-        send("DELETE", "http://$firestoreHost/emulator/v1/$DOCUMENTS")
+        clearDatabase()
+    }
+
+    /** The emulator sometimes answers with an error when the last test's phones are still busy with it. */
+    private fun clearDatabase() {
+        val clear = { send("DELETE", "http://$firestoreHost/emulator/v1/$DOCUMENTS") }
+        repeat(2) {
+            if (runCatching(clear).isSuccess) return
+            Thread.sleep(200)
+        }
+        clear()
     }
 
     override fun after() = phones.forEach(FirebaseApp::delete)
