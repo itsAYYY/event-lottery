@@ -49,6 +49,20 @@ class ReplacementsTest {
     }
 
     @Test
+    fun theEventRemembersTheLatestDraw() = runForReal {
+        firebase.given(drawnEvent.copy(takenSpots = 1))
+        firebase.given(accepted)
+        firebase.given(declined)
+        firebase.givenWaiting("Fay", "Gus")
+        val database = firebase.phoneOf("olga").database
+
+        val picked = DrawRepository(database).drawNames("swim").pickedIds().single()
+
+        assertTrue(database.savedEvent().drawnAt!! > drawnEvent.drawnAt!!)
+        assertEquals(database.savedEntry(picked).selectedAt, database.savedEvent().drawnAt)
+    }
+
+    @Test
     fun someoneWhoDidNotAnswerInTimeLosesTheirSpot() = runForReal {
         firebase.given(drawnEvent)
         firebase.given(accepted)

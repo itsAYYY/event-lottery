@@ -120,8 +120,8 @@ class DrawRepository(
                 mapOf(
                     "waitingCount" to event.waitingCount - picked.size,
                     "takenSpots" to event.takenSpots + picked.size,
-                    // Only the first draw is recorded. Later ones fill spots that people gave up.
-                    "drawnAt" to (event.drawnAt ?: FieldValue.serverTimestamp()),
+                    // Always the latest draw. Everyone who was in it has a new result, picked or not.
+                    "drawnAt" to FieldValue.serverTimestamp(),
                 ),
             )
             DrawOutcome.Drawn(picked)

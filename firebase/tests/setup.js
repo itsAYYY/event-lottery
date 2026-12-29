@@ -98,6 +98,7 @@ export const entry = (uid, name, changes = {}) => ({
   selectedAt: null,
   answeredAt: null,
   cancelledBy: null,
+  seenDrawAt: null,
   ...changes,
 });
 
