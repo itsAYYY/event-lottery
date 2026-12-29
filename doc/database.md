@@ -19,6 +19,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `events/{event}/invites/{person}` | An invite to the waiting list, or to be a co-organizer | That person, the organizers, admins |
 | `events/{event}/codes/{secret}` | The QR code of a private event, for ten minutes | Anyone who knows the secret, until it runs out |
 | `events/{event}/comments/{comment}` | A comment | Everyone who can see the event |
+| `handovers/{event}` | The owner is asking co-organizers to take over the event | The owner, and whoever is asked right now. Once nobody is asked anymore, all its organizers |
 | `posters/{event}` | The poster and how it sits on the card | Everyone who can see the event |
 | `alertLog/{line}` | One line for every message sent | Admins, and whoever sent it |
 | `moves/{person}` | That this person agreed to move their things to an account. It's deleted afterwards | That person |
@@ -33,7 +34,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `name`, `description`, `place` | What people read. The description can be empty |
 | `startsAt`, `endsAt`, `repeatsWeekly` | When it is. `endsAt` can be null |
 | `priceCents` | 1500 is $15. Zero is free |
-| `ownerId`, `ownerName` | Who created it. The name follows their profile |
+| `ownerId`, `ownerName` | Who created it, or took it over. The name follows their profile. If they deleted their profile while others are asked to take over, their ID stays here but not in `organizerIds` |
 | `organizerIds` | Everyone who can run it: the owner first, then co-organizers, 10 at most |
 | `inviteOnly` | A private event. It isn't listed, and people can only join with an invite, from an organizer or its QR code |
 | `verifiedOnly` | Only people with a verified account can join. It starts off. Everyone can still see the event, and people who joined before it was turned on stay in |
@@ -89,6 +90,27 @@ A public event's code has the event's ID in it and works forever. A private even
 A newer code doesn't stop an older one, so two organizers can show one each. A code stops early when whoever made it is no longer an organizer, or when the event becomes public or is removed. Someone who hasn't filled in their profile gets an invite with an empty `name`.
 
 Nobody can list codes, change them or delete them. Old ones stay in the database, but they're tiny and do nothing.
+## Handing over an event
+
+The owner can ask up to 3 co-organizers to take over, one after another. That's one document in `handovers`, with the event's ID.
+
+| Field | Meaning |
+|---|---|
+| `people` | Who to ask, in order |
+| `answerHours` | How long each of them has, from 1 hour up. All of it together has to fit before the event starts |
+| `turn` | The first place in `people` that hasn't said no. It starts at 0 |
+| `turnStartedAt` | When that person was asked |
+| `askText`, `refusedText` | What the alerts say: to whoever is asked, and when everyone said no |
+| `logId` | The line in `alertLog`. The alert to whoever is asked has the same ID, so nobody gets two |
+
+There's no server that could ask the next person when time runs out. So nobody saves whose turn it is: `turnAt` in the app and `whoseTurn` in the rules both work it out from the times above. The first person in the list who still has time left is asked. Each one's time ends `answerHours` after the one before them, and someone who isn't a co-organizer anymore is skipped.
+
+- **Saying no** moves `turn` past them and restarts the clock, so the next one gets their whole time.
+- **Saying yes** makes them the owner and deletes the handover. The old owner becomes a co-organizer, with an accepted invite like the others have.
+- **Everyone said no:** the event stays with its owner, who gets an alert. If the owner has deleted their profile, the event comes down, and everyone who joined gets an alert.
+- **The event starts:** the asking stops, whatever the times say, and the event goes ahead. It goes by `startsAt` as it is now, so moving the date counts.
+
+The alerts for a turn that starts because time ran out are written by the phone they're for, the next time it looks. `HandoverCheck` does that, and it also takes the event down when it has to.
 
 ## Entries
 
@@ -134,6 +156,10 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
 | Move an entry to an account | The account's entry, and deleting the phone's. When only one of two can stay, also the count that had the other |
 | Move an event to an account | `organizerIds`, with `ownerId` and `ownerName` for an owner. If the account is in the draw, delete its entry and lower the count |
+| Start a handover | The `alertLog` line, the handover, and the alert for the first person |
+| Say no to a handover | `turn` and `turnStartedAt`, and the alert for the next person. After the last one, the alert for the owner |
+| Take over an event | `ownerId`, `ownerName` and `organizerIds` with the new owner first, deleting the handover, and an accepted invite for the old owner |
+| Take an event down | `removed`, and one line in `alertLog`. Then an alert for everyone who joined |
 | Add or remove a poster | The poster, and `hasPoster` |
 | Send a message | One line in `alertLog` first, then an alert for each person with that line's ID in `logId` |
 | Save a profile | The profile, and its `contacts`. Delete the contacts that no longer apply. After a new name or email, also `name` and `email` in the person's entries, and `ownerName` in the events they own |

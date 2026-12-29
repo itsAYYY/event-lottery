@@ -168,7 +168,7 @@ describe('a line in the log', () => check(
     'another sender’s ID': { senderId: 'ana' },
     'another sender’s name': { senderName: 'Ana' },
     'a kind that doesn’t exist': { kind: 'ADVERT' },
-    'an audience that doesn’t exist': { audience: 'EVERYONE' },
+    'an audience that doesn’t exist': { audience: 'NOBODY' },
     'no text': { text: '' },
     'half a person': { recipients: 0.5 },
     'nobody to send it to': { recipients: 0 },

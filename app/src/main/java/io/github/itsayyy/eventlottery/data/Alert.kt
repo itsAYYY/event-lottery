@@ -30,6 +30,21 @@ data class AlertLogLine(
     @ServerTimestamp val sentAt: Timestamp? = null,
 )
 
-enum class AlertKind { CHOSEN, NOT_CHOSEN, WAITING_LIST_INVITE, CO_ORGANIZER_INVITE, MESSAGE }
+enum class AlertKind {
+    CHOSEN,
+    NOT_CHOSEN,
+    WAITING_LIST_INVITE,
+    CO_ORGANIZER_INVITE,
+    MESSAGE,
 
-enum class Audience { WAITING, SELECTED, CANCELLED, INVITED }
+    /** This person is asked to take over an event, and it's their turn to answer. */
+    HANDOVER,
+
+    /** To the owner: nobody took over the event. */
+    HANDOVER_REFUSED,
+
+    /** To everyone who joined: the event was taken down. */
+    EVENT_REMOVED,
+}
+
+enum class Audience { WAITING, SELECTED, CANCELLED, INVITED, CO_ORGANIZERS, EVERYONE }

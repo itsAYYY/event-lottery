@@ -188,6 +188,11 @@ describe('co-organizers', () => {
       .commit());
   });
 
+  it('can’t be swapped for someone else', async () => {
+    await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar', 'ana'] }) });
+    await assertFails(updateDoc(doc(database.as('olga'), swim), { organizerIds: ['olga', 'ben'] }));
+  });
+
   it('can stop helping, but the owner can’t leave', async () => {
     await given({ [swim]: openEvent({ organizerIds: ['olga', 'omar', 'ana'] }) });
     const organizers = (uid, organizerIds) => updateDoc(doc(database.as(uid), swim), { organizerIds });
