@@ -161,6 +161,15 @@ class AdminRepositoryTest {
     )
 
     @Test
+    fun removingTheLastOrganizerTakesAnEventWithoutAnOwnerDown() = runForReal {
+        firebase.personCalled("Ana")
+        firebase.given("events/swim", openEvent().copy(ownerId = "gone", organizerIds = listOf("ana")))
+        val amir = amir()
+        assertEquals(Saving.Done, amir.removePerson("ana"))
+        assertTrue(amir.events(atMost = 10).value().single().removed)
+    }
+
+    @Test
     fun postersAreListedWithTheNewestEventFirst() = runForReal {
         firebase.given("events/swim", openEvent("swim").copy(createdAt = daysAgo(3), hasPoster = true))
         firebase.given("events/chess", openEvent("chess").copy(createdAt = daysAgo(1), hasPoster = true, inviteOnly = true))

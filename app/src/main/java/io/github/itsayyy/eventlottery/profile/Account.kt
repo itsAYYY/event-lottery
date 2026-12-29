@@ -43,6 +43,12 @@ sealed interface AccountResult {
      */
     data class Moves(val moving: Moving) : AccountResult
 
+    /**
+     * Deleting a profile stopped before anything about the person was deleted. They have to choose what happens
+     * to these events first, or choose again because something about them changed.
+     */
+    data class EventsNeedPlans(val eventIds: Set<String>) : AccountResult
+
     enum class Problem : AccountResult {
         /** The email already has an account, so offer to log in instead. */
         EmailTaken,

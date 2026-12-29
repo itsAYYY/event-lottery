@@ -1,6 +1,8 @@
 package io.github.itsayyy.eventlottery.data
 
 import com.google.firebase.Timestamp
+import io.github.itsayyy.eventlottery.finding.openEvent
+import io.github.itsayyy.eventlottery.finding.saved
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -55,4 +57,15 @@ class RegistrationTest {
 
     @Test
     fun noDeadlineForSomeoneWhoWasNotPicked() = assertNull(event.answerDeadline(Entry()))
+
+    @Test
+    fun anEventIsOverWhenItEndsAndAWeeklyOneNeverIs() {
+        val start = openEvent().startsAt.toInstant()
+        val untilTwo = openEvent().copy(endsAt = start.plusSeconds(7200).saved())
+        assertEquals(false, untilTwo.isOver(start.plusSeconds(7199)))
+        assertEquals(true, untilTwo.isOver(start.plusSeconds(7200)))
+        assertEquals("without an end, once it starts", true, openEvent().isOver(start))
+        assertEquals(false, openEvent().isOver(start.minusSeconds(1)))
+        assertEquals(false, openEvent().copy(repeatsWeekly = true).isOver(start.plusSeconds(999_999_999)))
+    }
 }
