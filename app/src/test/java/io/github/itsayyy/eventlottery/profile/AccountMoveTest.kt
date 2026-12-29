@@ -14,6 +14,7 @@ import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Handover
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.InviteStatus
 import io.github.itsayyy.eventlottery.draw.AnswerRepository
@@ -279,6 +280,16 @@ class AccountMoveTest {
         assertEquals("nobody is on it twice", listOf("olga", accountId), event("chess").organizerIds)
         assertEquals("the owner stays first", listOf(accountId, "olga"), event("choir").organizerIds)
         assertEquals("Olga", event().ownerName)
+    }
+
+    @Test
+    fun aPlaceOnTheListToTakeOverAnEventMovesToo() = runForReal {
+        firebase.given("events/swim", openEvent().copy(organizerIds = listOf("olga", "omar", phoneId)))
+        firebase.given("handovers/swim", Handover("swim", listOf("omar", phoneId), 24, 0, daysAgo(0), "Can you?", "Nobody.", "one"))
+        logInAndMove()
+        val olga = firebase.phoneOf("olga")
+        val people = olga.database.handovers.document("swim").get(Source.SERVER).await().toObject<Handover>()?.people
+        assertEquals(listOf("omar", accountId), people)
     }
 
     @Test

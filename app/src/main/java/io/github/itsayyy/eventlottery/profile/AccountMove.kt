@@ -11,6 +11,7 @@ import io.github.itsayyy.eventlottery.data.Alert
 import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Handover
 import io.github.itsayyy.eventlottery.data.Invite
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.contacts
@@ -108,7 +109,35 @@ class AccountMove(
         return phones
     }
 
-    private suspend fun moveEvent(move: EventMove, things: FoundThings, profile: Profile) = asAccount.save {
+    private suspend fun moveEvent(move: EventMove, things: FoundThings, profile: Profile) {
+        val organizers = if (move.phoneOrganizes) organizersOf(move.event, things, profile) else emptyMap()
+        val newPlaces = if (move.phoneOrganizes) placesInHandover(move.event, things) else null
+        asAccount.save {
+            moveEntry(move, things, profile)
+            val changes = organizers.toMutableMap()
+            move.dropped?.status?.countedIn?.let { changes[it] = FieldValue.increment(-1) }
+            if (changes.isNotEmpty()) update(asAccount.events.document(move.event.id), changes)
+            if (newPlaces != null) update(asAccount.handovers.document(move.event.id), "people", newPlaces)
+        }
+    }
+
+    /**
+     * Who is asked to take over the event, with the account in the phone's place. Null when nothing has to change,
+     * also when the account is on the list too. Then the phone's place is skipped, and the account keeps its own.
+     */
+    private suspend fun placesInHandover(event: Event, things: FoundThings): List<String>? {
+        if (event.ownerId == things.phoneId || event.ownerId == things.accountId) return null
+        val people = try {
+            asAccount.handovers.document(event.id).get(Source.SERVER).await().toObject<Handover>()?.people.orEmpty()
+        } catch (failure: FirebaseFirestoreException) {
+            // The rules only show it when the phone is on the list.
+            if (failure.problem == Problem.NotAllowed) return null else throw failure
+        }
+        if (things.phoneId !in people || things.accountId in people) return null
+        return people.map { if (it == things.phoneId) things.accountId else it }
+    }
+
+    private fun Transaction.moveEntry(move: EventMove, things: FoundThings, profile: Profile) {
         val phonesPlace = asAccount.entry(move.event.id, things.phoneId)
         val accountsPlace = asAccount.entry(move.event.id, things.accountId)
         if (move.phones != null) delete(phonesPlace)
@@ -121,11 +150,6 @@ class AccountMove(
             Stays.Accounts -> Unit
             Stays.Neither -> if (move.accounts != null) delete(accountsPlace)
         }
-
-        val changes = mutableMapOf<String, Any>()
-        if (move.phoneOrganizes) changes += organizersOf(move.event, things, profile)
-        move.dropped?.status?.countedIn?.let { changes[it] = FieldValue.increment(-1) }
-        if (changes.isNotEmpty()) update(asAccount.events.document(move.event.id), changes)
     }
 
     /** The owner is always first, and nobody is on it twice. The rules expect exactly this order. */

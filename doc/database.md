@@ -72,6 +72,7 @@ After that the account may do the following, and the rules refuse anything else:
 | Both are in one draw | One entry stays. The phone's only wins when it's `ENROLLED` and the account's isn't. The count that had the other one goes down by 1, so a spot that's given up can be drawn again |
 | An event | The account takes the phone's place in `organizerIds`, and in `ownerId` and `ownerName` if the phone was the owner. If the account is in that draw, its entry is deleted and the count goes down |
 | The phone is in the draw of an event that the account organizes | The entry is deleted and the count goes down |
+| A place on the list to take over an event | The account takes the phone's place in `people`, with the time it had left |
 | An invite, an alert | The same document under the account's ID |
 | A comment | `authorId` and `authorName` change, and nothing else |
 

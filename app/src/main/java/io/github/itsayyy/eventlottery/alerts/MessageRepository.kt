@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.alerts
 
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
@@ -127,12 +128,18 @@ class MessageRepository(
 
     private suspend fun deliver(line: AlertLogLine, people: List<String>): Sending {
         val place = database.alertLog.document()
-        val alert = line.asAlert(place.id)
+        return deliver(line.asAlert(place.id), people, savingLine = place.set(line))
+    }
+
+    /** For a message whose line in the log was already saved, together with whatever the message is about. */
+    internal suspend fun deliver(alert: Alert, people: List<String>): Sending =
+        if (people.isEmpty()) Sending.NobodyThere else deliver(alert, people, savingLine = Tasks.forResult(null))
+
+    private suspend fun deliver(alert: Alert, people: List<String>, savingLine: Task<Void?>): Sending {
         val groups = people.chunked(PEOPLE_AT_ONCE)
 
         // Everything goes into Firestore's queue on the phone before we wait for any of it. That way a
         // lost connection or a closed app only delays the message.
-        val savingLine = place.set(line)
         val savingAlerts = groups.map { save(alert, it) }
 
         val reached = withTimeoutOrNull(patience) {
