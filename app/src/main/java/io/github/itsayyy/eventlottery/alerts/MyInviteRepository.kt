@@ -23,6 +23,7 @@ import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
+import io.github.itsayyy.eventlottery.profile.isVerified
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -69,8 +70,8 @@ class MyInviteRepository(
 
     /**
      * Says yes to an invite to a private event, which also puts them on the waiting list. Both happen at
-     * once, so nobody has accepted without being in the draw. If joining isn't possible right now, the
-     * invite stays open.
+     * once, so nobody has accepted without being in the draw. If joining isn't possible right now, or they
+     * need a verified account first, the invite stays open.
      *
      * [location] is only saved when the event asks for one.
      */
@@ -125,6 +126,7 @@ class MyInviteRepository(
         if (invite?.kind != InviteKind.WAITING_LIST || invite.status != InviteStatus.PENDING) return JoinResult.NeedsInvite
         val event = get(eventPlace).toObject<Event>() ?: return JoinResult.NoEvent
         whyNot(event)?.let { return it }
+        if (event.verifiedOnly && !account.state.value.isVerified) return JoinResult.NeedsVerifiedAccount
         val profile = get(database.users.document(me)).toObject<Profile>() ?: return JoinResult.NeedsProfile
         if (event.needsLocation && location == null) return JoinResult.NeedsLocation
 
