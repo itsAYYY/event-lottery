@@ -70,6 +70,7 @@ import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class EventReadyTaps(val onBack: () -> Unit, val onShare: () -> Unit, val onSeeEvent: () -> Unit)
@@ -80,20 +81,24 @@ private val BIG_CARD_TOP = TOP_BAR + 20.dp
 private val BIG_TABLE = BIG_CARD_TOP + BIG_UNIT * CARD_HEIGHT - 44.dp
 
 /**
- * The event is out. Its card grows, slams down and turns over, and the back is its QR code. A private
- * event has no [code], so its card stays face up. [opensAt] is null when people can already join.
+ * The event is out. Its card grows, slams down and turns over, and the back is its QR code. A private event's
+ * code can come a little later or go away without a connection, so its card waits face up. It can't be shared,
+ * because it soon stops working. [opensAt] is null when people can already join.
  */
 @Composable
-fun EventReadyPage(face: CardFace, code: BitMatrix?, opensAt: Instant?, taps: EventReadyTaps) {
+fun EventReadyPage(face: CardFace, code: ShownCode, isPrivate: Boolean, opensAt: Instant?, taps: EventReadyTaps) {
+    val squares = remember(code) { (code as? ShownCode.Works)?.let { codeSquares(it.link) } }
+    val hasCode = squares != null
     // Turning the phone doesn't play it all again.
     var hasPlayed by rememberSaveable { mutableStateOf(false) }
     val light = rememberCardLight()
     val slam = remember { SlamState(face.foil, light) }
-    val moment = remember { ReadyMoment(slam, hasCode = code != null, isOver = hasPlayed || !ValueAnimator.areAnimatorsEnabled()) }
+    val moment = remember { ReadyMoment(slam, hasCode, isOver = hasPlayed || !ValueAnimator.areAnimatorsEnabled()) }
     LaunchedEffect(Unit) {
         moment.play()
         hasPlayed = true
     }
+    LaunchedEffect(hasCode) { moment.codeIsThere(hasCode) }
 
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
@@ -101,15 +106,15 @@ fun EventReadyPage(face: CardFace, code: BitMatrix?, opensAt: Instant?, taps: Ev
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).graphicsLayer { translationY = slam.shake.toPx() }) {
                 Table(height = statusBar + SMALL_TABLE + (BIG_TABLE - SMALL_TABLE) * moment.grown)
                 Column(Modifier.fillMaxWidth().padding(top = statusBar + BIG_CARD_TOP), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TurningCard(face, code, moment, slam)
-                    Words(face.name, isPrivate = code == null, opensAt, Modifier.arriving(moment))
+                    TurningCard(face, squares, moment, slam)
+                    Words(face.name, wordsAbout(code, isPrivate), opensAt, Modifier.arriving(moment))
                 }
             }
             LineIcon(stringResource(R.string.back), taps.onBack, Modifier.statusBarsPadding().padding(start = 10.dp), BackArrow)
         }
         FootArea(Modifier.graphicsLayer { translationY = size.height * (1 - moment.arrived) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (code != null) {
+                if (!isPrivate) {
                     PageButton(stringResource(R.string.ready_share), ButtonLook.BlueOutline, taps.onShare, Modifier.weight(1f))
                 }
                 PageButton(stringResource(R.string.ready_see), ButtonLook.Blue, taps.onSeeEvent, Modifier.weight(1f))
@@ -121,6 +126,9 @@ fun EventReadyPage(face: CardFace, code: BitMatrix?, opensAt: Instant?, taps: Ev
 @Composable
 private fun TurningCard(face: CardFace, code: BitMatrix?, moment: ReadyMoment, slam: SlamState) {
     val scope = rememberCoroutineScope()
+    // A code that goes away is still on the back while the card turns to its front.
+    var printed by remember { mutableStateOf(code) }
+    LaunchedEffect(code) { if (code != null) printed = code }
     val turns = if (code == null) {
         Modifier
     } else {
@@ -141,9 +149,10 @@ private fun TurningCard(face: CardFace, code: BitMatrix?, moment: ReadyMoment, s
             cameraDistance = farAway()
         },
     ) {
-        if (code != null && moment.showsCode) {
+        val onTheBack = code ?: printed
+        if (onTheBack != null && moment.showsCode) {
             // Turned around once more, so the code isn't in mirror writing.
-            CodeCard(face.name, code, BIG_UNIT, Modifier.graphicsLayer { rotationY = 180f })
+            CodeCard(face.name, onTheBack, BIG_UNIT, Modifier.graphicsLayer { rotationY = 180f })
         } else {
             val size = DpSize(BIG_UNIT * CARD_WIDTH, BIG_UNIT * CARD_HEIGHT)
             SlammingCard(slam, size) { EventCard(face, size.width) }
@@ -152,7 +161,17 @@ private fun TurningCard(face: CardFace, code: BitMatrix?, moment: ReadyMoment, s
 }
 
 @Composable
-private fun Words(name: String, isPrivate: Boolean, opensAt: Instant?, modifier: Modifier) {
+private fun wordsAbout(code: ShownCode, isPrivate: Boolean): String = stringResource(
+    when {
+        !isPrivate -> R.string.ready_public
+        code !is ShownCode.Missing -> R.string.ready_private
+        code.why == Saving.Reason.NoConnection -> R.string.ready_private_offline
+        else -> R.string.ready_private_no_code
+    },
+)
+
+@Composable
+private fun Words(name: String, where: String, opensAt: Instant?, modifier: Modifier) {
     Column(
         modifier.padding(horizontal = SIDES, vertical = 22.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,19 +179,18 @@ private fun Words(name: String, isPrivate: Boolean, opensAt: Instant?, modifier:
         Text(
             stringResource(R.string.ready_title, name),
             Modifier.semantics { heading() },
-            // Keeps the lines about as long as each other, so no word ends up alone.
+            // Here and below: keeps the lines about as long as each other, so no word ends up alone.
             style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading),
             lineHeight = 42.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-        val where = stringResource(if (isPrivate) R.string.ready_private else R.string.ready_public)
         val later = opensAt?.let { " " + stringResource(R.string.ready_opens, it.dayText()) }.orEmpty()
         Text(
             where + later,
             Modifier.widthIn(max = 320.dp),
             color = Lottery.colors.quietText,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
             textAlign = TextAlign.Center,
         )
     }
@@ -185,7 +203,8 @@ private fun Modifier.arriving(moment: ReadyMoment) = graphicsLayer {
 
 /** The steps from "Create event" to seeing the code, one after the other. */
 @Stable
-internal class ReadyMoment(private val slam: SlamState, private val hasCode: Boolean, private val isOver: Boolean) {
+internal class ReadyMoment(private val slam: SlamState, private var hasCode: Boolean, isOver: Boolean) {
+    private var hasLanded = isOver
     private val growth = Animatable(if (isOver) 1f else 0f)
     private val turn = Animatable(if (isOver && hasCode) 180f else 0f)
     private val arrival = Animatable(if (isOver) 1f else 0f)
@@ -203,17 +222,28 @@ internal class ReadyMoment(private val slam: SlamState, private val hasCode: Boo
     val lift: Float get() = 1 - abs(1 - (degrees % 180) / 90)
 
     suspend fun play() {
-        if (isOver) return
+        if (hasLanded) return
         growth.animateTo(1f, tween(260, easing = Settling))
         slam.slam(Slam.Grand)
-        if (hasCode) turnOver()
+        hasLanded = true
+        // Losing the code can cut the turn short. That can't stop the words and buttons from coming in.
+        coroutineScope { launch { if (hasCode) turnTo(180f) } }
         arrival.animateTo(1f, tween(300, easing = Settling))
     }
 
-    /** Ignored while it's already turning. */
+    /** Turns to the code when there is one, and back to the front when it goes away. */
+    suspend fun codeIsThere(isThere: Boolean) {
+        hasCode = isThere
+        if (hasLanded) turnTo(if (isThere) 180f else 0f)
+    }
+
+    /** For a tap. Ignored while it's already turning. */
     suspend fun turnOver() {
-        if (!hasCode || turn.isRunning) return
-        turn.animateTo(if (showsCode) 0f else 180f, tween(460, easing = Turning))
+        if (hasCode && !turn.isRunning) turnTo(if (showsCode) 0f else 180f)
+    }
+
+    private suspend fun turnTo(degrees: Float) {
+        turn.animateTo(degrees, tween(460, easing = Turning))
     }
 
     private companion object {

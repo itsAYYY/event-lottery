@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What an organizer has on their screen for a private event. */
+/** The QR code an organizer has on their screen. A public event's always works, so the others are for private ones. */
 sealed interface ShownCode {
     data object Making : ShownCode
 
