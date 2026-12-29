@@ -45,6 +45,12 @@ enum class DeclineResult {
 enum class HelpResult {
     NowOrganizer,
 
+    /** Not yet. They're in the draw, and saying yes takes them out of it. Ask if they want that. */
+    LeavesDraw,
+
+    /** Not yet. They were picked, and saying yes gives up their spot. Ask if they want that. */
+    GivesUpSpot,
+
     /** They answered earlier, or the owner took the invite back. */
     NoInvite,
 
@@ -90,12 +96,16 @@ class MyInviteRepository(
 
     /**
      * Says yes to helping organize an event. Organizers can't be in their own draw, so someone who is in it
-     * leaves at the same moment, even if they already had a spot. Warn them before calling this.
+     * leaves at the same moment, even if they already had a spot.
+     *
+     * That's why it first returns [HelpResult.LeavesDraw] or [HelpResult.GivesUpSpot] and changes nothing.
+     * Give that back as [agreedTo] when they still want to. If they were picked in the meantime, it asks
+     * again, because now they'd lose more.
      */
-    suspend fun helpOrganize(eventId: String): HelpResult {
+    suspend fun helpOrganize(eventId: String, agreedTo: HelpResult? = null): HelpResult {
         val me = account.userId.first()
         return try {
-            save { it.helpOrganize(eventId, me) }
+            save { it.helpOrganize(eventId, me, agreedTo) }
         } catch (failure: FirebaseFirestoreException) {
             if (failure.problem == Problem.NoConnection) HelpResult.NoConnection else HelpResult.SomethingElse
         }
@@ -136,7 +146,7 @@ class MyInviteRepository(
         return JoinResult.Joined
     }
 
-    private fun Transaction.helpOrganize(eventId: String, me: String): HelpResult {
+    private fun Transaction.helpOrganize(eventId: String, me: String, agreedTo: HelpResult?): HelpResult {
         val eventPlace = database.events.document(eventId)
         val entryPlace = database.entry(eventId, me)
         val invitePlace = database.invite(eventId, me)
@@ -146,6 +156,12 @@ class MyInviteRepository(
         if (event == null || event.removed) return HelpResult.NoEvent
         if (event.organizerIds.size >= MOST_ORGANIZERS) return HelpResult.TooManyOrganizers
         val entry = get(entryPlace).toObject<Entry>()
+        val loss = when (entry?.status) {
+            EntryStatus.WAITING -> HelpResult.LeavesDraw
+            EntryStatus.SELECTED, EntryStatus.ENROLLED -> HelpResult.GivesUpSpot
+            EntryStatus.CANCELLED, null -> null
+        }
+        if (loss != null && loss != agreedTo && agreedTo != HelpResult.GivesUpSpot) return loss
 
         val changes = mutableMapOf<String, Any>("organizerIds" to event.organizerIds + me)
         if (entry != null) {

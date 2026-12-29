@@ -228,7 +228,7 @@ class MyInviteRepositoryTest {
         firebase.givenEntry("Ana")
         givenInviteToHelp()
         val ana = firebase.personCalled("Ana")
-        ana.invites.helpOrganize("swim")
+        ana.invites.helpOrganize("swim", agreedTo = HelpResult.LeavesDraw)
         assertNull(ana.myEntry())
         assertEquals(3, ana.event().waitingCount)
         assertEquals(JoinResult.OwnEvent, EntryRepository(ana.database, ana.account).join("swim"))
@@ -240,7 +240,7 @@ class MyInviteRepositoryTest {
         firebase.givenEntry("Ana", EntryStatus.SELECTED)
         givenInviteToHelp()
         val ana = firebase.personCalled("Ana")
-        assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim"))
+        assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim", agreedTo = HelpResult.GivesUpSpot))
         assertEquals(1, ana.event().takenSpots)
         assertEquals(4, ana.event().waitingCount)
     }
@@ -254,6 +254,37 @@ class MyInviteRepositoryTest {
         assertEquals(HelpResult.NowOrganizer, ana.invites.helpOrganize("swim"))
         assertEquals(2, ana.event().takenSpots)
         assertEquals(4, ana.event().waitingCount)
+    }
+
+    @Test
+    fun someoneInTheDrawIsWarnedBeforeTheyLeaveIt() = runForReal {
+        given(swim.copy(waitingCount = 4))
+        firebase.givenEntry("Ana")
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.LeavesDraw, ana.invites.helpOrganize("swim"))
+        assertEquals(EntryStatus.WAITING, ana.myEntry()?.status)
+        assertEquals(InviteStatus.PENDING, ana.myInvite().status)
+    }
+
+    @Test
+    fun someoneWhoAcceptedASpotIsWarnedBeforeTheyGiveItUp() = runForReal {
+        given(swim.copy(takenSpots = 1))
+        firebase.givenEntry("Ana", EntryStatus.ENROLLED)
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.GivesUpSpot, ana.invites.helpOrganize("swim"))
+        assertEquals(EntryStatus.ENROLLED, ana.myEntry()?.status)
+    }
+
+    @Test
+    fun someonePickedAfterTheWarningIsWarnedAgain() = runForReal {
+        given(swim.copy(takenSpots = 1))
+        firebase.givenEntry("Ana", EntryStatus.SELECTED)
+        givenInviteToHelp()
+        val ana = firebase.personCalled("Ana")
+        assertEquals(HelpResult.GivesUpSpot, ana.invites.helpOrganize("swim", agreedTo = HelpResult.LeavesDraw))
+        assertEquals(EntryStatus.SELECTED, ana.myEntry()?.status)
     }
 
     @Test
