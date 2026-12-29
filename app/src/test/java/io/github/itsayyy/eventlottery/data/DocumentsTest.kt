@@ -54,7 +54,7 @@ class DocumentsTest {
     fun entry() {
         val entry = Entry(
             "ana", "swim", "Ana", "ana@example.com", EntryStatus.CANCELLED, moment,
-            GeoPoint(53.5, -113.5), moment, moment, CancelledBy.NO_ANSWER,
+            GeoPoint(53.5, -113.5), moment, moment, CancelledBy.NO_ANSWER, moment,
         )
         assertEquals(entry, savedAndReadBack(entry))
     }
