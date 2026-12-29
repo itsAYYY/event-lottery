@@ -232,6 +232,47 @@ class PhoneAccountTest {
         assertNull(phone.current.account)
     }
 
+    // Fixing a typing mistake in the email
+
+    @Test
+    fun aMistypedEmailIsReplacedAndTheIdStays() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@exmaple.com", "secret123")
+        assertEquals(AccountResult.Done, phone.changeEmail(" Ana@Example.com ", "secret123"))
+        assertEquals(SignIn.Done("phone1", Account("ana@example.com", isConfirmed = false)), phone.state.value)
+        assertEquals("one for each address", 2, firebase.emailsSent)
+    }
+
+    @Test
+    fun typingTheSameEmailSendsItAgain() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        assertEquals(AccountResult.Done, phone.changeEmail("ana@example.com", "secret123"))
+        assertEquals(2, firebase.emailsSent)
+        assertEquals("ana@example.com", phone.current.account?.email)
+    }
+
+    @Test
+    fun aConfirmedEmailCannotBeChangedThisWay() = runTest {
+        val phone = openedPhone()
+        phone.createAccount("ana@example.com", "secret123")
+        // The link was opened on a computer, and this phone hasn't noticed yet.
+        firebase.accounts.single().isConfirmed = true
+        assertEquals(AccountResult.Problem.AlreadyConfirmed, phone.changeEmail("ben@example.com", "secret123"))
+        assertEquals(SignIn.Done("phone1", Account("ana@example.com", isConfirmed = true)), phone.state.value)
+    }
+
+    @Test
+    fun aTakenEmailCanBeLoggedInToInstead() = runTest {
+        savedAccount("ana@example.com")
+        val phone = openedPhone()
+        phone.createAccount("ana@exmaple.com", "secret123")
+        assertEquals(AccountResult.Problem.EmailTaken, phone.changeEmail("ana@example.com", "secret123"))
+        assertEquals("ana@exmaple.com", phone.current.account?.email)
+        assertEquals(AccountResult.Done, phone.logIn("ana@example.com", "secret123"))
+        assertEquals("ana", phone.current.userId)
+    }
+
     // Deleting
 
     private val deleted = mutableListOf<String>()

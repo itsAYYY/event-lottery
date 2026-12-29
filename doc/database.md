@@ -61,7 +61,7 @@ Firebase Authentication keeps the accounts and passwords. Nothing about them is 
 
 A phone can join draws and create events before anyone logs in, and all of that is saved under the phone's own ID. When someone logs in to an older account, it moves to the account's ID.
 
-First both have to agree. The phone, while it still has its own ID, saves `moves/{phone}` with the account's ID in `to`. The account saves `moves/{account}` with the phone's ID in `from`. Each can only write its own, so nobody can take someone else's things. Both have `agreedAt`, and the phone's yes counts for an hour. Only a phone without an account can agree to give its things away.
+First both have to agree. The phone, while it still has its own ID, saves `moves/{phone}` with the account's ID in `to`. The account saves `moves/{account}` with the phone's ID in `from`. Each can only write its own, so nobody can take someone else's things. Both have `agreedAt`, and the phone's yes counts for an hour. Only a phone without an account can agree to give its things away. An email that was never confirmed doesn't count as one, because nobody can log in with it yet.
 
 After that the account may do the following, and the rules refuse anything else:
 

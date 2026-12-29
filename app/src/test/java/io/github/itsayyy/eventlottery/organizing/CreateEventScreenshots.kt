@@ -11,7 +11,11 @@ import com.google.zxing.qrcode.QRCodeReader
 import io.github.itsayyy.eventlottery.card.CardFace
 import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.card.SpadePosition
+import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.data.eventIdIn
+import io.github.itsayyy.eventlottery.data.eventLink
+import io.github.itsayyy.eventlottery.data.inviteIn
+import io.github.itsayyy.eventlottery.data.inviteLink
 import io.github.itsayyy.eventlottery.picture
 import io.github.itsayyy.eventlottery.saveScreenshot
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
@@ -100,13 +104,17 @@ class CreateEventScreenshots {
         picture = CardPicture.Spade("Thursday, Jan 28", "7:00 PM", SpadePosition.forEvent(eventId)),
     )
 
-    private fun ready(isPrivate: Boolean, opensAt: Instant? = null, dark: Boolean = false) = show(dark) {
-        EventReadyPage(face, codeSquares(eventId, isPrivate), opensAt, EventReadyTaps({}, {}, {}))
+    private val invite = ScannedInvite(eventId, "Qw3rTyUiOpAsDfGhJkL9")
+    private val publicCode = ShownCode.Works(eventLink(eventId))
+    private val privateCode = ShownCode.Works(inviteLink(invite.eventId, invite.secret))
+
+    private fun ready(code: ShownCode, isPrivate: Boolean = false, opensAt: Instant? = null, dark: Boolean = false) = show(dark) {
+        EventReadyPage(face, code, isPrivate, opensAt, EventReadyTaps({}, {}, {}))
     }
 
     @Test
     fun readyWithItsCode() {
-        ready(isPrivate = false)
+        ready(publicCode)
         compose.waitForIdle()
         compose.onRoot().saveScreenshot("create-ready")
         assertEquals(eventId, eventIdIn(scan(compose.onRoot().picture())))
@@ -114,7 +122,7 @@ class CreateEventScreenshots {
 
     @Test
     fun readyInDarkModeStillScans() {
-        ready(isPrivate = false, dark = true)
+        ready(publicCode, dark = true)
         compose.waitForIdle()
         compose.onRoot().saveScreenshot("create-ready-dark")
         assertEquals(eventId, eventIdIn(scan(compose.onRoot().picture())))
@@ -122,14 +130,22 @@ class CreateEventScreenshots {
 
     @Test
     fun readyAndPrivate() {
-        ready(isPrivate = true, opensAt = Instant.parse("2027-01-11T12:00:00Z"))
+        ready(privateCode, isPrivate = true, opensAt = Instant.parse("2027-01-11T12:00:00Z"))
         compose.waitForIdle()
         compose.onRoot().saveScreenshot("create-ready-private")
+        assertEquals(invite, inviteIn(scan(compose.onRoot().picture())))
+    }
+
+    @Test
+    fun readyAndPrivateWithoutAConnection() {
+        ready(ShownCode.Missing(Saving.Reason.NoConnection), isPrivate = true, dark = true)
+        compose.waitForIdle()
+        compose.onRoot().saveScreenshot("create-ready-private-offline")
     }
 
     @Test
     fun theSharedPictureScans() {
-        val picture = RuntimeEnvironment.getApplication().codePicture(chess.name, codeSquares(eventId, inviteOnly = false)!!)
+        val picture = RuntimeEnvironment.getApplication().codePicture(chess.name, codeSquares(eventLink(eventId)))
         assertEquals(eventId, eventIdIn(scan(picture)))
         File("build/screenshots").mkdirs()
         File("build/screenshots/create-shared-code.png").outputStream().use {

@@ -29,6 +29,12 @@ interface SignInService {
     /** Same as [addEmail], with the proof Google gives after someone picks their account. */
     suspend fun addGoogle(idToken: String): AccountResult
 
+    /**
+     * Swaps an email that was never confirmed for another one, and sends the email that confirms it. The ID
+     * stays the same. Firebase needs the password again for this.
+     */
+    suspend fun replaceEmail(email: String, password: String): AccountResult
+
     /** Finds out if logging in would work, without switching to that account. [moveThings] needs this first. */
     suspend fun check(email: String, password: String): AccountResult
 
@@ -103,8 +109,29 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
     }
 
     /** Creates an account for the person using this phone. They keep their ID, and everything they did. */
-    suspend fun createAccount(email: String, password: String): AccountResult = change {
+    suspend fun createAccount(email: String, password: String): AccountResult = change({ it != null }) {
         service.addEmail(cleanEmail(email), password)
+    }
+
+    /**
+     * For someone who made a typing mistake in their email. The confirmation goes to [email] instead, and they
+     * keep their ID and everything they did. Only works until the email is confirmed.
+     *
+     * [AccountResult.Problem.EmailTaken] means that [email] already has an account. Then [logIn] works from
+     * here, and moves everything to it.
+     */
+    suspend fun changeEmail(email: String, password: String): AccountResult = finish {
+        // They may have opened the link a moment ago.
+        service.refresh()
+        val account = service.current?.account
+        val address = cleanEmail(email)
+        when {
+            // An earlier try took the old email away and then lost the connection.
+            account == null -> service.addEmail(address, password)
+            account.isConfirmed -> AccountResult.Problem.AlreadyConfirmed
+            account.email == address -> service.sendConfirmation()
+            else -> service.replaceEmail(address, password)
+        }.also { if (service.current != null) showCurrent() }
     }
 
     /**
@@ -170,9 +197,15 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
         currentState.value = service.signIn()
     }
 
-    /** Runs one change to the account. A second tap finds someone already logged in and changes nothing. */
-    private suspend fun change(change: suspend () -> AccountResult): AccountResult = finish {
-        if (service.current?.account != null) return@finish AccountResult.Done
+    /**
+     * Runs one change to the account. A second tap finds that it [isDone] and changes nothing. Someone who
+     * hasn't confirmed their email can still log in to another account, because theirs can't be used yet.
+     */
+    private suspend fun change(
+        isDone: (Account?) -> Boolean = { it?.isConfirmed == true },
+        change: suspend () -> AccountResult,
+    ): AccountResult = finish {
+        if (isDone(service.current?.account)) return@finish AccountResult.Done
         change().also { if (service.current != null) showCurrent() }
     }
 
@@ -196,5 +229,5 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
 }
 
 /** Goes on with the next step only if this one worked. */
-private suspend fun AccountResult.then(next: suspend () -> AccountResult): AccountResult =
+internal suspend fun AccountResult.then(next: suspend () -> AccountResult): AccountResult =
     if (this == AccountResult.Done) next() else this

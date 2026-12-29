@@ -5,9 +5,12 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.data.eventIdIn
+import io.github.itsayyy.eventlottery.data.eventLink
+import io.github.itsayyy.eventlottery.data.inviteIn
+import io.github.itsayyy.eventlottery.data.inviteLink
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EventCodePictureTest {
@@ -27,15 +30,18 @@ class EventCodePictureTest {
     }
 
     @Test
-    fun scanningTheCodeOpensItsEvent() = assertEquals(eventId, eventIdIn(scan(codeSquares(eventId, inviteOnly = false)!!)))
+    fun scanningTheCodeOpensItsEvent() = assertEquals(eventId, eventIdIn(scan(codeSquares(eventLink(eventId)))))
 
     @Test
     fun theCodeStillScansWithATornPatch() {
-        val torn = codeSquares(eventId, inviteOnly = false)!!
+        val torn = codeSquares(eventLink(eventId))
         torn.setRegion(torn.width / 2, torn.height / 2, 6, 6)
         assertEquals(eventId, eventIdIn(scan(torn)))
     }
 
     @Test
-    fun aPrivateEventHasNoCode() = assertNull(codeSquares(eventId, inviteOnly = true))
+    fun aPrivateEventsCodeScansToo() {
+        val scanned = scan(codeSquares(inviteLink(eventId, "Qw3rTyUiOpAsDfGhJkL9")))
+        assertEquals(ScannedInvite(eventId, "Qw3rTyUiOpAsDfGhJkL9"), inviteIn(scanned))
+    }
 }

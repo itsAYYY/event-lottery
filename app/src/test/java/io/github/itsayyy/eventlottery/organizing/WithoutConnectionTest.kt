@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.organizing
 
+import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.runForReal
@@ -25,6 +26,20 @@ class WithoutConnectionTest {
     @Test
     fun deletingACommentSaysThereIsNoConnection() = runForReal {
         assertEquals(noConnection, CommentRepository(phone.database, phone.account).delete("swim", "one"))
+    }
+
+    @Test
+    fun savingAPosterSaysThereIsNoConnection() = runForReal {
+        val poster = PlacedPoster(PosterPicture(byteArrayOf(1), "#FFFFFF"))
+        assertEquals(noConnection, PosterRepository(phone.database).save("swim", poster))
+    }
+
+    @Test
+    fun aPrivateEventsCodeSaysThereIsNoConnection() = runForReal {
+        val codes = InviteCodeRepository(phone.database, phone.account)
+        val shown = codes.codesFor("swim").first { it != ShownCode.Making }
+        assertEquals(ShownCode.Missing(Saving.Reason.NoConnection), shown)
+        assertEquals(InviteScan.NoConnection, codes.scan(ScannedInvite("swim", "Qw3rTyUiOpAsDfGhJkL9")))
     }
 
     @Test
