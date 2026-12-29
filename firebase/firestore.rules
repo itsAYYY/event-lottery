@@ -86,6 +86,11 @@ service cloud.firestore {
       return signedIn() && request.auth.uid in eventBefore(eventId).organizerIds;
     }
 
+    // Ten minutes by the server's clock, so a photo of a code soon stops working.
+    function codeStillWorks(code) {
+      return request.time < code.createdAt + duration.value(10, 'm');
+    }
+
     // Everyone sees public events. Invite-only and removed ones are for the people who are part of them.
     function canSee(eventId, event) {
       return signedIn() && (
@@ -651,28 +656,51 @@ service cloud.firestore {
 
       match /invites/{uid} {
         function inviteFields() {
-          return ['userId', 'eventId', 'eventName', 'name', 'kind', 'status', 'invitedBy', 'invitedAt', 'answeredAt'];
+          return ['userId', 'eventId', 'eventName', 'name', 'kind', 'status', 'invitedBy', 'invitedAt', 'answeredAt', 'code'];
+        }
+
+        // What every new invite has in common, whoever makes it.
+        function isNewInvite(invite, event) {
+          return !event.removed
+            && !(uid in event.organizerIds)
+            && invite.keys().hasAll(inviteFields())
+            && invite.keys().hasOnly(inviteFields())
+            && invite.userId == uid
+            && invite.eventId == eventId
+            && invite.status == 'PENDING'
+            && invite.invitedAt == request.time
+            && invite.answeredAt == null;
         }
 
         function invites(invite) {
           let event = eventBefore(eventId);
           return request.auth.uid in event.organizerIds
-            && !event.removed
-            && invite.keys().hasAll(inviteFields())
-            && invite.keys().hasOnly(inviteFields())
-            && invite.userId == uid
-            && invite.eventId == eventId
+            && isNewInvite(invite, event)
             && invite.eventName == event.name
             && text(invite.name, 80)
-            && invite.status == 'PENDING'
             && invite.invitedBy == request.auth.uid
-            && invite.invitedAt == request.time
-            && invite.answeredAt == null
-            && !(uid in event.organizerIds)
+            && invite.code == null
             && (
               (invite.kind == 'WAITING_LIST' && event.inviteOnly && !exists(entryPath(eventId, uid)))
               || (invite.kind == 'CO_ORGANIZER' && isMe(event.ownerId))
             );
+        }
+
+        // Someone invites themselves by scanning a private event's QR code. Whoever showed the code still has to
+        // be an organizer, and someone without a profile gets an invite without a name.
+        function scannedACode(invite) {
+          let event = eventBefore(eventId);
+          let code = get(/databases/$(database)/documents/events/$(eventId)/codes/$(invite.code)).data;
+          return isMe(uid)
+            && isNewInvite(invite, event)
+            && codeStillWorks(code)
+            && code.createdBy in event.organizerIds
+            && invite.invitedBy == code.createdBy
+            && invite.eventName == code.eventName
+            && invite.name == (hasProfile() ? profileAfter(uid).name : '')
+            && invite.kind == 'WAITING_LIST'
+            && event.inviteOnly
+            && !exists(entryPath(eventId, uid));
         }
 
         function answers() {
@@ -699,10 +727,32 @@ service cloud.firestore {
         }
 
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
-        allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data));
-        // An organizer can invite someone again after they said no.
-        allow update: if (isMe(uid) && (answers() || inviteComesAlong())) || (signedIn() && invites(request.resource.data));
+        allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data) || scannedACode(request.resource.data));
+        // Someone who said no can be invited again, or scan a new code.
+        allow update: if (isMe(uid) && (answers() || inviteComesAlong()))
+          || (signedIn() && (invites(request.resource.data) || scannedACode(request.resource.data)));
         allow delete: if isMe(uid) || agreedToMove(uid) || isAdmin() || isOrganizer(eventId);
+      }
+
+      // A private event's QR code. Its ID is the secret, so having scanned it is the only way to know it.
+      match /codes/{secret} {
+        function codeFields() {
+          return ['createdBy', 'eventName', 'createdAt'];
+        }
+
+        // Nobody can look through the codes, not even the organizers.
+        allow get: if signedIn() && codeStillWorks(resource.data);
+        allow create: if isOrganizer(eventId)
+          && eventBefore(eventId).inviteOnly
+          && !eventBefore(eventId).removed
+          && secret.matches('[A-Za-z0-9]{20}')
+          && request.resource.data.keys().hasAll(codeFields())
+          && request.resource.data.keys().hasOnly(codeFields())
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.eventName == eventBefore(eventId).name
+          && request.resource.data.createdAt == request.time;
+        // No code can get more time.
+        allow update, delete: if false;
       }
 
       match /comments/{commentId} {

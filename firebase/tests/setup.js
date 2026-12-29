@@ -6,7 +6,7 @@ import { doc, serverTimestamp, setDoc, setLogLevel, Timestamp } from 'firebase/f
 // The rules refuse a lot of things on purpose here, and each refusal would print a warning.
 setLogLevel('error');
 
-const MINUTE = 60 * 1000;
+export const MINUTE = 60 * 1000;
 export const DAY = 24 * 60 * MINUTE;
 
 /** A moment this many milliseconds from now. Negative means in the past. */
@@ -114,5 +114,6 @@ export const invite = (uid, name, kind, changes = {}) => ({
   invitedBy: 'olga',
   invitedAt: fromNow(-DAY),
   answeredAt: null,
+  code: null,
   ...changes,
 });

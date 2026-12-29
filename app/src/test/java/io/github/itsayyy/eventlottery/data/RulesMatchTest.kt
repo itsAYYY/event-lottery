@@ -22,6 +22,9 @@ class RulesMatchTest {
     fun invites() = assertSameFields("function inviteFields()", Invite::class.java)
 
     @Test
+    fun inviteCodes() = assertSameFields("function codeFields()", InviteCode::class.java)
+
+    @Test
     fun profiles() = assertSameFields("function validProfile(profile)", Profile::class.java)
 
     @Test
