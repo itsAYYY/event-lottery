@@ -15,4 +15,9 @@ class CheckMemory(context: Context) {
 
     fun rememberNewestAlert(userId: String, sentAt: Timestamp) =
         notes.edit { putString("newest:$userId", sentAt.toInstant().toString()) }
+
+    /** The unanswered spots this person was already reminded of. */
+    fun remindedOf(userId: String): Set<String> = notes.getStringSet("reminded:$userId", null).orEmpty()
+
+    fun rememberReminded(userId: String, spots: Set<String>) = notes.edit { putStringSet("reminded:$userId", spots) }
 }
