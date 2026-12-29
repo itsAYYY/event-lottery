@@ -52,6 +52,11 @@ class Database(val firestore: FirebaseFirestore) {
         .whereEqualTo("userId", userId)
         .orderBy("joinedAt", Query.Direction.DESCENDING)
 
+    /** The draws where this person was picked and hasn't answered yet. */
+    fun unansweredSpotsOf(userId: String): Query = firestore.collectionGroup("entries")
+        .whereEqualTo("userId", userId)
+        .whereEqualTo("status", EntryStatus.SELECTED)
+
     fun invitesOf(userId: String): Query = firestore.collectionGroup("invites")
         .whereEqualTo("userId", userId)
         .orderBy("invitedAt", Query.Direction.DESCENDING)
