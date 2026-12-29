@@ -51,8 +51,29 @@ class FirebaseSignIn(
         return added
     }
 
+    /**
+     * Firebase has a method for changing an email, but it can't be used here: it doesn't say when the new
+     * address already has an account, and it keeps the wrong one until the new one is confirmed. So this takes
+     * the old email off the ID and adds the new one.
+     */
+    override suspend fun replaceEmail(email: String, password: String): AccountResult {
+        val old = phoneUser().email.orEmpty()
+        val removed = confirmIdentity(Proof.Password(password))
+            .then { attempt { phoneUser().unlink(EmailAuthProvider.PROVIDER_ID).await() } }
+        if (removed != AccountResult.Done) return removed
+        val added = addEmail(email, password)
+        if (added != AccountResult.Done) {
+            attempt { phoneUser().linkWithCredential(EmailAuthProvider.getCredential(old, password)).await() }
+        }
+        return added
+    }
+
     override suspend fun addGoogle(idToken: String) = attempt {
-        phoneUser().linkWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        val linked = phoneUser().linkWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
+        // An email that was never confirmed can have a typing mistake in it, and Google's is right for sure.
+        if (linked != null && linked.hasPassword && !linked.isEmailVerified) {
+            linked.unlink(EmailAuthProvider.PROVIDER_ID).await()
+        }
         // The database rules read the new account from the token, so get one that mentions it.
         auth.currentUser?.getIdToken(true)?.await()
     }
@@ -133,15 +154,14 @@ class FirebaseSignIn(
     private suspend fun phoneUser(): FirebaseUser =
         auth.currentUser ?: checkNotNull(auth.signInAnonymously().await().user)
 
+    private val FirebaseUser.hasPassword get() = providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
+
+    /** Null when there's nothing to log in with. Firebase can still know an email that was taken off the ID. */
     private fun FirebaseUser.toAccount(): Account? {
-        if (isAnonymous) return null
-        val isGoogle = providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
-        val address = email ?: providerData.firstNotNullOfOrNull { it.email }
-        return Account(
-            address.orEmpty(),
-            isConfirmed = isEmailVerified || isGoogle,
-            hasPassword = providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID },
-        )
+        val google = providerData.find { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+        if (google == null && !hasPassword) return null
+        val address = if (hasPassword) email else google?.email
+        return Account(address.orEmpty(), isConfirmed = isEmailVerified || google != null, hasPassword)
     }
 
     /**

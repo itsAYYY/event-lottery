@@ -54,6 +54,9 @@ sealed interface AccountResult {
 
         /** Right password, but the link in the email was never opened. */
         EmailNotConfirmed,
+
+        /** The email was confirmed in the meantime, so it can't be changed as a typing mistake any more. */
+        AlreadyConfirmed,
         TooManyTries,
         NoConnection,
         SomethingElse,

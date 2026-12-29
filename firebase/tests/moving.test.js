@@ -58,6 +58,13 @@ describe('agreeing to move', () => {
 
   it('can’t give away an account', async () => {
     await assertFails(agree(ana(), 'ana', { to: 'ben' }));
+    const withGoogle = { firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['1'] } } };
+    await assertFails(agree(database.as('ana', withGoogle), 'ana', { to: 'ben' }));
+  });
+
+  it('works for a phone with an email that was never confirmed', async () => {
+    const mistyped = { email: 'ana@exmaple.com', email_verified: false, firebase: { sign_in_provider: 'password', identities: {} } };
+    await assertSucceeds(agree(database.as('phone', mistyped), 'phone', { to: 'ana' }));
   });
 
   it('needs an account that was confirmed', async () => {
