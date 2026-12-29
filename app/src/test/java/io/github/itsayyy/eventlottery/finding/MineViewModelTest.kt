@@ -34,7 +34,7 @@ class MineViewModelTest {
     /** The screen's ViewModel, with somebody looking at the screen. */
     private fun TestScope.mine(entries: Flow<Live<List<Entry>>>, vararg events: Pair<String, Live<Event?>>): MineViewModel {
         val model = MineViewModel(entries, { flowOf(events.toMap().getValue(it)) }, clockFrom(noon).minutes())
-        backgroundScope.launch { model.history.collect {} }
+        backgroundScope.launch { model.shown.collect {} }
         runCurrent()
         return model
     }
@@ -43,7 +43,9 @@ class MineViewModelTest {
 
     private fun event(id: String) = id to Live.Here(openEvent(id))
 
-    private fun MineViewModel.shown() = (history.value as Live.Here).value.map { it.event.id to it.standing }
+    private fun MineViewModel.standings() = (history.value as Live.Here).value.map { it.event.id to it.standing }
+
+    private fun MineViewModel.listed() = (shown.value as Live.Here).value.map { it.event.id }
 
     @Test
     fun historyHasEveryDrawPickedOrNot() = runTest {
@@ -57,13 +59,13 @@ class MineViewModelTest {
             "disco" to Live.Here(openEvent("disco").copy(drawnAt = drawn)),
         )
         val expected = listOf("swim" to Standing.Going, "chess" to Standing.NotPicked, "disco" to Standing.GaveUpSpot(canUndo = true))
-        assertEquals(expected, model.shown())
+        assertEquals(expected, model.standings())
     }
 
     @Test
     fun aRemovedEventStaysInTheHistory() = runTest {
         val model = mine(entriesFor("swim"), "swim" to Live.Here(openEvent("swim").copy(removed = true)))
-        assertEquals(listOf("swim" to Standing.Removed), model.shown())
+        assertEquals(listOf("swim" to Standing.Removed), model.standings())
     }
 
     @Test
@@ -79,7 +81,7 @@ class MineViewModelTest {
     @Test
     fun oneEventThatWillNotLoadDoesNotHideTheOthers() = runTest {
         val model = mine(entriesFor("swim", "chess"), event("swim"), "chess" to Live.Failed(Problem.NoConnection))
-        assertEquals(listOf("swim"), model.shown().map { it.first })
+        assertEquals(listOf("swim"), model.standings().map { it.first })
     }
 
     @Test
@@ -111,6 +113,68 @@ class MineViewModelTest {
         val model = mine(entries, event("swim"), event("chess"))
         entries.value = Live.Here(listOf(Entry("ana", "chess"), Entry("ana", "swim")))
         runCurrent()
-        assertEquals(listOf("chess", "swim"), model.shown().map { it.first })
+        assertEquals(listOf("chess", "swim"), model.standings().map { it.first })
+    }
+
+    @Test
+    fun waitingOnTheDrawIsOffAtFirst() = runTest {
+        val model = mine(entriesFor("chess", "swim"), "chess" to Live.Here(openEvent("chess").copy(drawnAt = drawn)), event("swim"))
+        assertEquals(false, model.onlyWaiting.value)
+        assertEquals(listOf("chess", "swim"), model.listed())
+    }
+
+    @Test
+    fun waitingOnTheDrawHasOpenAndClosedEventsWithNoNamesDrawn() = runTest {
+        val closed = openEvent("closed").copy(registrationClosesAt = noon.saved())
+        val drawnAlready = openEvent("drawn").copy(registrationClosesAt = noon.saved(), drawnAt = drawn)
+        val model = mine(
+            entriesFor("open", "closed", "drawn"),
+            event("open"),
+            "closed" to Live.Here(closed),
+            "drawn" to Live.Here(drawnAlready),
+        )
+        model.showOnlyWaiting(true)
+        runCurrent()
+        assertEquals(true, model.onlyWaiting.value)
+        assertEquals(listOf("open", "closed"), model.listed())
+    }
+
+    @Test
+    fun aRemovedEventIsNotWaitingOnTheDraw() = runTest {
+        val model = mine(entriesFor("swim"), "swim" to Live.Here(openEvent("swim").copy(removed = true)))
+        model.showOnlyWaiting(true)
+        runCurrent()
+        assertEquals(emptyList<String>(), model.listed())
+    }
+
+    @Test
+    fun anEventLeavesTheFilterWhenNamesAreDrawn() = runTest {
+        val swim = MutableStateFlow<Live<Event?>>(Live.Here(openEvent("swim")))
+        val model = MineViewModel(entriesFor("swim"), { swim }, clockFrom(noon).minutes())
+        backgroundScope.launch { model.shown.collect {} }
+        model.showOnlyWaiting(true)
+        runCurrent()
+        assertEquals(listOf("swim"), model.listed())
+        swim.value = Live.Here(openEvent("swim").copy(drawnAt = drawn))
+        runCurrent()
+        assertEquals(emptyList<String>(), model.listed())
+    }
+
+    @Test
+    fun turningTheFilterOffBringsEverythingBack() = runTest {
+        val model = mine(entriesFor("chess"), "chess" to Live.Here(openEvent("chess").copy(drawnAt = drawn)))
+        model.showOnlyWaiting(true)
+        runCurrent()
+        model.showOnlyWaiting(false)
+        runCurrent()
+        assertEquals(listOf("chess"), model.listed())
+    }
+
+    @Test
+    fun aProblemStillShowsWithTheFilterOn() = runTest {
+        val model = mine(flowOf(Live.Failed(Problem.NoConnection)))
+        model.showOnlyWaiting(true)
+        runCurrent()
+        assertEquals(Live.Failed(Problem.NoConnection), model.shown.value)
     }
 }
