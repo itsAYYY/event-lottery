@@ -82,6 +82,7 @@ describe('an entry', () => check(
     'a time of being picked': { selectedAt: serverTimestamp() },
     'an answer': { answeredAt: serverTimestamp() },
     'a cancellation': { cancelledBy: 'ENTRANT' },
+    'a result that was already turned over': { seenDrawAt: fromNow(-DAY) },
   },
 ));
 
