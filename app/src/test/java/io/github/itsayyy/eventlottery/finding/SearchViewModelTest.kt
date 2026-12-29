@@ -2,7 +2,11 @@ package io.github.itsayyy.eventlottery.finding
 
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -29,9 +33,9 @@ class SearchViewModelTest {
     fun stopUsingIt() = Dispatchers.resetMain()
 
     /** The screen's ViewModel, with somebody looking at the screen. */
-    private fun TestScope.search(events: Flow<Live<List<Event>>>): SearchViewModel {
+    private fun TestScope.search(events: Flow<Live<List<Event>>>, zone: ZoneId = ZoneOffset.UTC): SearchViewModel {
         val myEntries = flowOf(Live.Here(listOf(Entry("ana", "swim"))))
-        val model = SearchViewModel(events, myEntries, clockFrom(noon).minutes())
+        val model = SearchViewModel(events, myEntries, clockFrom(noon).minutes(), zone)
         backgroundScope.launch { model.results.collect {} }
         runCurrent()
         return model
@@ -62,6 +66,52 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun filtersWorkWithNothingTyped() = runTest {
+        val full = openEvent("full").copy(waitingListLimit = 5, waitingCount = 5)
+        val model = search(flowOf(Live.Here(listOf(full, openEvent("swim")))))
+        model.filterBy(Filters(stillHasRoom = true))
+        runCurrent()
+        assertEquals(Filters(stillHasRoom = true), model.filters.value)
+        assertEquals(listOf("swim"), model.found().map { it.event.id })
+    }
+
+    @Test
+    fun anEventHasToFitTheFiltersAndTheSearch() = runTest {
+        val friday = Instant.parse("2027-01-15T19:00:00Z").saved()
+        val saturday = Instant.parse("2027-01-16T19:00:00Z").saved()
+        val events = listOf(
+            openEvent("friday chess").copy(name = "Chess night", startsAt = friday),
+            openEvent("saturday chess").copy(name = "Chess for kids", startsAt = saturday),
+            openEvent("friday swim").copy(startsAt = friday),
+        )
+        val model = search(flowOf(Live.Here(events)))
+        model.type("chess")
+        model.filterBy(Filters(daysFree = setOf(DayOfWeek.FRIDAY)))
+        runCurrent()
+        assertEquals(listOf("friday chess"), model.found().map { it.event.id })
+    }
+
+    @Test
+    fun daysFollowThePhonesTimeZone() = runTest {
+        val fridayNight = openEvent("night").copy(startsAt = Instant.parse("2027-01-16T03:00:00Z").saved())
+        val model = search(flowOf(Live.Here(listOf(fridayNight))), zone = ZoneOffset.ofHours(-6))
+        model.filterBy(Filters(daysFree = setOf(DayOfWeek.FRIDAY)))
+        runCurrent()
+        assertEquals(listOf("night"), model.found().map { it.event.id })
+    }
+
+    @Test
+    fun turningTheFiltersOffBringsEverythingBack() = runTest {
+        val full = openEvent("full").copy(waitingListLimit = 5, waitingCount = 5)
+        val model = search(flowOf(Live.Here(listOf(full, openEvent("swim")))))
+        model.filterBy(Filters(stillHasRoom = true))
+        runCurrent()
+        model.filterBy(Filters())
+        runCurrent()
+        assertEquals(listOf("full", "swim"), model.found().map { it.event.id })
+    }
+
+    @Test
     fun whatSomeoneTypedSurvivesTryingAgain() = runTest {
         val answers = ArrayDeque(listOf(Live.Failed(Problem.SomethingElse), Live.Here(listOf(openEvent("swim"), openEvent("chess").copy(name = "Chess night")))))
         val model = search(flow { emit(answers.removeFirst()) })
@@ -69,5 +119,16 @@ class SearchViewModelTest {
         model.tryAgain()
         runCurrent()
         assertEquals(listOf("chess"), model.found().map { it.event.id })
+    }
+
+    @Test
+    fun filtersSurviveTryingAgain() = runTest {
+        val full = openEvent("full").copy(waitingListLimit = 5, waitingCount = 5)
+        val answers = ArrayDeque(listOf(Live.Failed(Problem.SomethingElse), Live.Here(listOf(full, openEvent("swim")))))
+        val model = search(flow { emit(answers.removeFirst()) })
+        model.filterBy(Filters(stillHasRoom = true))
+        model.tryAgain()
+        runCurrent()
+        assertEquals(listOf("swim"), model.found().map { it.event.id })
     }
 }
