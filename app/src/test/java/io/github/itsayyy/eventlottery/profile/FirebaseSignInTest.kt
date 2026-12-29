@@ -272,6 +272,7 @@ class FirebaseSignInTest {
             "userId" to now.userId, "eventId" to eventId, "name" to "Ana", "email" to email,
             "status" to "WAITING", "joinedAt" to FieldValue.serverTimestamp(), "location" to null,
             "selectedAt" to null, "answeredAt" to null, "cancelledBy" to null,
+            "seenDrawAt" to null,
         )
         return try {
             database.firestore.runBatch { batch ->

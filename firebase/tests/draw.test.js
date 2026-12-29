@@ -62,19 +62,19 @@ describe('drawing names', () => {
 
   it('can’t overfill the event with a second draw', async () => {
     await database.given({ [swim]: drawnEvent({ waitingCount: 3, takenSpots: 2 }), ...waiting });
-    await assertFails(draw('olga', ['ana'], {}));
+    await assertFails(draw('olga', ['ana']));
   });
 
   it('can draw a replacement for someone who gave up their spot', async () => {
     await database.given({ [swim]: drawnEvent({ waitingCount: 3 }), ...waiting });
-    await assertSucceeds(draw('olga', ['ana'], {}));
+    await assertSucceeds(draw('olga', ['ana']));
   });
 
   it('can’t pick someone who gave up their spot or already has one', async () => {
     await database.given({ [swim]: drawnEvent({ takenSpots: 0 }), [entryOf('ana')]: picked({ status: 'CANCELLED', cancelledBy: 'ENTRANT' }) });
-    await assertFails(draw('olga', ['ana'], {}));
+    await assertFails(draw('olga', ['ana']));
     await database.given({ [entryOf('ana')]: picked({ status: 'ENROLLED', answeredAt: fromNow(-1_000) }) });
-    await assertFails(draw('olga', ['ana'], {}));
+    await assertFails(draw('olga', ['ana']));
   });
 
   it('has to record that a draw happened, and when each person was picked', async () => {
@@ -88,9 +88,25 @@ describe('drawing names', () => {
       .commit());
   });
 
+  it('records the time again for a replacement', async () => {
+    await database.given({ [swim]: drawnEvent({ waitingCount: 3 }), ...waiting });
+    await assertFails(draw('olga', ['ana'], {}));
+    await assertFails(draw('olga', ['ana'], { drawnAt: fromNow(-DAY / 2) }));
+    await assertSucceeds(draw('olga', ['ana']));
+  });
+
   it('can’t change anything else about the person who was picked', async () => {
-    await database.given({ [swim]: closedEvent({ waitingCount: 3, drawnAt: fromNow(-DAY) }), ...waiting });
-    await assertFails(updateDoc(doc(database.as('olga'), entryOf('ana')), { status: 'SELECTED', selectedAt: serverTimestamp(), name: 'Friend' }));
+    await database.given({ [swim]: closedEvent({ waitingCount: 3 }), ...waiting });
+    const pick = changes => {
+      const phone = database.as('olga');
+      return writeBatch(phone)
+        .update(doc(phone, entryOf('ana')), { status: 'SELECTED', selectedAt: serverTimestamp(), ...changes })
+        .update(doc(phone, swim), { waitingCount: 2, takenSpots: 1, drawnAt: serverTimestamp() })
+        .commit();
+    };
+    await assertFails(pick({ name: 'Friend' }));
+    await assertFails(pick({ seenDrawAt: serverTimestamp() }));
+    await assertSucceeds(pick({}));
   });
 
   it('is refused once the event was removed', async () => {
@@ -205,6 +221,63 @@ describe('answering', () => {
   it('can’t be undone after someone else got the spot', async () => {
     await givenPicked({ status: 'CANCELLED', answeredAt: fromNow(-1_000), cancelledBy: 'ENTRANT' }, { takenSpots: 2 });
     await assertFails(answer('ana', { ...undone, cancelledBy: null }, 1));
+  });
+});
+
+describe('turning over the result', () => {
+  const firstDraw = fromNow(-DAY);
+  const latestDraw = fromNow(-DAY / 2);
+  const turn = (uid, seenDrawAt, changes = {}) => updateDoc(doc(database.as(uid), entryOf('ana')), { seenDrawAt, ...changes });
+  const givenAna = (changes, event) => database.given({
+    [swim]: drawnEvent({ waitingCount: 1, drawnAt: latestDraw, ...event }),
+    [entryOf('ana')]: entry('ana', 'Ana', changes),
+  });
+
+  it('works for someone who was picked', async () => {
+    await givenAna({ status: 'SELECTED', selectedAt: latestDraw });
+    await assertSucceeds(turn('ana', latestDraw));
+  });
+
+  it('works for someone who wasn’t picked', async () => {
+    await givenAna();
+    await assertSucceeds(turn('ana', latestDraw));
+  });
+
+  it('works again after a replacement draw', async () => {
+    await givenAna({ seenDrawAt: firstDraw });
+    await assertSucceeds(turn('ana', latestDraw));
+  });
+
+  it('is refused when names were drawn again in the meantime', async () => {
+    await givenAna();
+    await assertFails(turn('ana', firstDraw));
+    await givenAna({ status: 'SELECTED', selectedAt: latestDraw });
+    await assertFails(turn('ana', firstDraw));
+  });
+
+  it('stays about the draw that picked them, whatever is drawn later', async () => {
+    await givenAna({ status: 'SELECTED', selectedAt: firstDraw });
+    await assertFails(turn('ana', latestDraw));
+    await assertSucceeds(turn('ana', firstDraw));
+  });
+
+  it('needs a draw', async () => {
+    await givenAna({}, { drawnAt: null, takenSpots: 0 });
+    await assertFails(turn('ana', serverTimestamp()));
+    await assertFails(turn('ana', null));
+  });
+
+  it('can’t be undone, or change anything else', async () => {
+    await givenAna({ seenDrawAt: latestDraw });
+    await assertFails(turn('ana', null));
+    await givenAna();
+    await assertFails(turn('ana', latestDraw, { status: 'SELECTED', selectedAt: latestDraw }));
+  });
+
+  it('is only for the person themselves', async () => {
+    await givenAna();
+    await assertFails(turn('ben', latestDraw));
+    await assertFails(turn('olga', latestDraw));
   });
 });
 

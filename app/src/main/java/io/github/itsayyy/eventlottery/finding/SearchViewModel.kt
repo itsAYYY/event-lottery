@@ -12,6 +12,7 @@ import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,18 +23,25 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
-/** Search looks further than the events list: full events and ones that aren't open yet can be found too. */
+/**
+ * Search looks further than the events list: full events and ones that aren't open yet can be found too.
+ * With an empty search box, the filters narrow down all of them.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(
     publicEvents: Flow<Live<List<Event>>>,
     myEntries: Flow<Live<List<Entry>>>,
     minutes: Flow<Instant>,
+    zone: ZoneId,
 ) : ViewModel() {
     private val tries = MutableStateFlow(1)
     private val currentText = MutableStateFlow("")
+    private val currentFilters = MutableStateFlow(Filters())
 
     /** What's in the search box. */
     val typed: StateFlow<String> = currentText.asStateFlow()
+
+    val filters: StateFlow<Filters> = currentFilters.asStateFlow()
 
     private val notClosed = tries.flatMapLatest {
         combine(publicEvents, myEntries, minutes) { events, entries, now ->
@@ -42,11 +50,15 @@ class SearchViewModel(
     }
 
     val results: StateFlow<Live<List<ListedEvent>>> =
-        combine(notClosed, typed) { events, text -> events.map { it.matching(text) } }
+        combine(notClosed, typed, filters) { events, text, filters -> events.map { it.fitting(filters, zone).matching(text) } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
 
     fun type(text: String) {
         currentText.value = text
+    }
+
+    fun filterBy(filters: Filters) {
+        currentFilters.value = filters
     }
 
     fun tryAgain() {
@@ -61,6 +73,7 @@ class SearchViewModel(
                     EventRepository(dependencies.database).publicEvents(),
                     EntryRepository(dependencies.database, dependencies.account).myEntries(),
                     Clock.systemUTC().minutes(),
+                    ZoneId.systemDefault(),
                 )
             }
         }
