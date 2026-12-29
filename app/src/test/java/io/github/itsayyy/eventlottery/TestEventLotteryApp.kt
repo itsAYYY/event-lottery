@@ -9,6 +9,7 @@ import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.profile.GoogleAccountPicker
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import io.github.itsayyy.eventlottery.profile.PretendSignIn
+import java.util.UUID
 import kotlinx.coroutines.MainScope
 
 /**
@@ -26,7 +27,9 @@ class TestEventLotteryApp : EventLotteryApp() {
 
     private fun databaseWithoutConnection(): Database {
         val options = FirebaseOptions.Builder().setProjectId("demo-no-connection").setApplicationId("1:1:android:1").setApiKey("demo").build()
-        val firestore = FirebaseFirestore.getInstance(FirebaseApp.initializeApp(this, options, "no-connection"))
+        // Firebase keeps the ones from earlier tests, so each test needs a name of its own.
+        val firebase = FirebaseApp.initializeApp(this, options, "no-connection-${UUID.randomUUID()}")
+        val firestore = FirebaseFirestore.getInstance(firebase)
         firestore.firestoreSettings = firestoreSettings { setLocalCacheSettings(memoryCacheSettings {}) }
         // Nothing ever listens on port 1.
         firestore.useEmulator("127.0.0.1", 1)

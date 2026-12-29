@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +26,15 @@ import io.github.itsayyy.eventlottery.profile.profileScreens
 /**
  * Every screen, with the floating bar on top of the four main ones.
  *
- * Each folder adds its own screens, so building one never means changing this file.
+ * Each folder adds its own screens, so building one never means changing this file. [eventToOpen] opens on
+ * top of wherever the person is, so Back returns there.
  */
 @Composable
-fun AppNavigation(navController: NavHostController = rememberNavController()) {
+fun AppNavigation(
+    navController: NavHostController = rememberNavController(),
+    eventToOpen: String? = null,
+    onEventOpened: () -> Unit = {},
+) {
     val screen by navController.currentBackStackEntryAsState()
     val openTab = Tab.entries.find { screen?.destination?.hasRoute(it.route::class) == true }
 
@@ -46,6 +52,12 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             alertScreens(navController)
             profileScreens(navController)
             adminScreens(navController)
+        }
+        LaunchedEffect(eventToOpen) {
+            if (eventToOpen != null) {
+                navController.navigate(EventPage(eventToOpen))
+                onEventOpened()
+            }
         }
         if (openTab != null) {
             FloatingBar(openTab, onSelect = navController::openTab, Modifier.align(Alignment.BottomCenter))
