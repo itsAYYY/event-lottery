@@ -343,9 +343,17 @@ service cloud.firestore {
           && organizersStayFair()
           && after.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
           && (after.removed == before.removed || (isOwner() && after.removed))
-          && (after.drawnAt == before.drawnAt || (before.drawnAt == null && after.drawnAt == request.time))
+          && (after.drawnAt == before.drawnAt || drawsNow(before, after))
           // People who were drawn have already been told how long they have.
           && (before.drawnAt == null || after.answerDays == before.answerDays);
+      }
+
+      // The time of the latest draw. It turns everyone's result face down again, so it only changes when someone
+      // is really picked.
+      function drawsNow(before, after) {
+        return after.drawnAt == request.time
+          && after.takenSpots > before.takenSpots
+          && after.waitingCount < before.waitingCount;
       }
 
       // Someone who deletes their profile stops helping. The owner can't leave their own event.
@@ -489,7 +497,7 @@ service cloud.firestore {
 
       match /entries/{uid} {
         function entryFields() {
-          return ['userId', 'eventId', 'name', 'email', 'status', 'joinedAt', 'location', 'selectedAt', 'answeredAt', 'cancelledBy'];
+          return ['userId', 'eventId', 'name', 'email', 'status', 'joinedAt', 'location', 'selectedAt', 'answeredAt', 'cancelledBy', 'seenDrawAt'];
         }
 
         function registrationIsOpen(event) {
@@ -531,7 +539,8 @@ service cloud.firestore {
             && (event.needsLocation ? entry.location is latlng : entry.location == null)
             && entry.selectedAt == null
             && entry.answeredAt == null
-            && entry.cancelledBy == null;
+            && entry.cancelledBy == null
+            && entry.seenDrawAt == null;
         }
 
         function moves(from, to) {
@@ -548,7 +557,7 @@ service cloud.firestore {
             && request.resource.data.selectedAt == request.time
             && request.time >= eventBefore(eventId).registrationClosesAt
             && !eventBefore(eventId).removed
-            && eventAfter(eventId).drawnAt != null;
+            && eventAfter(eventId).drawnAt == request.time;
         }
 
         function isCancelledByOrganizer() {
@@ -590,6 +599,19 @@ service cloud.firestore {
             && request.resource.data.cancelledBy == null
             && stillTimeToAnswer()
             && eventAfter(eventId).takenSpots == eventBefore(eventId).takenSpots + 1;
+        }
+
+        // Turning over the result card. It has to name the draw that the result is from. If names were drawn again
+        // while the card was turning, this is refused, and the new result stays face down.
+        function turnsOverResult() {
+          return onlyChanges(['seenDrawAt'])
+            && request.resource.data.seenDrawAt != null
+            && request.resource.data.seenDrawAt == latestResultAt();
+        }
+
+        // Someone who was picked keeps that result, however often names are drawn after that.
+        function latestResultAt() {
+          return resource.data.status == 'WAITING' ? eventBefore(eventId).drawnAt : resource.data.selectedAt;
         }
 
         function followsMyProfile() {
@@ -644,7 +666,8 @@ service cloud.firestore {
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
         allow create: if joins(request.resource.data) || entryComesAlong();
         // Someone's own changes come first. They look up less, so a new name can reach all their draws at once.
-        allow update: if (isMe(uid) && (followsMyProfile() || accepts() || declines() || takesBackAccept() || takesBackDecline()))
+        allow update: if (isMe(uid) && (followsMyProfile() || accepts() || declines() || takesBackAccept() || takesBackDecline()
+            || turnsOverResult()))
           || (isOrganizer(eventId) && (isDrawn() || isCancelledByOrganizer()))
           || givesWayToMyPhone();
         allow delete: if (isMe(uid) && leavesTheCountsRight())
