@@ -32,6 +32,15 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
     override suspend fun addEmail(email: String, password: String) = add(Saved(id(), email, password, isConfirmed = false))
         .also { if (it == AccountResult.Done) emailsSent++ }
 
+    override suspend fun replaceEmail(email: String, password: String): AccountResult {
+        val old = accounts.first { it.userId == id() }
+        if (old.password != password) return AccountResult.Problem.WrongEmailOrPassword
+        accounts -= old
+        val added = addEmail(email, password)
+        if (added != AccountResult.Done) accounts += old
+        return added
+    }
+
     override suspend fun addGoogle(idToken: String) = add(Saved(id(), idToken, password = null, isConfirmed = true))
 
     private suspend fun add(account: Saved): AccountResult {

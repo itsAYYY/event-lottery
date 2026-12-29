@@ -189,6 +189,67 @@ class FirebaseSignInTest {
         saveProfile()
     }
 
+    // Fixing a typing mistake in the email
+
+    private val mistyped = "typo-$email"
+
+    @Test
+    fun aMistypedEmailIsReplacedAndTheIdStays() = runForReal {
+        val id = now.userId
+        phone.createAccount(mistyped, password)
+        assertEquals(AccountResult.Done, phone.changeEmail(email, password))
+        assertEquals(SignIn.Done(id, Account(email, isConfirmed = false)), now)
+
+        firebase.openConfirmationEmail(email)
+        phone.signIn()
+        phone.state.first { it.isVerified }
+        phone.logOut()
+        assertEquals("the wrong one no longer works", AccountResult.Problem.WrongEmailOrPassword, phone.logIn(mistyped, password))
+        assertEquals(AccountResult.Done, phone.logIn(email, password))
+        assertEquals(id, now.userId)
+    }
+
+    @Test
+    fun aWrongPasswordLeavesTheEmailAsItWas() = runForReal {
+        phone.createAccount(mistyped, password)
+        val before = now
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.changeEmail(email, "wrong-password"))
+        assertEquals(before, now)
+    }
+
+    @Test
+    fun anEmailThatCannotBeUsedLeavesTheOldOne() = runForReal {
+        phone.createAccount(mistyped, password)
+        val before = now
+        assertEquals(AccountResult.Problem.EmailInvalid, phone.changeEmail("not an email", password))
+        assertEquals(before, now)
+        assertEquals("the password still works", AccountResult.Done, phone.changeEmail(email, password))
+    }
+
+    @Test
+    fun aTakenEmailCanBeLoggedInToAndEverythingMoves() = runForReal {
+        val accountId = createConfirmedAccount()
+        phone.logOut()
+        saveProfile()
+        phone.createAccount(mistyped, password)
+        val before = now
+        assertEquals(AccountResult.Problem.EmailTaken, phone.changeEmail(email, password))
+        assertEquals(before, now)
+
+        val moving = (phone.logIn(email, password) as AccountResult.Moves).moving
+        assertEquals(AccountResult.Done, phone.logIn(email, password, agreedTo = moving))
+        assertEquals(accountId, now.userId)
+        assertTrue(database.users.document(accountId).get().await().exists())
+    }
+
+    @Test
+    fun googleReplacesAnEmailThatWasNeverConfirmed() = runForReal {
+        val id = now.userId
+        phone.createAccount(mistyped, password)
+        assertEquals(AccountResult.Done, phone.continueWithGoogle(googleProof))
+        assertEquals(SignIn.Done(id, Account(email, isConfirmed = true, hasPassword = false)), now)
+    }
+
     // Deleting
 
     private fun profiles() = ProfileRepository(database, phone, DraftStore(folder.root))

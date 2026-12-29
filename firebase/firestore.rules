@@ -116,11 +116,12 @@ service cloud.firestore {
         && (phoneAgrees(request.resource.data) || accountAgrees(request.resource.data));
       allow delete: if isMe(uid);
 
-      // Only a phone without an account. Nobody can give an account away.
+      // Only a phone without an account. An email that was never confirmed doesn't make one yet, because nobody
+      // can log in with it. Nobody can give a real account away.
       function phoneAgrees(move) {
         return move.keys().hasOnly(['to', 'agreedAt'])
           && move.to is string
-          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+          && !hasVerifiedAccount();
       }
 
       function accountAgrees(move) {
