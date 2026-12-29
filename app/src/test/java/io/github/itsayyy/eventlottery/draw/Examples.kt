@@ -13,13 +13,15 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.tasks.await
 
-// In whole seconds, because the database keeps fewer decimals than the clock on this computer.
-private fun now(): Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+// In whole seconds, because the database keeps fewer decimals than the clock on this computer. It's one moment
+// for every test, so that daysAgo(1) is the same each time. The clock used to tick on halfway through a test.
+private val now: Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
 
-fun daysAgo(days: Long) = (now() - Duration.ofDays(days)).saved()
+/** This can be a few minutes off by the time a test runs. A test about the last minute needs its own clock. */
+fun daysAgo(days: Long) = (now - Duration.ofDays(days)).saved()
 
 /** Olga's swimming lessons, with 2 spots. Joining closed yesterday, so the names can be drawn. */
-fun closedEvent(spots: Int = 2, waitingCount: Int = 0, takenSpots: Int = 0) = openEvent(now = now()).copy(
+fun closedEvent(spots: Int = 2, waitingCount: Int = 0, takenSpots: Int = 0) = openEvent(now = now).copy(
     registrationOpensAt = daysAgo(8),
     registrationClosesAt = daysAgo(1),
     spots = spots,
