@@ -187,15 +187,27 @@ class MyInviteRepositoryTest {
         assertEquals(JoinResult.NeedsInvite, ana.invites.join("swim"))
     }
 
+    // One answer per test. Firestore tries several times before it gives up, and three answers in a row
+    // could take longer than a test may.
     @Test
-    fun answeringWithoutAConnectionSaysSo() = runForReal {
+    fun sayingYesWithoutAConnectionSaysSo() = runForReal {
         val ana = firebase.personCalled("Ana")
-        withoutConnection {
-            val invites = MyInviteRepository(it, ana.account)
-            assertEquals(JoinResult.NoConnection, invites.join("swim"))
-            assertEquals(DeclineResult.NoConnection, invites.decline("swim"))
-            assertEquals(HelpResult.NoConnection, invites.helpOrganize("swim"))
-        }
+        val answer = withoutConnection { MyInviteRepository(it, ana.account).join("swim") }
+        assertEquals(JoinResult.NoConnection, answer)
+    }
+
+    @Test
+    fun sayingNoWithoutAConnectionSaysSo() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        val answer = withoutConnection { MyInviteRepository(it, ana.account).decline("swim") }
+        assertEquals(DeclineResult.NoConnection, answer)
+    }
+
+    @Test
+    fun sayingYesToHelpingWithoutAConnectionSaysSo() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        val answer = withoutConnection { MyInviteRepository(it, ana.account).helpOrganize("swim") }
+        assertEquals(HelpResult.NoConnection, answer)
     }
 
     private fun givenInviteToHelp(name: String = "Ana") = givenInvite(name, kind = InviteKind.CO_ORGANIZER)
