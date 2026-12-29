@@ -17,6 +17,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `events/{event}` | An event | Everyone signed in, unless it's invite-only or removed |
 | `events/{event}/entries/{person}` | One person's place in the draw | That person, the organizers, admins |
 | `events/{event}/invites/{person}` | An invite to the waiting list, or to be a co-organizer | That person, the organizers, admins |
+| `events/{event}/codes/{secret}` | The QR code of a private event, for ten minutes | Anyone who knows the secret, until it runs out |
 | `events/{event}/comments/{comment}` | A comment | Everyone who can see the event |
 | `posters/{event}` | The poster and how it sits on the card | Everyone who can see the event |
 | `alertLog/{line}` | One line for every message sent | Admins, and whoever sent it |
@@ -34,7 +35,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `priceCents` | 1500 is $15. Zero is free |
 | `ownerId`, `ownerName` | Who created it. The name follows their profile |
 | `organizerIds` | Everyone who can run it: the owner first, then co-organizers, 10 at most |
-| `inviteOnly` | A private event. It isn't listed, and people can only join with an invite |
+| `inviteOnly` | A private event. It isn't listed, and people can only join with an invite, from an organizer or its QR code |
 | `verifiedOnly` | Only people with a verified account can join. It starts off. Everyone can still see the event, and people who joined before it was turned on stay in |
 | `registrationOpensAt`, `registrationClosesAt` | When people can join |
 | `spots` | How many people get in. It's the number in the card's corner |
@@ -76,6 +77,18 @@ After that the account may do the following, and the rules refuse anything else:
 Lines in `alertLog` keep the ID that sent them. If the account never had a profile, it gets the phone's.
 
 `AccountMove` does all of this while the phone still has its own ID, one event at a time. If the connection drops halfway, logging in again moves the rest.
+
+## A private event's QR code
+
+A public event's code has the event's ID in it and works forever. A private event's code is an invite, so it has a random secret instead, and it's a new one every time an organizer shows it.
+
+1. The organizer's phone makes up a secret of 20 letters and digits and saves `codes/{secret}` under the event. Only organizers can, and only the server sets `createdAt`. The code says `eventlottery://invite/{event}/{secret}`.
+2. Whoever scans it saves their own invite, with the secret in `code`. The rules look the secret up and refuse it ten minutes after `createdAt`, so the time on either phone doesn't matter.
+3. From then on it's an invite like any other. They can join for as long as joining is open, and the dates, the limit and verified accounts still count.
+
+A newer code doesn't stop an older one, so two organizers can show one each. A code stops early when whoever made it is no longer an organizer, or when the event becomes public or is removed. Someone who hasn't filled in their profile gets an invite with an empty `name`.
+
+Nobody can list codes, change them or delete them. Old ones stay in the database, but they're tiny and do nothing.
 
 ## Entries
 
@@ -127,7 +140,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Stop being a co-organizer | Take yourself out of `organizerIds` |
 | Delete a profile | One event at a time: the entry and that event's count. Then their events, invites, comments and alerts. The contacts and the profile go last, so it can be tried again if the connection drops. `PersonRemover` does all of it |
 
-Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat. Saving a new `Event`, `Comment` or `Poster` does this by itself: leave its time as null.
+Every "at" field that records when something happened has to be `FieldValue.serverTimestamp()`. The rules compare it with the server's clock, so a phone with the wrong time can't cheat. Saving a new `Event`, `Comment`, `Poster` or `InviteCode` does this by itself: leave its time as null.
 
 What stays after someone deletes their profile: the events they created, marked as `removed`, and the lines in `alertLog` for messages they sent. Both still have their name.
 

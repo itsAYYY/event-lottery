@@ -103,6 +103,7 @@ describe('an invite', () => check(
     'a kind that doesn’t exist': { kind: 'WINNER' },
     'an answer filled in for them': { status: 'ACCEPTED' },
     'another sender': { invitedBy: 'omar' },
+    'a code that nobody scanned': { code: 'Qw3rTyUiOpAsDfGhJkL9' },
     'a made-up time': { invitedAt: fromNow(-DAY) },
     'a time they answered': { answeredAt: serverTimestamp() },
   },
