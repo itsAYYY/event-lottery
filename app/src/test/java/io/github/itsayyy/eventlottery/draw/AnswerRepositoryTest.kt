@@ -6,6 +6,8 @@ import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.runForReal
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -56,13 +58,15 @@ class AnswerRepositoryTest {
 
     @Test
     fun acceptingJustBeforeTimeRunsOutWorks() = runForReal {
-        given(picked.copy(selectedAt = daysAgo(3).plusSeconds(60)))
+        val almostThreeDaysAgo = Instant.now() - Duration.ofDays(3) + Duration.ofMinutes(1)
+        given(picked.copy(selectedAt = Timestamp(almostThreeDaysAgo)))
         assertEquals(AnswerResult.Saved, firebase.phoneOf("ana").answers().accept("swim"))
     }
 
     @Test
     fun acceptingJustAfterTimeRanOutIsTooLate() = runForReal {
-        given(picked.copy(selectedAt = daysAgo(3).plusSeconds(-1)))
+        val threeDaysAgo = Instant.now() - Duration.ofDays(3) - Duration.ofSeconds(1)
+        given(picked.copy(selectedAt = Timestamp(threeDaysAgo)))
         val ana = firebase.phoneOf("ana")
         assertEquals(AnswerResult.TooLate, ana.answers().accept("swim"))
         assertEquals(EntryStatus.SELECTED, ana.database.savedEntry("ana").status)
@@ -199,6 +203,4 @@ class AnswerRepositoryTest {
         given(picked.copy(status = EntryStatus.CANCELLED, cancelledBy = CancelledBy.ORGANIZER))
         assertEquals(AnswerResult.NoSpot, firebase.phoneOf("ana").answers().undo("swim"))
     }
-
-    private fun Timestamp.plusSeconds(more: Long) = Timestamp(seconds + more, nanoseconds)
 }
