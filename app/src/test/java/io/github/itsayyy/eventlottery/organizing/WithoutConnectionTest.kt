@@ -29,6 +29,12 @@ class WithoutConnectionTest {
     }
 
     @Test
+    fun savingAPosterSaysThereIsNoConnection() = runForReal {
+        val poster = PlacedPoster(PosterPicture(byteArrayOf(1), "#FFFFFF"))
+        assertEquals(noConnection, PosterRepository(phone.database).save("swim", poster))
+    }
+
+    @Test
     fun aPrivateEventsCodeSaysThereIsNoConnection() = runForReal {
         val codes = InviteCodeRepository(phone.database, phone.account)
         val shown = codes.codesFor("swim").first { it != ShownCode.Making }
