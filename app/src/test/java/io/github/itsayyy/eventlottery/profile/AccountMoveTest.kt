@@ -134,8 +134,9 @@ class AccountMoveTest {
     @Test
     fun everythingMovesToTheAccount() = runForReal {
         val alert = Alert(eventId = "swim", eventName = "Learn to swim", text = "Bring a towel.", logId = "one", sentAt = daysAgo(1))
+        val turnedOver = picked.copy(seenDrawAt = picked.selectedAt)
         givenDrawn(waitingCount = 5, takenSpots = 1)
-        givenEntry(phoneId, picked)
+        givenEntry(phoneId, turnedOver)
         firebase.given("events/choir", openEvent("choir").copy(waitingCount = 1))
         givenEntry(phoneId, waiting, "choir")
         firebase.given("events/chess", openEvent("chess").copy(ownerId = phoneId, ownerName = "Ana", organizerIds = listOf(phoneId, "omar")))
@@ -152,7 +153,7 @@ class AccountMoveTest {
 
         val entries = myEntries().associateBy { it.eventId }
         val asAna = { entry: Entry, id: String -> entry.copy(userId = accountId, eventId = id, name = "Ana Osei", email = email) }
-        assertEquals("with the same deadline", asAna(picked, "swim"), entries["swim"])
+        assertEquals("with the same deadline, and still turned over", asAna(turnedOver, "swim"), entries["swim"])
         assertEquals(asAna(waiting, "choir"), entries["choir"])
         assertEquals("the counts stay the same", 5 to 1, counts())
         val chess = event("chess")

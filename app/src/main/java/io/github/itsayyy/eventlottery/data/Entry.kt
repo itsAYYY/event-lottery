@@ -16,6 +16,8 @@ data class Entry(
     val selectedAt: Timestamp? = null,
     val answeredAt: Timestamp? = null,
     val cancelledBy: CancelledBy? = null,
+    /** Which draw's result they have turned over. It's the time of that draw, or null if they never have. */
+    val seenDrawAt: Timestamp? = null,
 )
 
 /** The names are saved in the database as they are here, so renaming one needs a change there too. */

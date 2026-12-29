@@ -43,7 +43,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `answerDays` | How long someone has to answer after being picked. It can't change after the first draw |
 | `waitingCount` | People in the draw right now |
 | `takenSpots` | People who were picked or accepted. Never more than `spots` |
-| `drawnAt` | When names were first drawn, or null |
+| `drawnAt` | When names were last drawn, or null. A replacement draw changes it too |
 | `hasPoster` | Whether `posters/{event}` exists |
 | `removed` | Taken down. Events are never deleted, so the people who joined can still see what happened |
 | `createdAt` | When it was created |
@@ -66,7 +66,7 @@ After that the account may do the following, and the rules refuse anything else:
 
 | What | How it moves |
 |---|---|
-| An entry | The same entry under the account's ID, with the account's name and email. `selectedAt` stays, so a spot keeps its deadline |
+| An entry | The same entry under the account's ID, with the account's name and email. `selectedAt` stays, so a spot keeps its deadline, and `seenDrawAt` stays, so a result doesn't turn face down again |
 | Both are in one draw | One entry stays. The phone's only wins when it's `ENROLLED` and the account's isn't. The count that had the other one goes down by 1, so a spot that's given up can be drawn again |
 | An event | The account takes the phone's place in `organizerIds`, and in `ownerId` and `ownerName` if the phone was the owner. If the account is in that draw, its entry is deleted and the count goes down |
 | The phone is in the draw of an event that the account organizes | The entry is deleted and the count goes down |
@@ -92,6 +92,17 @@ The time to answer ends `answerDays` days after `selectedAt`. `answerDeadline` w
 
 An entry keeps a copy of the person's name and email, so organizers can see their list without reading profiles. When a profile changes, its entries are updated too.
 
+### Turning over the result
+
+`seenDrawAt` says which draw's result someone has turned over, by the time of that draw. There's a result waiting when it isn't the same as:
+
+- `selectedAt`, for someone who was picked
+- the event's `drawnAt`, for someone who wasn't
+
+After a replacement draw, that's true again for everyone who was in it. It has to be, because if only the person who was picked had a new card, seeing one would give the result away.
+
+It's the draw's time and not the moment they turned the card, because names can be drawn again while someone is looking at an old result. Then the rules refuse it, and the new result stays face down.
+
 ## What has to be saved together
 
 The rules look at all the changes in one batch or transaction. These belong together, and the rules refuse half of them.
@@ -102,6 +113,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Join by invite | The same, and the invite set to `ACCEPTED` |
 | Leave | Delete the entry, and `waitingCount` − 1 |
 | Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots` and `drawnAt`. Use a transaction |
+| Turn over a result | Only `seenDrawAt`, with `selectedAt` or the event's `drawnAt` |
 | Decline | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Take back a decline | The entry set to `SELECTED`, and `takenSpots` + 1 |
 | Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
@@ -122,7 +134,7 @@ What stays after someone deletes their profile: the events they created, marked 
 ## Limits to know about
 
 - **Alerts: 15 people in one batch.** Rules may only look up 20 documents for each batch, and every alert needs a lookup. Save the log line by itself, then the alerts in batches with the same `logId`. If someone in a batch has just left the draw, the rules refuse all of it, so `MessageRepository` sends those one at a time.
-- **Drawing has no such limit.** Fifty names at once is tested.
+- **Drawing has no such limit.** A thousand names at once is tested.
 - **Two people changing one event at once.** The rules check a change against the newest version of the event, so the slower phone can get `PERMISSION_DENIED` when it did nothing wrong. Firestore only tries again by itself for `ABORTED`. For counts that anyone can change, use `FieldValue.increment`, and run the transaction again after a refusal. The second time shows the real reason. `EntryRepository.save` does this.
 - **Following something you're not allowed to see.** `snapshots()` then ends with a `CancellationException`, and the `FirebaseFirestoreException` with the real reason is among its causes. `Live.kt` in `finding` handles this.
 - **The rules can't count.** They stop an event from being overfilled by its own numbers, but they trust the organizer's app to change `takenSpots` by the number of people it picked.

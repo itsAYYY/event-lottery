@@ -130,6 +130,20 @@ describe('an entry that moves to the account', () => {
     await assertSucceeds(move(old));
   });
 
+  it('stays turned over', async () => {
+    const seen = phonesEntry({ ...picked, seenDrawAt: picked.selectedAt });
+    await given({ [swim]: drawn(), [`${swim}/entries/phone`]: seen });
+    await assertFails(move(seen, { seenDrawAt: null }));
+    await assertSucceeds(move(seen));
+  });
+
+  it('can’t be turned over by moving it', async () => {
+    const faceDown = phonesEntry(picked);
+    await given({ [swim]: drawn(), [`${swim}/entries/phone`]: faceDown });
+    await assertFails(move(faceDown, { seenDrawAt: picked.selectedAt }));
+    await assertSucceeds(move(faceDown));
+  });
+
   it('uses the account’s own name and email', async () => {
     const old = phonesEntry();
     await given({ [swim]: drawn(), [`${swim}/entries/phone`]: old });
