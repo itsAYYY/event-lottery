@@ -140,7 +140,8 @@ class AccountMoveTest {
         givenEntry(phoneId, waiting, "choir")
         firebase.given("events/chess", openEvent("chess").copy(ownerId = phoneId, ownerName = "Ana", organizerIds = listOf(phoneId, "omar")))
         firebase.given("events/party", openEvent("party").copy(inviteOnly = true))
-        firebase.given("events/party/invites/$phoneId", Invite(phoneId, "party", "Party", "Ana", invitedBy = "olga", invitedAt = daysAgo(1)))
+        val invitedAt = daysAgo(1)
+        firebase.given("events/party/invites/$phoneId", Invite(phoneId, "party", "Party", "Ana", invitedBy = "olga", invitedAt = invitedAt))
         firebase.given("users/$phoneId/alerts/one", alert)
         firebase.given("events/swim/comments/hers", Comment(authorId = phoneId, authorName = "Ana", text = "Is parking free?", createdAt = daysAgo(1)))
         val draft = KeptDraft("new", EventForm(), FormStep.entries.first())
@@ -159,7 +160,7 @@ class AccountMoveTest {
         assertEquals(listOf(accountId, "omar"), chess.organizerIds)
         assertEquals(accountId to "Ana Osei", chess.ownerId to chess.ownerName)
         val invite = database.invite("party", accountId).get(Source.SERVER).await().toObject<Invite>()
-        assertEquals(InviteStatus.PENDING to daysAgo(1).seconds, invite?.status to invite?.invitedAt?.seconds)
+        assertEquals(InviteStatus.PENDING to invitedAt.seconds, invite?.status to invite?.invitedAt?.seconds)
         assertEquals(alert.copy(id = "one"), database.alerts(accountId).get(Source.SERVER).await().toObjects<Alert>().single())
         assertEquals("Ana Osei", database.commentsBy(accountId).get(Source.SERVER).await().toObjects<Comment>().single().authorName)
         assertEquals(draft, drafts.read(accountId))
@@ -236,10 +237,11 @@ class AccountMoveTest {
     fun whenBothAcceptedOneSpotIsFree() = runForReal {
         givenDrawn(waitingCount = 0, takenSpots = 2)
         givenEntry(phoneId, going)
-        givenEntry(accountId, going.copy(joinedAt = daysAgo(5)))
+        val joinedAt = daysAgo(5)
+        givenEntry(accountId, going.copy(joinedAt = joinedAt))
         assertEquals(listOf(LostSpot.Why.AlreadyGoing), whatMoves().lostSpots.map { it.why })
         logInAndMove()
-        assertEquals(daysAgo(5).seconds, myEntries().single().joinedAt?.seconds)
+        assertEquals(joinedAt.seconds, myEntries().single().joinedAt?.seconds)
         assertEquals(0 to 1, counts())
     }
 
