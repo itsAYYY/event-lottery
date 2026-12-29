@@ -23,9 +23,15 @@ import kotlinx.coroutines.tasks.await
  * again finds what's left. The profile goes last, so nobody looks gone while their name can still be drawn.
  */
 class PersonRemover(private val database: Database) {
-    suspend fun remove(userId: String) {
+    /**
+     * With [takesEventsDown], the events they own come down as well. That's for admins. Someone who deletes their
+     * own profile has already chosen what happens to each of them.
+     */
+    suspend fun remove(userId: String, takesEventsDown: Boolean = true) {
         database.entriesOf(userId).found().forEach { leaveDraw(it.reference) }
-        database.eventsOrganizedBy(userId).found().toObjects<Event>().forEach { stopOrganizing(it, userId) }
+        val (theirs, others) = database.eventsOrganizedBy(userId).found().toObjects<Event>().partition { it.belongsTo(userId) }
+        others.forEach { change(it, "organizerIds", FieldValue.arrayRemove(userId)) }
+        if (takesEventsDown) theirs.filterNot { it.removed }.forEach { change(it, "removed", true) }
         val mentions = database.invitesOf(userId).found() + database.commentsBy(userId).found() + database.alerts(userId).found()
         mentions.map { it.reference }.chunked(MOST_AT_ONCE).forEach { deleteAll(it) }
         deleteProfile(userId)
@@ -45,12 +51,8 @@ class PersonRemover(private val database: Database) {
         }.await()
     }
 
-    /** Nobody is left to run the events they own, so those are removed. The ones they help with go on. */
-    private suspend fun stopOrganizing(event: Event, userId: String) {
-        val change = if (event.ownerId == userId) "removed" to true else "organizerIds" to FieldValue.arrayRemove(userId)
-        database.firestore.runTransaction { transaction ->
-            transaction.update(database.events.document(event.id), change.first, change.second)
-        }.await()
+    private suspend fun change(event: Event, field: String, value: Any) {
+        database.firestore.runTransaction { it.update(database.events.document(event.id), field, value) }.await()
     }
 
     private suspend fun deleteAll(places: List<DocumentReference>) {
@@ -71,6 +73,9 @@ class PersonRemover(private val database: Database) {
         const val MOST_AT_ONCE = 400
     }
 }
+
+/** Whether nobody else could go on with this event: they own it, or the owner left and they're the last one. */
+internal fun Event.belongsTo(userId: String): Boolean = ownerId == userId || organizerIds == listOf(userId)
 
 /** The event's count that includes someone with this status. Someone who was cancelled isn't in either. */
 internal val EntryStatus.countedIn: String?

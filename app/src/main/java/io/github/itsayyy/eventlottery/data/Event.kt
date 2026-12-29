@@ -48,6 +48,9 @@ fun Event.registrationAt(now: Instant): Registration = when {
     else -> Registration.Open
 }
 
+/** One without an end time is over once it starts. A weekly one never is, because nobody says when it stops. */
+fun Event.isOver(now: Instant): Boolean = !repeatsWeekly && now >= (endsAt ?: startsAt).toInstant()
+
 val Event.freeSpots: Int get() = spots - takenSpots
 
 /** The last moment [entry] can accept its spot, or null if that person wasn't picked. */
