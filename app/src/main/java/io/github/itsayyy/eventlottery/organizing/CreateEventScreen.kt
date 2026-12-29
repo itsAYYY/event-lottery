@@ -3,12 +3,12 @@ package io.github.itsayyy.eventlottery.organizing
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import io.github.itsayyy.eventlottery.data.eventLink
 import io.github.itsayyy.eventlottery.navigation.CreateEvent
 import io.github.itsayyy.eventlottery.navigation.EventPage
 import io.github.itsayyy.eventlottery.navigation.MyProfile
@@ -54,18 +54,25 @@ private fun Ready(state: CreateEventState, navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val form = state.filled.form
-    val code = remember(state.eventId, form.inviteOnly) { codeSquares(state.eventId, form.inviteOnly) }
     val opensOn = form.opensOn?.takeIf { it > LocalDate.now() }
     EventReadyPage(
         face = form.cardFace(state.eventId),
-        code = code,
+        code = if (form.inviteOnly) inviteCodeFor(state.eventId) else ShownCode.Works(eventLink(state.eventId)),
+        isPrivate = form.inviteOnly,
         opensAt = opensOn?.atStartOfDay(ZoneId.systemDefault())?.toInstant(),
         taps = EventReadyTaps(
             onBack = { navController.popBackStack() },
-            onShare = { if (code != null) scope.launch { context.shareCode(form.name.trim(), code) } },
+            onShare = { scope.launch { context.shareCode(form.name.trim(), codeSquares(eventLink(state.eventId))) } },
             onSeeEvent = {
                 navController.navigate(EventPage(state.eventId)) { popUpTo<CreateEvent> { inclusive = true } }
             },
         ),
     )
+}
+
+@Composable
+private fun inviteCodeFor(eventId: String): ShownCode {
+    val model: InviteCodeViewModel = viewModel(key = eventId, factory = InviteCodeViewModel.factory(eventId))
+    val code by model.code.collectAsStateWithLifecycle()
+    return code
 }

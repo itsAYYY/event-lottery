@@ -35,7 +35,7 @@
 
     <string name="create_extras">Anything else?</string>
     <string name="switch_private">Private event</string>
-    <string name="switch_private_details">It won\'t be in What\'s on, and people need an invite</string>
+    <string name="switch_private_details">It won\'t be in What\'s on, and people need an invite or its QR code</string>
     <string name="switch_location">Ask for location</string>
     <string name="switch_location_details">You see on a map roughly where people joined from</string>
     <string name="switch_verified">Verified accounts only</string>
@@ -75,7 +75,9 @@
     <!-- %s is the event's name. -->
     <string name="ready_title">%s is ready</string>
     <string name="ready_public">It\'s in What\'s on now. Scanning this code opens it too.</string>
-    <string name="ready_private">It\'s hidden from What\'s on. People need an invite to join.</string>
+    <string name="ready_private">It\'s hidden from What\'s on. This code invites whoever scans it, and changes every 10 minutes.</string>
+    <string name="ready_private_offline">It\'s hidden from What\'s on. You\'re offline, so its code can\'t show yet.</string>
+    <string name="ready_private_no_code">It\'s hidden from What\'s on. Its code won\'t load yet, but we\'re still trying.</string>
     <!-- %s is a day, like Monday, Jan 4. -->
     <string name="ready_opens">Joining opens %s.</string>
     <string name="ready_turn">Turn the card over</string>
