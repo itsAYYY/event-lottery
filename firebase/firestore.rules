@@ -102,6 +102,41 @@ service cloud.firestore {
       );
     }
 
+    // ---------- Handing over an event ----------
+
+    function handoverPath(eventId) {
+      return /databases/$(database)/documents/handovers/$(eventId);
+    }
+
+    // Who is asked to take over the event right now, or '' for nobody. There's no server that could ask the next
+    // one, so it follows from the saved times. The people take turns of answerHours each, from turnStartedAt on.
+    // Someone who isn't a co-organizer anymore is skipped, and the next one can answer right away.
+    function whoseTurn(handover, event) {
+      return event.removed || request.time >= event.startsAt ? ''
+        : isAsked(handover, event, 0) ? handover.people[0]
+        : isAsked(handover, event, 1) ? handover.people[1]
+        : isAsked(handover, event, 2) ? handover.people[2]
+        : '';
+    }
+
+    // Whether this person can still answer. whoseTurn takes the first one who can.
+    function isAsked(handover, event, place) {
+      return place >= handover.turn
+        && place < handover.people.size()
+        && handover.people[place] in event.organizerIds
+        && request.time < handover.turnStartedAt + duration.value((place - handover.turn + 1) * handover.answerHours, 'h');
+    }
+
+    // Not when the event has started. Then the asking stops, and the event goes ahead.
+    function everyoneSaidNo(handover, event) {
+      return !event.removed && request.time < event.startsAt && whoseTurn(handover, event) == '';
+    }
+
+    // An owner who deleted their profile isn't an organizer anymore, but the event remembers who it was.
+    function ownerLeft(event) {
+      return !(event.ownerId in event.organizerIds);
+    }
+
     match /admins/{uid} {
       // Nobody can make themselves an admin from the app. This list is only changed in the Firebase console.
       allow get: if isMe(uid) || isAdmin();
@@ -174,7 +209,26 @@ service cloud.firestore {
             && alert.sentAt == request.time
             && alert.readAt == null
             && alert.eventName == eventBefore(alert.eventId).name
-            && sentProperly(alert);
+            && (sentProperly(alert) || isAboutHandover(alert));
+        }
+
+        // Without a server, whichever phone notices first writes these. It doesn't matter who, because the
+        // handover decides who gets one, when, and what it says.
+        function isAboutHandover(alert) {
+          let handover = getAfter(handoverPath(alert.eventId)).data;
+          let event = eventAfter(alert.eventId);
+          return alert.logId == handover.logId && (
+            (alert.kind == 'HANDOVER'
+              && alertId == handover.logId
+              && alert.text == handover.askText
+              && uid == whoseTurn(handover, event))
+            || (alert.kind == 'HANDOVER_REFUSED'
+              && alertId == 'refused-' + handover.logId
+              && alert.text == handover.refusedText
+              && uid == event.ownerId
+              && !ownerLeft(event)
+              && everyoneSaidNo(handover, event))
+          );
         }
 
         // Moves along, word for word, when someone logs in.
@@ -226,14 +280,100 @@ service cloud.firestore {
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.senderName == profileAfter(request.auth.uid).name
         && request.resource.data.eventName == eventBefore(request.resource.data.eventId).name
-        && request.resource.data.kind in ['CHOSEN', 'NOT_CHOSEN', 'WAITING_LIST_INVITE', 'CO_ORGANIZER_INVITE', 'MESSAGE']
-        && request.resource.data.audience in ['WAITING', 'SELECTED', 'CANCELLED', 'INVITED']
+        && request.resource.data.kind in ['CHOSEN', 'NOT_CHOSEN', 'WAITING_LIST_INVITE', 'CO_ORGANIZER_INVITE', 'MESSAGE', 'HANDOVER', 'EVENT_REMOVED']
+        && request.resource.data.audience in ['WAITING', 'SELECTED', 'CANCELLED', 'INVITED', 'CO_ORGANIZERS', 'EVERYONE']
         && text(request.resource.data.text, 500)
         && request.resource.data.recipients is int
         && request.resource.data.recipients > 0
         && request.resource.data.sentAt == request.time;
       // A log that can be edited isn't a log.
       allow update, delete: if false;
+    }
+
+    match /handovers/{eventId} {
+      function handoverFields() {
+        return ['people', 'answerHours', 'turn', 'turnStartedAt', 'askText', 'refusedText', 'logId'];
+      }
+
+      function starts(handover) {
+        let event = eventBefore(eventId);
+        return isMe(event.ownerId)
+          && !ownerLeft(event)
+          && !event.removed
+          && handover.keys().hasAll(handoverFields())
+          && handover.keys().hasOnly(handoverFields())
+          && handover.people is list
+          && handover.people.size() >= 1 && handover.people.size() <= 3
+          && handover.people.toSet().size() == handover.people.size()
+          && event.organizerIds.hasAll(handover.people)
+          && !(event.ownerId in handover.people)
+          && handover.answerHours is int && handover.answerHours >= 1
+          && handover.turn == 0
+          && handover.turnStartedAt == request.time
+          // Everyone has to get their whole time before the event starts.
+          && request.time + duration.value(handover.people.size() * handover.answerHours, 'h') <= event.startsAt
+          && text(handover.askText, 500)
+          && text(handover.refusedText, 500)
+          && isLogged(handover);
+      }
+
+      function isLogged(handover) {
+        let log = getAfter(/databases/$(database)/documents/alertLog/$(handover.logId)).data;
+        return log.kind == 'HANDOVER'
+          && log.eventId == eventId
+          && log.senderId == request.auth.uid
+          && log.text == handover.askText;
+      }
+
+      // The next one gets their whole time from now on.
+      function saysNo() {
+        let turn = request.resource.data.turn;
+        return onlyChanges(['turn', 'turnStartedAt'])
+          && whoseTurn(resource.data, eventBefore(eventId)) == request.auth.uid
+          && turn > resource.data.turn && turn <= resource.data.people.size()
+          && resource.data.people[turn - 1] == request.auth.uid
+          && request.resource.data.turnStartedAt == request.time;
+      }
+
+      // Someone who is on the list logs in to an account they had before. The account takes their place.
+      function placeComesAlong() {
+        let phone = phoneMovingToMe();
+        return onlyChanges(['people'])
+          && agreedToMove(phone)
+          && !(request.auth.uid in resource.data.people)
+          && request.auth.uid in eventAfter(eventId).organizerIds
+          && !isMe(eventAfter(eventId).ownerId)
+          && request.resource.data.people.size() == resource.data.people.size()
+          && isSamePlace(phone, 0) && isSamePlace(phone, 1) && isSamePlace(phone, 2);
+      }
+
+      function isSamePlace(phone, place) {
+        let before = resource.data.people;
+        return place >= before.size()
+          || request.resource.data.people[place] == (before[place] == phone ? request.auth.uid : before[place]);
+      }
+
+      // Co-organizers can't tell that there's a handover before it's their turn, because "not yet" and "there is
+      // none" are refused in the same way. Once nobody is asked anymore, their phones have to see how it ended.
+      function mayRead(event) {
+        return isMe(event.ownerId)
+          || (resource != null && whoseTurn(resource.data, event) == request.auth.uid)
+          || (resource != null && request.auth.uid in event.organizerIds && whoseTurn(resource.data, event) == '');
+      }
+
+      allow get: if signedIn() && (
+        mayRead(eventBefore(eventId))
+        || (phoneMovingToMe() in resource.data.people && agreedToMove(phoneMovingToMe()))
+      );
+      allow create: if starts(request.resource.data);
+      // Starting again replaces the one that was there.
+      allow update: if starts(request.resource.data) || saysNo() || placeComesAlong();
+      // The owner can cancel, and accepting makes someone the owner. After the event has started it's only in the
+      // way, so any organizer's phone may tidy it up.
+      allow delete: if signedIn() && (
+        (isMe(eventAfter(eventId).ownerId) && !ownerLeft(eventAfter(eventId)))
+        || (isOrganizer(eventId) && request.time >= eventBefore(eventId).startsAt)
+      );
     }
 
     match /posters/{eventId} {
@@ -323,7 +463,9 @@ service cloud.firestore {
       }
 
       function removesOrganizers(before, after) {
-        return after.size() < before.size() && resource.data.ownerId in after && before.hasAll(after);
+        return after.size() < before.size()
+          && (resource.data.ownerId in after || ownerLeft(resource.data))
+          && before.hasAll(after);
       }
 
       function addsOneOrganizer(before, after) {
@@ -337,13 +479,13 @@ service cloud.firestore {
         let before = resource.data;
         let after = request.resource.data;
         return request.auth.uid in before.organizerIds
+          && (after.removed == before.removed || (isOwner() && after.removed))
           && validEvent(after)
           && after.ownerId == before.ownerId
           && after.ownerName == before.ownerName
           && after.createdAt == before.createdAt
           && organizersStayFair()
           && after.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
-          && (after.removed == before.removed || (isOwner() && after.removed))
           && (after.drawnAt == before.drawnAt || drawsNow(before, after))
           // People who were drawn have already been told how long they have.
           && (before.drawnAt == null || after.answerDays == before.answerDays);
@@ -357,12 +499,43 @@ service cloud.firestore {
           && after.waitingCount < before.waitingCount;
       }
 
-      // Someone who deletes their profile stops helping. The owner can't leave their own event.
+      // Co-organizers can stop helping. The owner has to hand the event over first, and when the owner has left,
+      // the last one has to take it down.
       function stopsHelping() {
         return onlyChanges(['organizerIds'])
           && !isOwner()
           && request.auth.uid in resource.data.organizerIds
+          && request.resource.data.organizerIds.size() > 0
           && request.resource.data.organizerIds == resource.data.organizerIds.removeAll([request.auth.uid]);
+      }
+
+      // Whoever is asked right now can say yes. The old owner stays on as a co-organizer.
+      function takesOver() {
+        let me = request.auth.uid;
+        return onlyChanges(['ownerId', 'ownerName', 'organizerIds'])
+          && whoseTurn(get(handoverPath(eventId)).data, resource.data) == me
+          && !existsAfter(handoverPath(eventId))
+          && request.resource.data.ownerId == me
+          && request.resource.data.ownerName == profileAfter(me).name
+          && request.resource.data.organizerIds == [me].concat(resource.data.organizerIds.removeAll([me]));
+      }
+
+      // An owner who deletes their profile. Someone has to be asked at that moment, or nobody would be left to run
+      // the event.
+      function ownerLeaves() {
+        return onlyChanges(['organizerIds'])
+          && isOwner()
+          && request.resource.data.organizerIds == resource.data.organizerIds.removeAll([request.auth.uid])
+          && whoseTurn(getAfter(handoverPath(eventId)).data, request.resource.data) != '';
+      }
+
+      // An event without an owner comes down once everyone said no, or when its last organizer wants to stop.
+      function comesDownWithoutOwner() {
+        return onlyChanges(['removed'])
+          && request.resource.data.removed == true
+          && ownerLeft(resource.data)
+          && request.auth.uid in resource.data.organizerIds
+          && (resource.data.organizerIds.size() == 1 || everyoneSaidNo(getAfter(handoverPath(eventId)).data, resource.data));
       }
 
       function acceptsCoOrganizerInvite() {
@@ -490,8 +663,10 @@ service cloud.firestore {
         && request.resource.data.removed == false
         && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
         && request.resource.data.createdAt == request.time;
+      // The small checks come first. Firestore gives up after 1000 steps, and organizerEdit takes a lot of them.
       allow update: if signedIn()
-        && (followsMyName() || stopsHelping() || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry()
+        && (followsMyName() || stopsHelping() || takesOver() || ownerLeaves() || comesDownWithoutOwner()
+          || organizerEdit() || acceptsCoOrganizerInvite() || countsFollowMyEntry()
           || eventComesAlong() || countsLoseMyPhonesEntry() || adminEdit());
       // Events are marked as removed, never deleted, so the people who joined can still see what happened.
       allow delete: if false;
@@ -741,6 +916,28 @@ service cloud.firestore {
             );
         }
 
+        // An owner who hands over their event becomes a co-organizer. Those all have an invite that they accepted,
+        // which is where the other organizers get their name from.
+        function wasTheOwner(invite) {
+          let event = eventBefore(eventId);
+          return uid == event.ownerId
+            && !isMe(uid)
+            && isMe(eventAfter(eventId).ownerId)
+            && uid in eventAfter(eventId).organizerIds
+            && invite.keys().hasAll(inviteFields())
+            && invite.keys().hasOnly(inviteFields())
+            && invite.userId == uid
+            && invite.eventId == eventId
+            && invite.eventName == event.name
+            && invite.name == event.ownerName
+            && invite.kind == 'CO_ORGANIZER'
+            && invite.status == 'ACCEPTED'
+            && invite.invitedBy == request.auth.uid
+            && invite.invitedAt == request.time
+            && invite.answeredAt == request.time
+            && invite.code == null;
+        }
+
         function inviteComesAlong() {
           let phone = invitePath(eventId, phoneMovingToMe());
           return isMe(uid)
@@ -751,10 +948,11 @@ service cloud.firestore {
         }
 
         allow read: if isMe(uid) || isOrganizer(eventId) || isAdmin();
-        allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data) || scannedACode(request.resource.data));
+        allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data) || scannedACode(request.resource.data)
+          || wasTheOwner(request.resource.data));
         // Someone who said no can be invited again, or scan a new code.
         allow update: if (isMe(uid) && (answers() || inviteComesAlong()))
-          || (signedIn() && (invites(request.resource.data) || scannedACode(request.resource.data)));
+          || (signedIn() && (invites(request.resource.data) || scannedACode(request.resource.data) || wasTheOwner(request.resource.data)));
         allow delete: if isMe(uid) || agreedToMove(uid) || isAdmin() || isOrganizer(eventId);
       }
 

@@ -41,7 +41,12 @@ class PhoneNotifications(private val context: Context) {
             show(alert.id, alert.eventId, context.getString(R.string.notification_invited, alert.eventName), alert.text)
         AlertKind.CO_ORGANIZER_INVITE ->
             show(alert.id, alert.eventId, context.getString(R.string.notification_help, alert.eventName), alert.text)
-        AlertKind.MESSAGE -> show(alert.id, alert.eventId, title = alert.eventName, text = alert.text)
+        AlertKind.HANDOVER ->
+            show(alert.id, alert.eventId, context.getString(R.string.notification_handover, alert.eventName), alert.text)
+        AlertKind.EVENT_REMOVED ->
+            show(alert.id, alert.eventId, context.getString(R.string.notification_removed, alert.eventName), alert.text)
+        AlertKind.MESSAGE, AlertKind.HANDOVER_REFUSED ->
+            show(alert.id, alert.eventId, title = alert.eventName, text = alert.text)
     }
 
     /** For someone who saw that they were picked, and hasn't answered. */

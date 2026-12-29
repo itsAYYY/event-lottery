@@ -8,6 +8,8 @@
     <string name="notification_drawn_details">%s. Your card is waiting for you.</string>
     <string name="notification_invited">You\'re invited to %s</string>
     <string name="notification_help">Want to help run %s?</string>
+    <string name="notification_handover">Want to take over %s?</string>
+    <string name="notification_removed">%s was taken down</string>
 
     <!-- A day before the time to accept a spot runs out. %s is like "1 day". -->
     <string name="reminder_accept">%s left to answer</string>

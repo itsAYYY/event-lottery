@@ -37,6 +37,9 @@ class RulesMatchTest {
     fun alertLog() = assertSameFields("match /alertLog/{logId}", AlertLogLine::class.java)
 
     @Test
+    fun handovers() = assertSameFields("function handoverFields()", Handover::class.java)
+
+    @Test
     fun comments() = assertSameFields("match /comments/{commentId}", Comment::class.java)
 
     /** Compares a class with the first list of names in the rules after [marker]. */

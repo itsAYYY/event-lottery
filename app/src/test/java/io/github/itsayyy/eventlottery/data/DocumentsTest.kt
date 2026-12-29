@@ -113,6 +113,13 @@ class DocumentsTest {
     }
 
     @Test
+    fun handover() {
+        val handover = Handover("swim", listOf("omar", "ana"), 6, 1, moment, "Can you take over?", "Nobody could.", "one")
+        assertEquals(handover, savedAndReadBack(handover))
+        assertEquals(FieldValue.serverTimestamp(), saved(Handover())["turnStartedAt"])
+    }
+
+    @Test
     fun newAlertsAndInvitesLeaveTheTimeToTheServer() {
         fun timeOf(document: Any, field: String) = (CustomClassMapper.convertToPlainJavaTypes(document) as Map<*, *>)[field]
         assertEquals(FieldValue.serverTimestamp(), timeOf(Alert(), "sentAt"))

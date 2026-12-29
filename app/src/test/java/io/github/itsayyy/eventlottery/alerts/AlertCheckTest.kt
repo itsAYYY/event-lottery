@@ -95,6 +95,18 @@ class AlertCheckTest {
     }
 
     @Test
+    fun handingOverAndTakingDownSayWhatHappened() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        ana.check()
+        givenAlert(alert("over", AlertKind.HANDOVER, minutesAgo = 3))
+        givenAlert(alert("refused", AlertKind.HANDOVER_REFUSED, minutesAgo = 2))
+        givenAlert(alert("down", AlertKind.EVENT_REMOVED, minutesAgo = 1))
+        ana.check()
+        val titles = setOf("Want to take over Learn to swim?", "Learn to swim", "Learn to swim was taken down")
+        assertEquals(titles, shown().map { it.title }.toSet())
+    }
+
+    @Test
     fun tappingOneOpensItsEvent() = runForReal {
         val ana = firebase.personCalled("Ana")
         ana.check()
