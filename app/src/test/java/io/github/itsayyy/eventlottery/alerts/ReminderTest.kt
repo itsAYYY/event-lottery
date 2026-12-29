@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import com.google.firebase.Timestamp
 import io.github.itsayyy.eventlottery.PretendFirebase
+import io.github.itsayyy.eventlottery.data.Alert
+import io.github.itsayyy.eventlottery.data.AlertKind
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
@@ -98,9 +100,9 @@ class ReminderTest {
         givenPicked()
         firebase.personCalled("Ana").checkAt(lastDay)
         val extras = shown().single().extras
-        assertEquals("Your card is still waiting", extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("You haven't turned your card yet", extras.getString(Notification.EXTRA_TITLE))
         assertEquals(
-            "Learn to swim. Turn it over by ${deadline.dayText()} at ${deadline.timeText()}.",
+            "Learn to swim. If you got a spot, answer by ${deadline.dayText()} at ${deadline.timeText()}.",
             extras.getString(Notification.EXTRA_TEXT),
         )
     }
@@ -110,9 +112,9 @@ class ReminderTest {
         givenPicked(seenDrawAt = pickedAt.saved())
         firebase.personCalled("Ana").checkAt(lastDay)
         val extras = shown().single().extras
-        assertEquals("Still want your spot?", extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("1 day left to answer", extras.getString(Notification.EXTRA_TITLE))
         assertEquals(
-            "Learn to swim. Accept by ${deadline.dayText()} at ${deadline.timeText()}, or you lose it.",
+            "Learn to swim. Accept by ${deadline.dayText()} at ${deadline.timeText()}, or you lose your spot.",
             extras.getString(Notification.EXTRA_TEXT),
         )
     }
@@ -143,5 +145,60 @@ class ReminderTest {
         givenPicked()
         firebase.personCalled("Ana", wantsNotifications = false).checkAt(lastDay)
         assertEquals(0, shown().size)
+    }
+
+    /** Ana wasn't picked, and her phone heard about the draw while the app was closed. */
+    private suspend fun givenNotPicked(event: Event = swim, seenDrawAt: Timestamp? = null): PretendFirebase.Phone {
+        val ana = firebase.personCalled("Ana")
+        ana.checkAt(pickedAt)
+        firebase.given("events/swim", event.copy(waitingCount = 1, drawnAt = pickedAt.saved()))
+        val entry = Entry("ana", "swim", "Ana", "ana@example.com", joinedAt = (pickedAt - Duration.ofDays(4)).saved(), seenDrawAt = seenDrawAt)
+        firebase.given("events/swim/entries/ana", entry)
+        firebase.given("users/ana/alerts/one", Alert("one", AlertKind.NOT_CHOSEN, "swim", "Learn to swim", "Not this time.", "one", pickedAt.saved()))
+        ana.checkAt(pickedAt + Duration.ofMinutes(10))
+        phonesList.cancelAll()
+        return ana
+    }
+
+    @Test
+    fun someoneWhoWasNotPickedGetsTheSameReminderAtTheSameTime() = runForReal {
+        val ana = givenNotPicked()
+        ana.checkAt(lastDay - Duration.ofMillis(1))
+        assertEquals("a moment too early", 0, shown().size)
+        ana.checkAt(lastDay)
+        val extras = shown().single().extras
+        assertEquals("You haven't turned your card yet", extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(
+            "Learn to swim. If you got a spot, answer by ${deadline.dayText()} at ${deadline.timeText()}.",
+            extras.getString(Notification.EXTRA_TEXT),
+        )
+        phonesList.cancelAll()
+        ana.checkAt(lastDay + Duration.ofMinutes(15))
+        assertEquals("and only once", 0, shown().size)
+    }
+
+    @Test
+    fun someoneWhoSawThatTheyWereNotPickedIsLeftAlone() = runForReal {
+        givenNotPicked(seenDrawAt = pickedAt.saved()).checkAt(lastDay)
+        assertEquals(0, shown().size)
+    }
+
+    @Test
+    fun aLaterDrawMovesTheReminderForThoseWhoWereNotPicked() = runForReal {
+        val ana = givenNotPicked()
+        val secondDraw = pickedAt + Duration.ofDays(1)
+        firebase.given("events/swim", swim.copy(waitingCount = 1, drawnAt = secondDraw.saved()))
+        ana.checkAt(lastDay)
+        assertEquals("a day before the first deadline", 0, shown().size)
+        ana.checkAt(lastDay + Duration.ofDays(1))
+        assertEquals("a day before the second", 1, shown().size)
+    }
+
+    @Test
+    fun someonePickedInALaterDrawGetsOnlyOneReminder() = runForReal {
+        val ana = givenNotPicked()
+        givenPicked(swim.copy(drawnAt = pickedAt.saved()))
+        ana.checkAt(lastDay)
+        assertEquals(1, shown().size)
     }
 }
