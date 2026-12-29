@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.organizing
 
+import io.github.itsayyy.eventlottery.card.PosterPlacement
 import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
@@ -29,9 +30,12 @@ class WithoutConnectionTest {
     }
 
     @Test
-    fun savingAPosterSaysThereIsNoConnection() = runForReal {
+    fun savingMovingOrRemovingAPosterSaysThereIsNoConnection() = runForReal {
         val poster = PlacedPoster(PosterPicture(byteArrayOf(1), "#FFFFFF"))
-        assertEquals(noConnection, PosterRepository(phone.database).save("swim", poster))
+        val posters = PosterRepository(phone.database)
+        assertEquals(noConnection, posters.save("swim", poster))
+        assertEquals(noConnection, posters.place("swim", PosterPlacement(), corners = true))
+        assertEquals(noConnection, posters.remove("swim"))
     }
 
     @Test

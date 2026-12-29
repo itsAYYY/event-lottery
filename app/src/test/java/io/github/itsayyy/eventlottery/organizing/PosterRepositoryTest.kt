@@ -65,11 +65,67 @@ class PosterRepositoryTest {
     }
 
     @Test
-    fun onlyOrganizersCanAddOne() = runForReal {
+    fun aNewPictureTakesThePlaceOfTheOldOne() = runForReal {
         firebase.given("events/swim", swim)
-        val phone = firebase.phoneOf("ana")
-        assertEquals(Saving.Failed(Saving.Reason.SomethingElse), phone.posters().save("swim", PlacedPoster(sunset)))
+        val phone = firebase.phoneOf("olga")
+        phone.posters().save("swim", PlacedPoster(sunset, corners = true))
+
+        val pool = PosterPicture(byteArrayOf(4, 5), "#1E3FAE")
+        assertEquals(Saving.Done, phone.posters().save("swim", PlacedPoster(pool)))
+
+        val saved = phone.savedPoster()!!
+        assertArrayEquals(pool.file, saved.image.toBytes())
+        assertEquals("#1E3FAE" to false, saved.background to saved.corners)
+        assertEquals(true, phone.savedEvent()?.hasPoster)
+    }
+
+    @Test
+    fun movingAPosterKeepsItsPicture() = runForReal {
+        firebase.given("events/swim", swim)
+        val phone = firebase.phoneOf("olga")
+        phone.posters().save("swim", PlacedPoster(sunset))
+
+        assertEquals(Saving.Done, phone.posters().place("swim", PosterPlacement(zoom = 2f, x = 1f, y = -4f), corners = true))
+
+        val saved = phone.savedPoster()!!
+        assertEquals(PosterPlacement(2f, 1f, -4f), PosterPlacement(saved.zoom, saved.x, saved.y))
+        assertEquals("#E8502A" to true, saved.background to saved.corners)
+        assertArrayEquals(sunset.file, saved.image.toBytes())
+    }
+
+    @Test
+    fun aPosterThatWasTakenDownCannotBeMoved() = runForReal {
+        firebase.given("events/swim", swim)
+        val answer = firebase.phoneOf("olga").posters().place("swim", PosterPlacement(), corners = false)
+        assertEquals(Saving.Failed(Saving.Reason.EventChanged), answer)
+    }
+
+    @Test
+    fun removingAPosterTakesItOffTheEventToo() = runForReal {
+        firebase.given("events/swim", swim)
+        val phone = firebase.phoneOf("olga")
+        phone.posters().save("swim", PlacedPoster(sunset))
+
+        assertEquals(Saving.Done, phone.posters().remove("swim"))
+
         assertNull(phone.savedPoster())
+        assertEquals(false, phone.savedEvent()?.hasPoster)
+        assertEquals(Saving.Done, phone.posters().remove("swim"))
+    }
+
+    @Test
+    fun onlyOrganizersCanAddMoveOrRemoveOne() = runForReal {
+        firebase.given("events/swim", swim.copy(organizerIds = listOf("olga", "omar")))
+        val refused = Saving.Failed(Saving.Reason.SomethingElse)
+        val ana = firebase.phoneOf("ana")
+        assertEquals(refused, ana.posters().save("swim", PlacedPoster(sunset)))
+
+        val omar = firebase.phoneOf("omar")
+        assertEquals(Saving.Done, omar.posters().save("swim", PlacedPoster(sunset)))
+        assertEquals(refused, ana.posters().place("swim", PosterPlacement(zoom = 3f), corners = true))
+        assertEquals(refused, ana.posters().remove("swim"))
+        assertEquals(1f, omar.savedPoster()?.zoom)
+        assertEquals(true, omar.savedEvent()?.hasPoster)
     }
 
     @Test
