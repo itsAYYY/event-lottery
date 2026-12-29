@@ -31,6 +31,9 @@ class Database(val firestore: FirebaseFirestore) {
 
     fun invite(eventId: String, userId: String): DocumentReference = invites(eventId).document(userId)
 
+    /** The QR codes of a private event. Each one's ID is its secret. */
+    fun codes(eventId: String): CollectionReference = events.document(eventId).collection("codes")
+
     fun comments(eventId: String): CollectionReference = events.document(eventId).collection("comments")
 
     /** The events people see when they browse, with the ones closing soonest first. */

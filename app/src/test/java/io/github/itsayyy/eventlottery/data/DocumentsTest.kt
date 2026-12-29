@@ -67,8 +67,14 @@ class DocumentsTest {
 
     @Test
     fun invite() {
-        val invite = Invite("ana", "swim", "Learn to swim", "Ana", InviteKind.CO_ORGANIZER, InviteStatus.DECLINED, "olga", moment, moment)
+        val invite = Invite("ana", "swim", "Learn to swim", "Ana", InviteKind.CO_ORGANIZER, InviteStatus.DECLINED, "olga", moment, moment, "Qw3rTy")
         assertEquals(invite, savedAndReadBack(invite))
+    }
+
+    @Test
+    fun inviteCode() {
+        val code = InviteCode("olga", "Learn to swim", moment)
+        assertEquals(code, savedAndReadBack(code))
     }
 
     @Test
@@ -95,6 +101,7 @@ class DocumentsTest {
         assertEquals(server, saved(Event())["createdAt"])
         assertEquals(server, saved(Comment())["createdAt"])
         assertEquals(server, saved(Poster())["updatedAt"])
+        assertEquals(server, saved(InviteCode())["createdAt"])
     }
 
     @Test
