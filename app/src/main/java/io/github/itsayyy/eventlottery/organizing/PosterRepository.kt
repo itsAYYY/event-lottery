@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.organizing
 
 import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.card.PosterPlacement
 import io.github.itsayyy.eventlottery.data.Database
@@ -38,6 +39,38 @@ class PosterRepository(private val database: Database) {
                 if (!current.hasPoster) transaction.update(event, "hasPoster", true)
                 Saving.Done
             }
+        }
+    }
+    /** Moves a poster on its card, zooms it, or turns the corners on or off. The picture isn't sent again. */
+    suspend fun place(eventId: String, placement: PosterPlacement, corners: Boolean): Saving {
+        val poster = database.posters.document(eventId)
+        return database.saveOnline { transaction ->
+            // An admin can take it down while someone is moving it.
+            if (transaction.get(poster).exists()) {
+                val changes = mapOf(
+                    "zoom" to placement.zoom,
+                    "x" to placement.x,
+                    "y" to placement.y,
+                    "corners" to corners,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+                transaction.update(poster, changes)
+                Saving.Done
+            } else {
+                Saving.Failed(Saving.Reason.EventChanged)
+            }
+        }
+    }
+
+    /** Takes a poster off. The event goes back to a card with a spade. Trying again does no harm. */
+    suspend fun remove(eventId: String): Saving {
+        val event = database.events.document(eventId)
+        return database.saveOnline { transaction ->
+            if (transaction.get(event).toObject<Event>()?.hasPoster == true) {
+                transaction.delete(database.posters.document(eventId))
+                transaction.update(event, "hasPoster", false)
+            }
+            Saving.Done
         }
     }
 }
