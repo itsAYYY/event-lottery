@@ -9,12 +9,13 @@
     <string name="notification_invited">You\'re invited to %s</string>
     <string name="notification_help">Want to help run %s?</string>
 
-    <!-- A day before the time to accept a spot runs out. %1$s is the event's name, %2$s is like "Monday, Jan 4 at 9:00 AM". -->
-    <string name="reminder_accept">Still want your spot?</string>
-    <string name="reminder_accept_details">%1$s. Accept by %2$s, or you lose it.</string>
-    <!-- For someone who hasn't turned their card yet, so it can't say that they were picked. -->
-    <string name="reminder_turn">Your card is still waiting</string>
-    <string name="reminder_turn_details">%1$s. Turn it over by %2$s.</string>
+    <!-- A day before the time to accept a spot runs out. %s is like "1 day". -->
+    <string name="reminder_accept">%s left to answer</string>
+    <!-- %1$s is the event's name, %2$s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="reminder_accept_details">%1$s. Accept by %2$s, or you lose your spot.</string>
+    <!-- For everyone who hasn't turned their card, picked or not. So it has to be true for both. -->
+    <string name="reminder_turn">You haven\'t turned your card yet</string>
+    <string name="reminder_turn_details">%1$s. If you got a spot, answer by %2$s.</string>
 
     <color name="notification">#2743C4</color>
 </resources>

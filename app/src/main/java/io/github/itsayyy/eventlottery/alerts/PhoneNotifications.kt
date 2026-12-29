@@ -16,6 +16,8 @@ import io.github.itsayyy.eventlottery.data.AlertKind
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.eventLink
 import io.github.itsayyy.eventlottery.finding.dayText
+import io.github.itsayyy.eventlottery.finding.numberText
+import io.github.itsayyy.eventlottery.finding.timeLeft
 import io.github.itsayyy.eventlottery.finding.timeText
 import java.time.Instant
 
@@ -42,24 +44,26 @@ class PhoneNotifications(private val context: Context) {
         AlertKind.MESSAGE -> show(alert.id, alert.eventId, title = alert.eventName, text = alert.text)
     }
 
-    /**
-     * Says that the time to accept a spot is running out. Someone who hasn't turned their card yet doesn't
-     * know that they were picked, so for them it only says that the card is still waiting.
-     */
+    /** For someone who saw that they were picked, and hasn't answered. */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    fun remind(event: Event, deadline: Instant, hasSeenResult: Boolean) {
-        val until = context.getString(R.string.day_at_time, deadline.dayText(), deadline.timeText())
-        show(
-            id = "answer ${event.id}",
-            eventId = event.id,
-            title = context.getString(if (hasSeenResult) R.string.reminder_accept else R.string.reminder_turn),
-            text = context.getString(
-                if (hasSeenResult) R.string.reminder_accept_details else R.string.reminder_turn_details,
-                event.name,
-                until,
-            ),
-        )
+    fun remindToAccept(event: Event, now: Instant, deadline: Instant) {
+        val left = timeLeft(now, deadline)
+        val leftText = context.resources.getQuantityString(left.unit, left.amount, numberText(left.amount))
+        val title = context.getString(R.string.reminder_accept, leftText)
+        remind(event, title, context.getString(R.string.reminder_accept_details, event.name, deadline.text()))
     }
+
+    /** For everyone who hasn't turned their card yet, picked or not. So it says nothing about the result. */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    fun remindToTurn(event: Event, deadline: Instant) {
+        val title = context.getString(R.string.reminder_turn)
+        remind(event, title, context.getString(R.string.reminder_turn_details, event.name, deadline.text()))
+    }
+
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    private fun remind(event: Event, title: String, text: String) = show("answer ${event.id}", event.id, title, text)
+
+    private fun Instant.text() = context.getString(R.string.day_at_time, dayText(), timeText())
 
     /** Showing the same [id] again replaces the first one, so nobody sees anything twice. */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)

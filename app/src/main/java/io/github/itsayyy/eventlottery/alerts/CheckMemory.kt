@@ -20,4 +20,14 @@ class CheckMemory(context: Context) {
     fun remindedOf(userId: String): Set<String> = notes.getStringSet("reminded:$userId", null).orEmpty()
 
     fun rememberReminded(userId: String, spots: Set<String>) = notes.edit { putStringSet("reminded:$userId", spots) }
+
+    /** The events whose draw this person wasn't picked in, with the time to look at each one again. */
+    fun unpickedOf(userId: String): Map<String, Instant> =
+        notes.getStringSet("unpicked:$userId", null).orEmpty().associate { saved ->
+            val (eventId, checkAt) = saved.split(' ')
+            eventId to Instant.parse(checkAt)
+        }
+
+    fun rememberUnpicked(userId: String, events: Map<String, Instant>) =
+        notes.edit { putStringSet("unpicked:$userId", events.map { (eventId, checkAt) -> "$eventId $checkAt" }.toSet()) }
 }
