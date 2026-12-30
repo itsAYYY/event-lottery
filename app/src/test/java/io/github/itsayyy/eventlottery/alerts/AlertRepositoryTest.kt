@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,20 +70,20 @@ class AlertRepositoryTest {
     fun anAlertThatWasSeenIsSavedAsRead() = runForReal {
         givenAlert("ana", "one")
         val ana = firebase.phoneOf("ana")
-        ana.alerts.markAsRead(ana.alerts.myAlerts().firstWhere().single())
+        ana.alerts.markAsRead(ana.alerts.myAlerts().firstWhere())
         while (ana.myAlerts().single().readAt == null) delay(50)
     }
 
     @Test
-    fun seeingAnAlertAgainKeepsTheFirstTime() = runForReal {
+    fun seeingAnAlertAgainKeepsTheLastTime() = runForReal {
         givenAlert("ana", "one")
         val ana = firebase.phoneOf("ana")
         val firstTime = (now - Duration.ofMinutes(5)).saved()
         val seen = ana.myAlerts().single().copy(readAt = firstTime)
         firebase.given("users/ana/alerts/one", seen)
-        ana.alerts.markAsRead(seen)
+        ana.alerts.markAsRead(listOf(seen))
         ana.database.firestore.waitForPendingWrites().await()
-        assertEquals(firstTime, ana.myAlerts().single().readAt)
+        assertTrue(checkNotNull(ana.myAlerts().single().readAt) > firstTime)
     }
 
     @Test
@@ -94,7 +95,7 @@ class AlertRepositoryTest {
             val openList = launch { ana.alerts.myAlerts().collect() }
             ana.alerts.myAlerts().firstWhere()
             ana.database.firestore.disableNetwork().await()
-            ana.alerts.markAsRead(alert)
+            ana.alerts.markAsRead(listOf(alert))
             assertNotNull(ana.alerts.myAlerts().firstWhere { it.single().readAt != null }.single().readAt)
             openList.cancel()
         }
