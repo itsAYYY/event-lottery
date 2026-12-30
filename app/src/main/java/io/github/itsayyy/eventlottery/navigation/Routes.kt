@@ -30,6 +30,7 @@ import kotlinx.serialization.Serializable
 // alerts
 @Serializable data object Alerts
 @Serializable data class InvitePeople(val eventId: String)
+@Serializable data class CoOrganizers(val eventId: String)
 @Serializable data class SendMessage(val eventId: String)
 
 // profile
