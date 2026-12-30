@@ -63,6 +63,28 @@ class HandoverTest {
         assertEquals(0, event.mostAnswerHours(people = 1, after(300)))
     }
 
+    /** Weekly swimming lessons that started two days before [noon], so the next one is five days after it. */
+    private val weekly = event.copy(startsAt = after(-48).saved(), repeatsWeekly = true)
+
+    @Test
+    fun aWeeklyEventStartsAgainEveryWeek() {
+        assertEquals("before the first time", after(-48), weekly.nextStart(after(-49)))
+        assertEquals(after(120), weekly.nextStart(after(-48)))
+        assertEquals(after(120), weekly.nextStart(after(119, 59)))
+        assertEquals(after(288), weekly.nextStart(after(120)))
+        assertEquals("once, without the switch", after(-48), weekly.copy(repeatsWeekly = false).nextStart(noon))
+    }
+
+    @Test
+    fun aWeeklyEventIsHandedOverBeforeItsNextTime() {
+        assertEquals(40, weekly.mostAnswerHours(people = 3, noon))
+        assertEquals(Turn.Of("ben", until = after(72)), handover.turnAt(after(48), weekly))
+        val slow = handover.copy(answerHours = 50)
+        assertEquals("their time ends with the start", Turn.Of("ben", until = after(120)), slow.turnAt(after(100), weekly))
+        assertEquals(Turn.Stopped, slow.turnAt(after(120), weekly))
+        assertEquals("and doesn't begin again a week later", Turn.Stopped, slow.turnAt(after(130), weekly))
+    }
+
     @Test
     fun anOwnerWhoLeftIsNotAnOrganizer() {
         assertFalse(event.ownerLeft)
