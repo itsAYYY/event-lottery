@@ -155,6 +155,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
+| Take back a no to an invite | Nothing else. `status` goes back to `PENDING` and `answeredAt` to null |
 | Move an entry to an account | The account's entry, and deleting the phone's. When only one of two can stay, also the count that had the other |
 | Move an event to an account | `organizerIds`, with `ownerId` and `ownerName` for an owner. If the account is in the draw, delete its entry and lower the count |
 | Start a handover | The `alertLog` line, the handover, and the alert for the first person |
