@@ -17,6 +17,7 @@ import io.github.itsayyy.eventlottery.data.turnAt
 import io.github.itsayyy.eventlottery.finding.EventRepository as FindingEvents
 import io.github.itsayyy.eventlottery.finding.KEEP_READY_MILLISECONDS
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.minutes
 import io.github.itsayyy.eventlottery.finding.problem
 import java.time.Clock
@@ -27,9 +28,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -111,7 +114,15 @@ class HandOverViewModel(
     private val tries = MutableStateFlow(1)
     private val picks = MutableStateFlow(Picks())
 
-    private val event = tries.flatMapLatest { event }
+    private val handover: StateFlow<Live<Handover?>> = tries.flatMapLatest { handovers.handover(eventId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+
+    /**
+     * When someone says yes, the old owner can't see the handover anymore. The phone doesn't always hear about the
+     * new owner in that same moment, so it asks for the event again.
+     */
+    private val event = combine(tries, handover.map { it == Live.Failed(Problem.NotAllowed) }.distinctUntilChanged(), ::Pair)
+        .flatMapLatest { event }
 
     private val helpers: Flow<Live<List<Person>>> = this.event
         .mapNotNull { (it as? Live.Here)?.value }
@@ -129,8 +140,6 @@ class HandOverViewModel(
             }
         }
         .onStart { emit(Live.Loading) }
-
-    private val handover = tries.flatMapLatest { handovers.handover(eventId) }
 
     val state: StateFlow<HandOverState> =
         combine(combine(this.event, helpers, handover) { event, helpers, handover -> Triple(event, helpers, handover) }, me, minutes, picks) { (event, helpers, handover), me, now, picks ->
