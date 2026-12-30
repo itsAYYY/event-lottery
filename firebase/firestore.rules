@@ -108,11 +108,19 @@ service cloud.firestore {
       return /databases/$(database)/documents/handovers/$(eventId);
     }
 
+    // When the asking stops, for someone who was asked at askedAt: when the event starts. A weekly one takes place
+    // again and again, so there it's the next time.
+    function askingStops(event, askedAt) {
+      let week = 7 * 24 * 60 * 60 * 1000;
+      return !event.repeatsWeekly || askedAt < event.startsAt ? event.startsAt
+        : askedAt + duration.value(week - (askedAt.toMillis() - event.startsAt.toMillis()) % week, 'ms');
+    }
+
     // Who is asked to take over the event right now, or '' for nobody. There's no server that could ask the next
     // one, so it follows from the saved times. The people take turns of answerHours each, from turnStartedAt on.
     // Someone who isn't a co-organizer anymore is skipped, and the next one can answer right away.
     function whoseTurn(handover, event) {
-      return event.removed || request.time >= event.startsAt ? ''
+      return event.removed || request.time >= askingStops(event, handover.turnStartedAt) ? ''
         : isAsked(handover, event, 0) ? handover.people[0]
         : isAsked(handover, event, 1) ? handover.people[1]
         : isAsked(handover, event, 2) ? handover.people[2]
@@ -129,7 +137,7 @@ service cloud.firestore {
 
     // Not when the event has started. Then the asking stops, and the event goes ahead.
     function everyoneSaidNo(handover, event) {
-      return !event.removed && request.time < event.startsAt && whoseTurn(handover, event) == '';
+      return !event.removed && request.time < askingStops(event, handover.turnStartedAt) && whoseTurn(handover, event) == '';
     }
 
     // An owner who deleted their profile isn't an organizer anymore, but the event remembers who it was.
@@ -311,7 +319,7 @@ service cloud.firestore {
           && handover.turn == 0
           && handover.turnStartedAt == request.time
           // Everyone has to get their whole time before the event starts.
-          && request.time + duration.value(handover.people.size() * handover.answerHours, 'h') <= event.startsAt
+          && request.time + duration.value(handover.people.size() * handover.answerHours, 'h') <= askingStops(event, request.time)
           && text(handover.askText, 500)
           && text(handover.refusedText, 500)
           && isLogged(handover);
@@ -372,7 +380,7 @@ service cloud.firestore {
       // way, so any organizer's phone may tidy it up.
       allow delete: if signedIn() && (
         (isMe(eventAfter(eventId).ownerId) && !ownerLeft(eventAfter(eventId)))
-        || (isOrganizer(eventId) && request.time >= eventBefore(eventId).startsAt)
+        || (isOrganizer(eventId) && request.time >= askingStops(eventBefore(eventId), resource.data.turnStartedAt))
       );
     }
 

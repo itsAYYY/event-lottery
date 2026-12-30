@@ -28,7 +28,7 @@ sealed interface Turn {
 
     data object EveryoneSaidNo : Turn
 
-    /** The event started or was removed, so nobody is asked anymore. */
+    /** The event started (see [nextStart]) or was removed, so nobody is asked anymore. */
     data object Stopped : Turn
 }
 
@@ -37,10 +37,10 @@ sealed interface Turn {
  * runs out. The database rules work it out in the same way, so a phone with the wrong time can't take over.
  */
 fun Handover.turnAt(now: Instant, event: Event): Turn {
-    val eventStart = event.startsAt.toInstant()
-    if (event.removed || now >= eventStart) return Turn.Stopped
     // Null for a moment on the phone that just started it, until the server has filled it in.
     val firstAsked = turnStartedAt?.toInstant() ?: now
+    val eventStart = event.nextStart(firstAsked)
+    if (event.removed || now >= eventStart) return Turn.Stopped
     return people.withIndex().drop(turn).firstNotNullOfOrNull { (place, userId) ->
         val timeIsUp = firstAsked + Duration.ofHours((place - turn + 1L) * answerHours)
         val canAnswer = userId in event.organizerIds && now < timeIsUp
@@ -50,7 +50,7 @@ fun Handover.turnAt(now: Instant, event: Event): Turn {
 
 /** The most hours that each of [people] can get, so that all of them fit before the event starts. Can be 0. */
 fun Event.mostAnswerHours(people: Int, now: Instant): Int =
-    (Duration.between(now, startsAt.toInstant()).toHours() / people).coerceAtLeast(0).toInt()
+    (Duration.between(now, nextStart(now)).toHours() / people).coerceAtLeast(0).toInt()
 
 /** Whether the owner deleted their profile while others were asked to take over. */
 val Event.ownerLeft: Boolean get() = ownerId !in organizerIds
