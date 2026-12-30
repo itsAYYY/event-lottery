@@ -41,6 +41,17 @@ enum class DeclineResult {
     SomethingElse,
 }
 
+/** How taking back a no went. */
+enum class TakeBackResult {
+    /** The invite is open again, so they can still say yes. */
+    OpenAgain,
+
+    /** There's no no to take back. */
+    NoInvite,
+    NoConnection,
+    SomethingElse,
+}
+
 /** How saying yes to helping organize an event went. Everything except [NowOrganizer] left things as they were. */
 enum class HelpResult {
     NowOrganizer,
@@ -123,6 +134,26 @@ class MyInviteRepository(
             }.await()
         } catch (failure: FirebaseFirestoreException) {
             if (failure.problem == Problem.NoConnection) DeclineResult.NoConnection else DeclineResult.SomethingElse
+        }
+    }
+
+    /** Undoes [decline], for someone who tapped the wrong button. */
+    suspend fun takeBackNo(eventId: String): TakeBackResult {
+        val invitePlace = database.invite(eventId, account.userId.first())
+        return try {
+            database.firestore.runTransaction { transaction ->
+                when (transaction.get(invitePlace).toObject<Invite>()?.status) {
+                    InviteStatus.DECLINED -> {
+                        transaction.update(invitePlace, mapOf("status" to InviteStatus.PENDING, "answeredAt" to null))
+                        TakeBackResult.OpenAgain
+                    }
+                    // The organizer asked again in the meantime.
+                    InviteStatus.PENDING -> TakeBackResult.OpenAgain
+                    InviteStatus.ACCEPTED, null -> TakeBackResult.NoInvite
+                }
+            }.await()
+        } catch (failure: FirebaseFirestoreException) {
+            if (failure.problem == Problem.NoConnection) TakeBackResult.NoConnection else TakeBackResult.SomethingElse
         }
     }
 

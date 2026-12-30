@@ -924,6 +924,14 @@ service cloud.firestore {
             );
         }
 
+        // A no can be taken back, because it's easy to tap the wrong button. Then the invite is open again.
+        function takesBackNo() {
+          return onlyChanges(['status', 'answeredAt'])
+            && resource.data.status == 'DECLINED'
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.answeredAt == null;
+        }
+
         // An owner who hands over their event becomes a co-organizer. Those all have an invite that they accepted,
         // which is where the other organizers get their name from.
         function wasTheOwner(invite) {
@@ -959,7 +967,7 @@ service cloud.firestore {
         allow create: if signedIn() && (inviteComesAlong() || invites(request.resource.data) || scannedACode(request.resource.data)
           || wasTheOwner(request.resource.data));
         // Someone who said no can be invited again, or scan a new code.
-        allow update: if (isMe(uid) && (answers() || inviteComesAlong()))
+        allow update: if (isMe(uid) && (answers() || takesBackNo() || inviteComesAlong()))
           || (signedIn() && (invites(request.resource.data) || scannedACode(request.resource.data) || wasTheOwner(request.resource.data)));
         allow delete: if isMe(uid) || agreedToMove(uid) || isAdmin() || isOrganizer(eventId);
       }
