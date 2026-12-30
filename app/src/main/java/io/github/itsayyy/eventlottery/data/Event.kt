@@ -51,6 +51,17 @@ fun Event.registrationAt(now: Instant): Registration = when {
 /** One without an end time is over once it starts. A weekly one never is, because nobody says when it stops. */
 fun Event.isOver(now: Instant): Boolean = !repeatsWeekly && now >= (endsAt ?: startsAt).toInstant()
 
+/**
+ * The first start after [moment] for a weekly event, and the only start for every other one. The database rules
+ * count weeks in the same way. They don't know time zones, so it can be an hour off after the clocks change.
+ */
+fun Event.nextStart(moment: Instant): Instant {
+    val firstStart = startsAt.toInstant()
+    if (!repeatsWeekly || moment < firstStart) return firstStart
+    val weeksSince = Duration.between(firstStart, moment).toDays() / 7
+    return firstStart + Duration.ofDays(7 * (weeksSince + 1))
+}
+
 val Event.freeSpots: Int get() = spots - takenSpots
 
 /** The last moment [entry] can accept its spot, or null if that person wasn't picked. */

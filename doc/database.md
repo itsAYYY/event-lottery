@@ -109,7 +109,7 @@ There's no server that could ask the next person when time runs out. So nobody s
 - **Saying no** moves `turn` past them and restarts the clock, so the next one gets their whole time.
 - **Saying yes** makes them the owner and deletes the handover. The old owner becomes a co-organizer, with an accepted invite like the others have.
 - **Everyone said no:** the event stays with its owner, who gets an alert. If the owner has deleted their profile, the event comes down, and everyone who joined gets an alert.
-- **The event starts:** the asking stops, whatever the times say, and the event goes ahead. It goes by `startsAt` as it is now, so moving the date counts.
+- **The event starts:** the asking stops, whatever the times say, and the event goes ahead. It goes by `startsAt` as it is now, so moving the date counts. For a weekly event it's the next time it takes place, so one that has been running for a while can still be handed over.
 
 The alerts for a turn that starts because time ran out are written by the phone they're for, the next time it looks. `HandoverCheck` does that, and it also takes the event down when it has to.
 
