@@ -3,6 +3,7 @@ package io.github.itsayyy.eventlottery.organizing
 import com.google.firebase.firestore.toObject
 import io.github.itsayyy.eventlottery.PretendFirebase
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.runForReal
 import java.io.File
 import java.time.Clock
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -110,6 +112,26 @@ class CreateEventViewModelTest {
         assertTrue(model.back())
         assertFalse(model.back())
         assertEquals("Chess night", model.state.value.filled.form.name)
+    }
+
+    @Test
+    fun aPosterIsKeptWithTheDraftAndSavedWithTheEvent() = runForReal {
+        firebase.given("users/olga", olga)
+        val phone = firebase.phoneOf("olga")
+        val sunset = PlacedPoster(PosterPicture(byteArrayOf(1, 2, 3), "#E8502A"), corners = true)
+        val first = phone.model()
+        first.fillIn()
+        first.setPoster(sunset)
+        waitFor { File(folder.root, "event-draft-olga.webp").exists() && "#E8502A" in draft.readText() }
+
+        val again = phone.model()
+        assertEquals(true, again.state.first { it.wasKept }.poster?.corners)
+        again.create()
+        val done = again.state.first { it.progress == Progress.Done }
+
+        val saved = phone.database.posters.document(done.eventId).get().await().toObject(Poster::class.java)
+        assertArrayEquals(byteArrayOf(1, 2, 3), saved?.image?.toBytes())
+        waitFor { !File(folder.root, "event-draft-olga.webp").exists() }
     }
 
     @Test

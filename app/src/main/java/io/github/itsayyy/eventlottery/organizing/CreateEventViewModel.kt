@@ -30,6 +30,7 @@ sealed interface Progress {
 data class CreateEventState(
     val eventId: String,
     val filled: FormState,
+    val poster: PlacedPoster? = null,
     /** Whether there's anything worth keeping when the organizer leaves. */
     val isTouched: Boolean = false,
     /** This was started earlier, so it can also be cleared. */
@@ -67,6 +68,11 @@ class CreateEventViewModel(
 
     fun change(change: EventForm.() -> EventForm) = edit { it.change(change) }
 
+    /** Adds, moves or changes the poster, or takes it off when it's null. */
+    fun setPoster(poster: PlacedPoster?) = _state.update { state ->
+        if (state.isSettled) state else state.copy(poster = poster, isTouched = true, progress = Progress.Editing)
+    }
+
     fun leaveField(field: Field) = _state.update { it.copy(filled = it.filled.leave(field)) }
 
     fun next() = _state.update { it.copy(filled = it.filled.next(::findProblems)) }
@@ -86,8 +92,9 @@ class CreateEventViewModel(
         val stopped = filled.stoppedAtMistake()
         _state.update { it.copy(filled = stopped ?: filled, progress = if (stopped == null) Progress.Busy else Progress.Editing) }
         if (stopped != null) return
+        val poster = _state.value.poster
         viewModelScope.launch {
-            when (val saving = events.create(_state.value.eventId, filled.form.toDraft(clock.zone))) {
+            when (val saving = events.create(_state.value.eventId, filled.form.toDraft(clock.zone), poster)) {
                 Saving.Done -> {
                     _state.update { it.copy(progress = Progress.Done) }
                     drafts.forget(userId.first())
@@ -113,10 +120,16 @@ class CreateEventViewModel(
         CreateEventState(events.newEventId(), FormState(EventForm(opensOn = LocalDate.now(clock))).check(::findProblems))
 
     private fun CreateEventState.continuing(kept: KeptDraft) =
-        copy(eventId = kept.eventId, filled = FormState(kept.form, kept.step).check(::findProblems), isTouched = true, wasKept = true)
+        copy(
+            eventId = kept.eventId,
+            filled = FormState(kept.form, kept.step).check(::findProblems),
+            poster = kept.poster,
+            isTouched = true,
+            wasKept = true,
+        )
 
     private fun CreateEventState.worthKeeping() =
-        if (isTouched && progress != Progress.Done) KeptDraft(eventId, filled.form, filled.step) else null
+        if (isTouched && progress != Progress.Done) KeptDraft(eventId, filled.form, filled.step, poster) else null
 
     companion object {
         val Factory = viewModelFactory {
