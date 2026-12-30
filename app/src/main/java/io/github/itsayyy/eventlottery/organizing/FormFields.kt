@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -89,7 +90,8 @@ internal fun Mistake(text: String?) {
             Modifier.padding(top = 1.dp).size(with(LocalDensity.current) { 19.sp.toDp() }).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text("!", color = colors.page, style = MaterialTheme.typography.labelMedium, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
+            // Only the empty space above and below it is higher than the circle.
+            Text("!", Modifier.wrapContentSize(unbounded = true), colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         Text(text, color = colors.burgundyText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
 import io.github.itsayyy.eventlottery.card.CardFace
@@ -162,8 +162,8 @@ private fun TopBar(title: String, step: FormStep, scroll: ScrollState, statusBar
         Alignment.CenterVertically,
     ) {
         LineIcon(stringResource(R.string.back), onBack, points = BackArrow)
-        // The bar is always as high, so large text gets less space around it instead.
-        Text(title, color = Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge, lineHeight = 22.sp)
+        // The bar never grows. With large text the letters still fit, but not the empty space above and below them.
+        Text(title, Modifier.wrapContentHeight(unbounded = true), Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.weight(1f))
         StepSpades(step)
     }
