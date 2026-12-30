@@ -9,9 +9,8 @@ import io.github.itsayyy.eventlottery.navigation.Placeholder
 import io.github.itsayyy.eventlottery.navigation.SendMessage
 
 /** Alerts, invites and messages. */
-@Suppress("UNUSED_PARAMETER") // The screens will use it to open each other.
 fun NavGraphBuilder.alertScreens(navController: NavController) {
-    composable<Alerts> { Placeholder("Alerts") }
+    composable<Alerts> { AlertsScreen(navController) }
     composable<InvitePeople> { Placeholder("Invite people") }
     composable<SendMessage> { Placeholder("Send a message") }
 }
