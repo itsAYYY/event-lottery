@@ -1,40 +1,28 @@
 package io.github.itsayyy.eventlottery.organizing
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
-import io.github.itsayyy.eventlottery.finding.BackArrow
 import io.github.itsayyy.eventlottery.finding.ButtonLook
-import io.github.itsayyy.eventlottery.finding.LineIcon
+import io.github.itsayyy.eventlottery.finding.ButtonPair
+import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.PageButton
-import io.github.itsayyy.eventlottery.finding.Table
 import io.github.itsayyy.eventlottery.finding.dayText
 import io.github.itsayyy.eventlottery.finding.numberText
-import io.github.itsayyy.eventlottery.theme.Lottery
+import io.github.itsayyy.eventlottery.parts.Ask
+import io.github.itsayyy.eventlottery.parts.NotHereYet
+import io.github.itsayyy.eventlottery.parts.NothingHere
+import io.github.itsayyy.eventlottery.parts.Page
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -53,9 +41,13 @@ fun EditEventPage(state: EditEventState, today: LocalDate, taps: EditEventTaps) 
             taps = taps.form,
             foot = { Foot(state, taps) },
         )
-        EditEventState.Loading -> NothingToEdit(R.string.edit_loading, taps)
-        EditEventState.Unreachable -> NothingToEdit(R.string.edit_unreachable, taps, canRetry = true)
-        EditEventState.NotYours -> NothingToEdit(R.string.edit_not_yours, taps)
+        else -> Page(stringResource(R.string.edit_title), taps.form.onBack) {
+            when (state) {
+                EditEventState.NotYours -> NothingHere(stringResource(R.string.edit_not_yours), stringResource(R.string.edit_not_yours_details))
+                is EditEventState.Unreachable -> NotHereYet(Live.Failed(state.why), stringResource(R.string.the_event), taps.onTryAgain)
+                else -> NotHereYet(Live.Loading, stringResource(R.string.the_event), taps.onTryAgain)
+            }
+        }
     }
 }
 
@@ -80,93 +72,45 @@ private fun Foot(state: EditEventState.Open, taps: EditEventTaps) = FootArea {
         )
     }
     val isBusy = progress == EditProgress.Busy || progress is EditProgress.Done
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (status == null && state.filled.step != FormStep.entries.last()) {
-            PageButton(stringResource(R.string.button_next), ButtonLook.BlueOutline, taps.form.onNext, Modifier.weight(1f), enabled = !isBusy)
-        }
+    val save = @Composable {
         PageButton(
             text = stringResource(if (isBusy) R.string.button_saving else if (status != null) R.string.button_try_again else R.string.button_save),
             look = ButtonLook.Blue,
             onClick = if (progress is EditProgress.NotTold) taps.onTellAgain else taps.onSave,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             enabled = !isBusy,
         )
     }
-}
-
-@Composable
-private fun NothingToEdit(text: Int, taps: EditEventTaps, canRetry: Boolean = false) {
-    Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
-        Box(Modifier.weight(1f)) {
-            Table(height = SMALL_TABLE)
-            LineIcon(stringResource(R.string.back), taps.form.onBack, Modifier.statusBarsPadding().padding(start = 10.dp), BackArrow)
-            Text(
-                stringResource(text),
-                Modifier.statusBarsPadding().padding(start = SIDES, end = SIDES, top = SMALL_TABLE + 24.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.headlineMedium,
-            )
-        }
-        if (canRetry) {
-            FootArea { PageButton(stringResource(R.string.button_try_again), ButtonLook.Blue, taps.onTryAgain, Modifier.fillMaxWidth()) }
-        }
+    if (status == null && state.filled.step != FormStep.entries.last()) {
+        ButtonPair(
+            other = { PageButton(stringResource(R.string.button_next), ButtonLook.BlueOutline, taps.form.onNext, enabled = !isBusy) },
+            main = save,
+        )
+    } else {
+        save()
     }
 }
 
-/** What the sheet over the page can do. */
-class EditQuestionTaps(val onSave: () -> Unit, val onSaveAndTell: () -> Unit, val onLeave: () -> Unit, val onClose: () -> Unit)
-
-@OptIn(ExperimentalMaterial3Api::class)
+/** What to ask before going on, in an [AskSheet][io.github.itsayyy.eventlottery.parts.AskSheet]. */
 @Composable
-fun EditQuestionSheet(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) {
-    ModalBottomSheet(
-        onDismissRequest = taps.onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = Lottery.shapes.sheet,
-        containerColor = Lottery.colors.raised,
-        contentColor = Lottery.colors.text,
-        scrimColor = Color(0x8C140C08),
-        dragHandle = null,
-    ) {
-        EditQuestionContent(question, state, taps)
+internal fun EditQuestion.words(state: EditEventState.Open): Ask = when (this) {
+    EditQuestion.TellPeople -> {
+        val people = state.event.peopleInIt
+        val plans = state.event.toForm(ZoneId.systemDefault()).plansChangedIn(state.filled.form)
+        Ask(
+            title = stringResource(R.string.tell_title),
+            details = pluralStringResource(R.plurals.tell_details, people, numberText(people), plans.text()),
+            yes = stringResource(R.string.tell_yes),
+            no = stringResource(R.string.tell_no),
+        )
     }
-}
-
-@Composable
-internal fun EditQuestionContent(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) {
-    Column(Modifier.navigationBarsPadding().padding(start = SIDES, end = SIDES, top = 28.dp, bottom = 20.dp)) {
-        when (question) {
-            EditQuestion.TellPeople -> {
-                val people = state.event.peopleInIt
-                val plans = state.event.toForm(ZoneId.systemDefault()).plansChangedIn(state.filled.form)
-                Question(
-                    title = stringResource(R.string.tell_title),
-                    details = pluralStringResource(R.plurals.tell_details, people, numberText(people), plans.text()),
-                )
-                Choices(R.string.tell_no, taps.onClose, R.string.tell_yes, taps.onSaveAndTell)
-            }
-            EditQuestion.SaveFirst -> {
-                Question(stringResource(R.string.save_first_title), stringResource(R.string.save_first_details))
-                Choices(R.string.save_first_no, taps.onLeave, R.string.button_save, taps.onSave)
-                TextButton(taps.onClose, Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    Text(stringResource(R.string.save_first_stay), color = Lottery.colors.text, style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Question(title: String, details: String) {
-    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-    Text(details, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge)
-}
-
-@Composable
-private fun Choices(no: Int, onNo: () -> Unit, yes: Int, onYes: () -> Unit) {
-    Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-        PageButton(stringResource(no), ButtonLook.BlueOutline, onNo, Modifier.weight(1f))
-        PageButton(stringResource(yes), ButtonLook.Blue, onYes, Modifier.weight(1.5f))
-    }
+    EditQuestion.SaveFirst -> Ask(
+        title = stringResource(R.string.save_first_title),
+        details = stringResource(R.string.save_first_details),
+        yes = stringResource(R.string.button_save),
+        no = stringResource(R.string.save_first_no),
+        later = stringResource(R.string.save_first_stay),
+    )
 }
 
 /** Like "date", "date and place" or "date, time and place". */

@@ -7,10 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -18,8 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -57,6 +56,7 @@ import io.github.itsayyy.eventlottery.card.EventCard
 import io.github.itsayyy.eventlottery.card.rememberCardLight
 import io.github.itsayyy.eventlottery.finding.BackArrow
 import io.github.itsayyy.eventlottery.finding.ButtonLook
+import io.github.itsayyy.eventlottery.finding.ButtonPair
 import io.github.itsayyy.eventlottery.finding.LineIcon
 import io.github.itsayyy.eventlottery.finding.PageButton
 import io.github.itsayyy.eventlottery.finding.Slam
@@ -74,6 +74,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class EventReadyTaps(val onBack: () -> Unit, val onShare: () -> Unit, val onSeeEvent: () -> Unit)
+
+/** Longer names than this get smaller letters, so the rest of the page still shows. */
+private const val LONG_NAME = 24
 
 /** One card unit, the same as on the event's own page, where the card goes next. */
 private val BIG_UNIT = 9.2.dp
@@ -100,24 +103,31 @@ fun EventReadyPage(face: CardFace, code: ShownCode, isPrivate: Boolean, opensAt:
     }
     LaunchedEffect(hasCode) { moment.codeIsThere(hasCode) }
 
+    val scroll = rememberScrollState()
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
         Box(Modifier.weight(1f)) {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).graphicsLayer { translationY = slam.shake.toPx() }) {
+            Box(Modifier.fillMaxSize().verticalScroll(scroll).graphicsLayer { translationY = slam.shake.toPx() }) {
                 Table(height = statusBar + SMALL_TABLE + (BIG_TABLE - SMALL_TABLE) * moment.grown)
                 Column(Modifier.fillMaxWidth().padding(top = statusBar + BIG_CARD_TOP), horizontalAlignment = Alignment.CenterHorizontally) {
                     TurningCard(face, squares, moment, slam)
                     Words(face.name, wordsAbout(code, isPrivate), opensAt, Modifier.arriving(moment))
                 }
             }
-            LineIcon(stringResource(R.string.back), taps.onBack, Modifier.statusBarsPadding().padding(start = 10.dp), BackArrow)
+            // Blue once the page scrolls under it, so the arrow is never white on beige.
+            Box(Modifier.fillMaxWidth().background(if (scroll.value > 0) Lottery.colors.blueArea else Color.Transparent)) {
+                LineIcon(stringResource(R.string.back), taps.onBack, Modifier.statusBarsPadding().padding(start = 10.dp), BackArrow)
+            }
         }
         FootArea(Modifier.graphicsLayer { translationY = size.height * (1 - moment.arrived) }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isPrivate) {
-                    PageButton(stringResource(R.string.ready_share), ButtonLook.BlueOutline, taps.onShare, Modifier.weight(1f))
-                }
-                PageButton(stringResource(R.string.ready_see), ButtonLook.Blue, taps.onSeeEvent, Modifier.weight(1f))
+            val seeEvent = @Composable { PageButton(stringResource(R.string.ready_see), ButtonLook.Blue, taps.onSeeEvent, Modifier.fillMaxWidth()) }
+            if (isPrivate) {
+                seeEvent()
+            } else {
+                ButtonPair(
+                    other = { PageButton(stringResource(R.string.ready_share), ButtonLook.BlueOutline, taps.onShare) },
+                    main = seeEvent,
+                )
             }
         }
     }
@@ -180,8 +190,11 @@ private fun Words(name: String, where: String, opensAt: Instant?, modifier: Modi
             stringResource(R.string.ready_title, name),
             Modifier.semantics { heading() },
             // Here and below: keeps the lines about as long as each other, so no word ends up alone.
-            style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading),
-            lineHeight = 42.sp,
+            style = if (name.length > LONG_NAME) {
+                MaterialTheme.typography.headlineMedium.copy(lineBreak = LineBreak.Heading)
+            } else {
+                MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading, lineHeight = 42.sp)
+            },
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))

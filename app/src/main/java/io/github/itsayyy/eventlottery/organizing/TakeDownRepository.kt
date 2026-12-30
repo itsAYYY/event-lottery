@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.organizing
 
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
@@ -27,6 +28,14 @@ class TakeDownRepository(
     private val account: PhoneAccount,
     private val messages: MessageRepository = MessageRepository(database, account),
 ) {
+    /** How many people would get an alert. Null when nobody can say, like without a connection. */
+    suspend fun peopleToTell(eventId: String): Int? = try {
+        account.userId.first()
+        database.entries(eventId).count().get(AggregateSource.SERVER).await().count.toInt()
+    } catch (_: FirebaseFirestoreException) {
+        null
+    }
+
     /**
      * Takes an event down and tells everyone who joined with [text], whatever happened to their place in the
      * draw. It can't be undone, so warn the owner first.

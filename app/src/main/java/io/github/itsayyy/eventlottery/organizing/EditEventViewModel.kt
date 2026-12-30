@@ -12,6 +12,7 @@ import io.github.itsayyy.eventlottery.data.Audience
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.EventRepository as FindingEvents
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +25,7 @@ import kotlinx.coroutines.launch
 sealed interface EditEventState {
     data object Loading : EditEventState
 
-    /** It couldn't be loaded. */
-    data object Unreachable : EditEventState
+    data class Unreachable(val why: Problem) : EditEventState
 
     /** It's gone, or someone else organizes it. */
     data object NotYours : EditEventState
@@ -80,7 +80,8 @@ class EditEventViewModel(
             // Only once. The form shouldn't change under the organizer's hands when someone joins.
             _state.value = when (val loaded = source.first { it != Live.Loading }) {
                 is Live.Here -> openedFor(me, loaded.value)
-                else -> EditEventState.Unreachable
+                is Live.Failed -> EditEventState.Unreachable(loaded.why)
+                Live.Loading -> EditEventState.Loading
             }
         }
     }

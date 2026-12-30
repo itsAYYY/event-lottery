@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Handing over an event, and taking one down. -->
+<resources>
+    <string name="hand_over_title">Hand it over</string>
+    <!-- %s is the event's name, here and below. -->
+    <string name="hand_over_how">Tap up to three co-organizers of %s, in the order you want them asked. They\'re asked one at a time, and whoever says yes becomes the owner.</string>
+    <string name="asked_first">Asked first</string>
+    <string name="asked_second">Asked second</string>
+    <string name="asked_third">Asked third</string>
+    <!-- For screen readers. -->
+    <string name="not_asked">Not asked</string>
+    <string name="hand_over_time">How long each one gets</string>
+    <string name="hand_over_no_answer">No answer in time counts as a no.</string>
+    <!-- Both are like "2 days". -->
+    <string name="hand_over_total">This takes %1$s at most, and the event starts in %2$s.</string>
+    <!-- %s is a first name. -->
+    <string name="button_ask">Ask %s</string>
+    <string name="button_ask_first">Ask %s first</string>
+    <string name="button_choose_someone">Choose someone first</string>
+    <string name="button_asking">Asking…</string>
+    <string name="hand_over_three">Three is the most. Tap one to take it off.</string>
+    <string name="hand_over_no_time_for_more">There\'s no time to ask one more before the event.</string>
+    <!-- %s is a person's name. -->
+    <string name="hand_over_still_asked">%s is still being asked. Asking someone now starts over.</string>
+    <string name="hand_over_no_longer_fits">That took a while, and the time you picked no longer fits before the event. Look at the times again.</string>
+    <string name="hand_over_stopped_helping">Someone on your list just stopped helping, so nobody was asked. Look at your list again.</string>
+    <string name="hand_over_offline">You\'re offline, so nobody was asked.</string>
+
+    <string name="hand_over_until_yes">%s stays yours until someone says yes.</string>
+    <!-- %s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="asked_until">Has until %s</string>
+    <string name="asked_next">Asked next, if the answer is no</string>
+    <string name="asked_after_that">Asked after that</string>
+    <string name="button_choose_again">Choose again</string>
+    <string name="button_stop_asking">Stop asking</string>
+    <string name="hand_over_stopped">Nobody is asked any more. It\'s still your event.</string>
+    <string name="hand_over_not_stopped">You\'re offline, so they\'re still being asked.</string>
+
+    <string name="hand_over_nobody">Nobody to hand it to yet</string>
+    <string name="hand_over_nobody_details">Only a co-organizer can take over an event. Ask someone to be one first.</string>
+    <string name="button_add_co_organizer">Add a co-organizer</string>
+    <string name="hand_over_late">It\'s too late to hand it over</string>
+    <string name="hand_over_started">The event has started, so there\'s no time left for someone to answer. You can still take it down.</string>
+    <string name="hand_over_soon">The event starts in less than an hour, so there\'s no time left for someone to answer. You can still take it down.</string>
+    <string name="hand_over_back">Go back</string>
+    <string name="hand_over_refused">Everyone said no</string>
+    <string name="hand_over_refused_details">%s is still yours. You can ask again, or take it down.</string>
+    <!-- %s is a first name. -->
+    <string name="hand_over_done">%s runs it now</string>
+    <string name="hand_over_done_details">You\'re a co-organizer of %s now, and you can stop whenever you want.</string>
+    <string name="done_here">Done</string>
+    <string name="no_name_yet">No name yet</string>
+
+    <string name="button_stop_helping">Stop co-organizing</string>
+    <string name="stop_helping_title">Stop co-organizing?</string>
+    <string name="stop_helping_details">You can\'t run this event any more. The owner can ask you again later.</string>
+    <string name="button_stop">Stop</string>
+    <string name="button_keep_helping">Keep helping</string>
+    <string name="stop_helping_done">You\'re not a co-organizer any more.</string>
+    <string name="stop_helping_failed">You\'re offline, so you\'re still a co-organizer.</string>
+
+    <!-- The alerts. %1$s is the owner, %2$s the event and %3$s like "1 day". -->
+    <string name="hand_over_ask">%1$s wants you to be the owner of %2$s. You have %3$s to answer.</string>
+    <string name="hand_over_refused_alert">Nobody took over %s, so it\'s still yours.</string>
+
+    <string name="take_down_title">Take it down</string>
+    <string name="take_down_warning">This can\'t be undone</string>
+    <string name="take_down_details">%s disappears from every list.</string>
+    <!-- %s is a number. -->
+    <plurals name="take_down_people">
+        <item quantity="one">The one person who joined gets an alert, also if they gave up or lost their spot.</item>
+        <item quantity="other">All %s people who joined get an alert, also those who gave up or lost their spot.</item>
+    </plurals>
+    <string name="take_down_everyone">Everyone who joined gets an alert, also those who gave up or lost their spot.</string>
+    <string name="take_down_nobody">Nobody has joined yet, so nobody gets an alert.</string>
+    <string name="take_down_text">What the alert says</string>
+    <string name="take_down_empty">Say something, even if it\'s short.</string>
+    <!-- Where the alert starts. The organizer can change it. -->
+    <string name="take_down_alert">%s isn\'t happening any more. Sorry about that.</string>
+    <string name="button_hand_over_instead">Hand it over instead</string>
+    <string name="button_take_down">Take it down</string>
+    <string name="button_taking_down">Taking it down…</string>
+    <string name="take_down_offline">You\'re offline, so nothing changed.</string>
+    <string name="take_down_failed">Something went wrong, so nothing changed. Try again.</string>
+    <string name="take_down_done">%s is down</string>
+    <plurals name="take_down_told">
+        <item quantity="one">%s person got an alert. They can still see that it was removed.</item>
+        <item quantity="other">%s people got an alert. They can still see that it was removed.</item>
+    </plurals>
+    <string name="take_down_done_details">People who joined can still see that it was removed.</string>
+</resources>
