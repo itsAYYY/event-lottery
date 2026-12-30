@@ -1,0 +1,119 @@
+<!-- Everything the profile and account screens say. -->
+<resources>
+    <!-- After "Getting" and before "won't load". -->
+    <string name="profile_what">your profile</string>
+    <string name="profile_your_card">This is your card when names are drawn.</string>
+    <string name="profile_who">What should organizers call you?</string>
+    <string name="profile_who_details">They see your name and email when you join.</string>
+    <string name="field_email">Email</string>
+    <string name="field_phone">Phone</string>
+    <string name="button_save_new">Save</string>
+    <string name="profile_saved">Saved.</string>
+    <string name="profile_offline">You\'re offline, so nothing was saved. Try again once you\'re connected.</string>
+    <string name="mistake_name_missing">Your name is missing.</string>
+    <string name="mistake_name_long">That name is too long. 80 letters is the most.</string>
+    <string name="mistake_email">That email doesn\'t look right.</string>
+    <string name="mistake_phone">A phone number has 7 to 15 digits.</string>
+
+    <string name="profile_account">Account</string>
+    <string name="account_why">You don\'t need one. With an account you can get back in if you lose this phone or delete the app.</string>
+    <!-- %s is their email, here and below. -->
+    <string name="account_logged_in">You\'re logged in as %s.</string>
+    <string name="check_email">Check your email</string>
+    <string name="check_email_details">We sent a link to %s. Open it to finish your account. Until then, you can use the app on this phone as always.</string>
+    <string name="wrong_email">Wrong email? Change it</string>
+    <string name="email_sent">Sent to %s.</string>
+    <string name="email_offline">You\'re offline, so nothing was sent.</string>
+    <string name="log_out">Log out</string>
+    <string name="log_out_title">Log out?</string>
+    <string name="log_out_details">Your draws, spots and events are safe in your account. You\'ll see them again when you log in.</string>
+    <string name="log_out_lost_title">You won\'t get back in</string>
+    <string name="log_out_lost_details">Your email isn\'t confirmed yet, so you couldn\'t log in again. Your draws and events would be lost. Confirm it first.</string>
+    <string name="log_out_anyway">Log out anyway</string>
+    <string name="log_out_stay">Stay logged in</string>
+    <string name="logged_out">You\'re logged out.</string>
+
+    <string name="profile_this_phone">This phone</string>
+    <string name="profile_alerts">Send alerts to this phone</string>
+    <string name="profile_alerts_details">Results, invites, reminders and news about your events. Everything still shows up under Alerts when this is off.</string>
+    <string name="alerts_on">Alerts are on. We\'ll tell you when names are drawn.</string>
+    <string name="alerts_refused">Alerts are off. Results still show up in the app.</string>
+
+    <string name="profile_more">More</string>
+    <string name="admin_title">Admin</string>
+    <string name="admin_details">Events, people, posters, comments and messages</string>
+    <string name="delete_title">Delete my profile</string>
+    <string name="delete_row">You leave every draw, and this can\'t be undone</string>
+
+    <string name="create_account_keeps">Everything you did on this phone stays with you.</string>
+    <string name="field_password">Password</string>
+    <string name="field_password_again">The password again</string>
+    <string name="mistake_password_short">Use at least 6 letters or numbers.</string>
+    <string name="mistake_password_weak">That password is too easy to guess. Make it longer.</string>
+    <string name="mistake_passwords_differ">The two passwords aren\'t the same.</string>
+    <string name="mistake_password_missing">Type your password.</string>
+    <string name="mistake_password_too">Type your password too.</string>
+    <string name="mistake_email_taken">This email already has an account.</string>
+    <string name="mistake_log_in">The email or the password isn\'t right.</string>
+    <string name="mistake_not_your_password">That isn\'t your password.</string>
+    <string name="log_in_instead">Log in instead</string>
+    <string name="creating_account">Creating it…</string>
+    <string name="logging_in">Logging in…</string>
+    <string name="account_many_tries">Too many tries. Wait a few minutes, then try again.</string>
+    <string name="account_offline">You\'re offline. What you typed is still here, so try again once you\'re connected.</string>
+    <string name="or">or</string>
+    <string name="with_google">Continue with Google</string>
+    <string name="google_unavailable">Google doesn\'t work here right now. Use an email and a password instead.</string>
+    <string name="link_sent">We sent a link to %s. Open it to finish your account.</string>
+    <string name="logged_in">You\'re logged in.</string>
+    <string name="logged_in_moved">You\'re logged in, and everything moved.</string>
+    <string name="forgot_password">Forgot password</string>
+    <string name="password_link_sent">If %s has an account, a link to a new password is on its way.</string>
+    <string name="confirm_to_log_in">Open the link we sent to %s. After that you can log in on any phone.</string>
+
+    <string name="change_email_title">Change your email</string>
+    <string name="change_email_details">The link went to %s. Type the right address and we\'ll send a new one there.</string>
+    <string name="field_right_email">The right email</string>
+    <string name="field_your_password">Your password</string>
+    <string name="log_in_with_it">Log in with it</string>
+    <string name="change_it">Change it</string>
+    <string name="changing_it">Changing it…</string>
+    <string name="already_confirmed">It\'s already confirmed</string>
+    <string name="already_confirmed_details">%s works now, so there\'s nothing to change.</string>
+    <string name="back_to_profile">Back to your profile</string>
+
+    <string name="moving_title">Is this your phone?</string>
+    <string name="moving_details">Someone used it without an account. If that was you, this moves to your account.</string>
+    <string name="moving_whose">The profile on this phone</string>
+    <string name="moving_what">What moves</string>
+    <!-- These go under a big number. -->
+    <plurals name="moving_draws"><item quantity="one">draw</item><item quantity="other">draws</item></plurals>
+    <plurals name="moving_spots"><item quantity="one">spot</item><item quantity="other">spots</item></plurals>
+    <plurals name="moving_events"><item quantity="one">event you run</item><item quantity="other">events you run</item></plurals>
+    <plurals name="moving_comments"><item quantity="one">comment</item><item quantity="other">comments</item></plurals>
+    <!-- These go in the middle of moving_also. -->
+    <plurals name="moving_invites"><item quantity="one">%s invite</item><item quantity="other">%s invites</item></plurals>
+    <plurals name="moving_alerts"><item quantity="one">%s alert</item><item quantity="other">%s alerts</item></plurals>
+    <plurals name="moving_already_in"><item quantity="one">%s draw your account is in too</item><item quantity="other">%s draws your account is in too</item></plurals>
+    <plurals name="moving_earlier"><item quantity="one">%s thing that\'s over</item><item quantity="other">%s things that are over</item></plurals>
+    <string name="moving_draft">an unfinished event</string>
+    <!-- %s is like "2 invites, 6 alerts and an unfinished event". -->
+    <string name="moving_also">Also %s.</string>
+    <string name="moving_keeps">Your account keeps its own name and email.</string>
+    <string name="moving_lost">Spots you\'d give up</string>
+    <string name="lost_not_answered">You haven\'t answered yet. Answer first to keep it, or someone else can get it.</string>
+    <string name="lost_already_going">Your account already has a spot, so you\'re going either way. This extra one goes to someone else.</string>
+    <string name="lost_organizes">Your account helps run this one, and organizers can\'t be in the draw.</string>
+    <string name="moving_not_mine">Not my phone</string>
+    <string name="moving_yes">Move it all</string>
+    <string name="moving_now">Moving…</string>
+    <string name="moving_changed">Something changed while this was open. Have another look.</string>
+    <string name="moving_dropped">The connection dropped, so not everything moved. Try again to move the rest.</string>
+    <string name="moving_nothing">Nothing moved.</string>
+
+    <string name="first_open_title">Keep your spots if you lose this phone</string>
+    <string name="first_open_details">You can join draws straight away. With an account, you can also get back in on another phone.</string>
+    <string name="no_account_title">No account, then</string>
+    <string name="no_account_details">If you delete the app or lose this phone, your draws and spots go with it. You can still make an account later, in Profile.</string>
+    <string name="no_account_go_on">Go on without</string>
+</resources>
