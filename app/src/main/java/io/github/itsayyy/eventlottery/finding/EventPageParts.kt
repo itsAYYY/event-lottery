@@ -87,8 +87,13 @@ internal fun PageLink(text: String, onClick: () -> Unit) {
 
 /** The arrow and the cross, drawn with the same rounded lines. */
 @Composable
-internal fun LineIcon(description: String, onClick: () -> Unit, modifier: Modifier = Modifier, points: List<List<Pair<Float, Float>>>) {
-    val ink = Lottery.colors.onArea
+internal fun LineIcon(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    points: List<List<Pair<Float, Float>>>,
+    ink: Color = Lottery.colors.onArea,
+) {
     IconButton(onClick, modifier.size(48.dp).semantics { contentDescription = description }, colors = IconButtonDefaults.iconButtonColors(contentColor = ink)) {
         Box(
             Modifier.size(28.dp).drawWithCache {
