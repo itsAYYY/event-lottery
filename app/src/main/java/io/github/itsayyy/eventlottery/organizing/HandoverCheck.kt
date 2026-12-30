@@ -9,6 +9,7 @@ import io.github.itsayyy.eventlottery.data.Database
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Handover
 import io.github.itsayyy.eventlottery.data.Turn
+import io.github.itsayyy.eventlottery.data.nextStart
 import io.github.itsayyy.eventlottery.data.ownerLeft
 import io.github.itsayyy.eventlottery.data.turnAt
 import io.github.itsayyy.eventlottery.finding.Problem
@@ -41,7 +42,7 @@ class HandoverCheck(
         val now = clock.instant()
         database.eventsOrganizedBy(me).get(Source.SERVER).await().toObjects<Event>()
             // A handover ends when the event starts. A day later, some phone has tidied it up.
-            .filter { !it.removed && it.startsAt.toInstant() > now - Duration.ofDays(1) }
+            .filter { !it.removed && it.nextStart(now) > now - Duration.ofDays(1) }
             .forEach { lookAt(it, me) }
     }
 

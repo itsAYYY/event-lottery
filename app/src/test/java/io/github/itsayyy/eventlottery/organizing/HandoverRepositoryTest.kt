@@ -94,6 +94,16 @@ class HandoverRepositoryTest {
     }
 
     @Test
+    fun aWeeklyEventThatIsAlreadyRunningCanGetANewOwner() = runForReal {
+        // It took place ten days and three days ago, so the next time is in four days.
+        firebase.given("events/swim", event.copy(startsAt = (now - Duration.ofDays(10)).saved(), repeatsWeekly = true))
+        val olga = firebase.personCalled("Olga")
+        assertEquals(HandoverStart.DoesNotFit, olga.handovers().start("swim", plan.copy(hoursEach = 49)))
+        assertEquals(HandoverStart.Asking, olga.handovers().start("swim", plan))
+        assertEquals(HandoverAnswer.NowOwner, firebase.personCalled("Omar").handovers().accept("swim"))
+    }
+
+    @Test
     fun someoneWhoStoppedHelpingCannotBeAsked() = runForReal {
         firebase.given("events/swim", event.copy(organizerIds = listOf("olga", "ana")))
         assertEquals(HandoverStart.NotCoOrganizers, firebase.personCalled("Olga").handovers().start("swim", plan))
