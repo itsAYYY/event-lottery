@@ -17,7 +17,7 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Looks for new alerts while the app is closed, and shows them on the phone. It also reminds people a day
- * before their time to accept a spot runs out. The app has no server that could do this, so the phone has
+ * before their time to accept a spot runs out, and nudges organizers when there's something they can do. The app has no server that could do this, so the phone has
  * to look by itself. [AlertCheckWorker] runs this.
  */
 class AlertCheck(
@@ -25,7 +25,8 @@ class AlertCheck(
     private val account: PhoneAccount,
     private val memory: CheckMemory,
     private val notifications: PhoneNotifications,
-    clock: Clock = Clock.systemUTC(),
+    private val nudges: NudgeRepository,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
     private val reminders = Reminders(database, memory, notifications, clock)
 
@@ -35,7 +36,18 @@ class AlertCheck(
         val profile = database.users.document(me).get(Source.SERVER).await().toObject<Profile>()
         val mayNotify = notifications.areAllowed && profile?.wantsNotifications != false
         showNewAlerts(me, mayNotify)
-        if (mayNotify) reminders.show(me)
+        if (mayNotify) {
+            reminders.show(me)
+            showNewNudges(me)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun showNewNudges(me: String) {
+        val current = nudges.nudgesNow()
+        val shown = memory.nudgedOf(me)
+        current.filter { it.id !in shown }.forEach { notifications.show(it, clock.instant()) }
+        memory.rememberNudged(me, current.map(Nudge::id).toSet())
     }
 
     @SuppressLint("MissingPermission") // That's what mayNotify is about.
