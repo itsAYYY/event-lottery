@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.theme.Lottery
 
 // The parts the form is made of. Every one shows its own mistake right under it.
@@ -83,15 +86,18 @@ internal fun Mistake(text: String?) {
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(
-            Modifier.padding(top = 1.dp).size(19.dp).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
+            // As big as the letters next to it, also when someone uses larger text.
+            Modifier.padding(top = 1.dp).size(with(LocalDensity.current) { 19.sp.toDp() }).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text("!", color = colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            // Only the empty space above and below it is higher than the circle.
+            Text("!", Modifier.wrapContentSize(unbounded = true), colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         Text(text, color = colors.burgundyText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
 }
 
+/** Starts out [lines] high, and grows with what's typed until it's [mostLines] high. */
 @Composable
 internal fun TextInput(
     label: String,
@@ -103,6 +109,7 @@ internal fun TextInput(
     hint: String? = null,
     mistake: String? = null,
     lines: Int = 1,
+    mostLines: Int = lines,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
 ) {
@@ -121,9 +128,9 @@ internal fun TextInput(
             prefix = prefix?.let { { Text(it, style = MaterialTheme.typography.bodyLarge) } },
             isError = mistake != null,
             keyboardOptions = keyboard,
-            singleLine = lines == 1,
+            singleLine = mostLines == 1,
             minLines = lines,
-            maxLines = lines,
+            maxLines = mostLines,
             shape = Lottery.shapes.field,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.text,
