@@ -13,6 +13,8 @@ import io.github.itsayyy.eventlottery.card.SpadePosition
 import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.eventLink
+import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.parts.AskContent
 import io.github.itsayyy.eventlottery.saveScreenshot
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import io.github.itsayyy.eventlottery.theme.Lottery
@@ -105,7 +107,7 @@ class OrganizingOnEveryPhoneTest(private val phone: Phone) {
 
     private fun question(question: EditQuestion): @Composable () -> Unit = {
         val moved = open.copy(filled = FormState(form.copy(date = today.plusDays(300), time = LocalTime.NOON, place = "Library")))
-        Box(Modifier.background(Lottery.colors.raised)) { EditQuestionContent(question, moved, EditQuestionTaps({}, {}, {}, {})) }
+        Box(Modifier.background(Lottery.colors.raised)) { AskContent(question.words(moved), {}, {}, {}) }
     }
 
     @Test
@@ -118,7 +120,7 @@ class OrganizingOnEveryPhoneTest(private val phone: Phone) {
     fun notYours() = check("edit-not-yours", edit(EditEventState.NotYours))
 
     @Test
-    fun willNotLoad() = check("edit-unreachable", edit(EditEventState.Unreachable))
+    fun willNotLoad() = check("edit-unreachable", edit(EditEventState.Unreachable(Problem.NoConnection)))
 
     @Test
     fun tellingPeople() = check("question-tell", question(EditQuestion.TellPeople))

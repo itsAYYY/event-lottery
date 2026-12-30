@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comments_loading">Getting the comments</string>
-    <string name="comments_failed_title">The comments won\'t load</string>
-    <string name="problem_later">Something went wrong. Try again in a moment.</string>
-    <string name="offline_title">You\'re offline</string>
-    <string name="comments_offline">We\'ll get the comments as soon as you\'re connected.</string>
+    <!-- Fills in "Getting %s" and "%s won\'t load". -->
+    <string name="the_comments">the comments</string>
     <string name="comments_old">You\'re offline. These were saved earlier.</string>
     <string name="comments_empty_title">No comments yet</string>
     <string name="comments_empty">Ask the first question. The organizer can answer here.</string>

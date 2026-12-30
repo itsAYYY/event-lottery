@@ -8,20 +8,28 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -39,6 +48,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
@@ -47,6 +57,9 @@ import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.card.EventCard
 import io.github.itsayyy.eventlottery.card.SpadePosition
 import io.github.itsayyy.eventlottery.card.spadePath
+import io.github.itsayyy.eventlottery.finding.BackArrow
+import io.github.itsayyy.eventlottery.finding.Line
+import io.github.itsayyy.eventlottery.finding.LineIcon
 import io.github.itsayyy.eventlottery.finding.Table
 import io.github.itsayyy.eventlottery.finding.dayText
 import io.github.itsayyy.eventlottery.theme.Lottery
@@ -55,8 +68,10 @@ import java.time.ZoneId
 
 /** A small card, so there's room for the form. The event page's card is 9.2. */
 internal val SMALL_UNIT = 5.04.dp
+internal val TOP_BAR = 48.dp
 private val CARD_TOP = TOP_BAR + 4.dp
 internal val SMALL_TABLE = TOP_BAR + 140.dp
+internal val SIDES = 20.dp
 
 /**
  * The four steps, with the event's card above them. Creating and changing an event only differ in what comes
@@ -74,7 +89,7 @@ internal fun EventFormPage(
 ) {
     val scroll = rememberScrollState()
     val places = remember { FieldPlaces() }
-    val statusBar = statusBarHeight()
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     LaunchedEffect(filled.step) { if (filled.jumpTo == null) scroll.scrollTo(0) }
     LaunchedEffect(filled.jumpTo) {
@@ -95,7 +110,7 @@ internal fun EventFormPage(
                     Steps(filled, today, places, taps, underStep)
                 }
             }
-            TitleBar(title, isScrolled = scroll.value > 0, taps.onBack) { StepSpades(filled.step) }
+            TopBar(title, filled.step, scroll, statusBar, taps.onBack)
         }
         foot()
     }
@@ -134,6 +149,26 @@ private fun Steps(filled: FormState, today: LocalDate, places: FieldPlaces, taps
     }
 }
 
+/** Clear over the table, and blue once the page scrolls under it. */
+@Composable
+private fun TopBar(title: String, step: FormStep, scroll: ScrollState, statusBar: Dp, onBack: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (scroll.value > 0) Lottery.colors.blueArea else Color.Transparent)
+            .padding(top = statusBar, start = SIDES - 10.dp, end = SIDES)
+            .height(TOP_BAR),
+        Arrangement.spacedBy(6.dp),
+        Alignment.CenterVertically,
+    ) {
+        LineIcon(stringResource(R.string.back), onBack, points = BackArrow)
+        // The bar never grows. With large text the letters still fit, but not the empty space above and below them.
+        Text(title, Modifier.wrapContentHeight(unbounded = true), Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.weight(1f))
+        StepSpades(step)
+    }
+}
+
 /** One spade for each step. The ones you've reached are solid, and the one you're on is bigger. */
 @Composable
 private fun StepSpades(step: FormStep) {
@@ -167,6 +202,15 @@ private fun StepSpades(step: FormStep) {
                     },
             )
         }
+    }
+}
+
+/** Stays at the bottom while the page scrolls, above the keyboard. */
+@Composable
+internal fun FootArea(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth().background(Lottery.colors.page)) {
+        Line()
+        Column(Modifier.navigationBarsPadding().padding(start = SIDES, end = SIDES, top = 16.dp, bottom = 20.dp)) { content() }
     }
 }
 
