@@ -44,6 +44,23 @@ class NudgesTest {
     }
 
     @Test
+    fun organizersCanDrawFromTheMomentJoiningClosesUntilTheEventStarts() {
+        val waiting = games.copy(
+            registrationOpensAt = at("2027-01-01T18:00:00Z").saved(),
+            registrationClosesAt = at("2027-01-05T18:00:00Z").saved(),
+            waitingCount = 9,
+        )
+        val expected = listOf(Nudge.DrawNames(waiting, people = 9))
+        fun nudgesAt(time: String) = waiting.nudges(emptyList(), at(time), zone)
+        assertEquals("still open", emptyList<Nudge>(), nudgesAt("2027-01-05T17:59:59Z"))
+        assertEquals("just closed", expected, nudgesAt("2027-01-05T18:00:00Z"))
+        assertEquals("already started", emptyList<Nudge>(), nudgesAt("2027-01-10T02:00:00Z"))
+        val later = at("2027-01-06T18:00:00Z")
+        assertEquals("already drawn", emptyList<Nudge>(), waiting.copy(drawnAt = later.saved()).nudges(emptyList(), later, zone))
+        assertEquals("nobody joined", emptyList<Nudge>(), waiting.copy(waitingCount = 0).nudges(emptyList(), later, zone))
+    }
+
+    @Test
     fun nobodyToWriteToMeansNoNudge() {
         val onlyPicked = listOf(picked("ben", at("2027-01-08T12:00:00Z")))
         assertEquals(emptyList<Nudge>(), games.nudges(onlyPicked, at("2027-01-08T18:00:00Z"), zone))
