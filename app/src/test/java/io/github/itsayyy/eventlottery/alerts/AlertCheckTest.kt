@@ -110,7 +110,7 @@ class AlertCheckTest {
         givenAlert(alert("refused", AlertKind.HANDOVER_REFUSED, minutesAgo = 2))
         givenAlert(alert("down", AlertKind.EVENT_REMOVED, minutesAgo = 1))
         ana.check()
-        val titles = setOf("Want to take over Learn to swim?", "Learn to swim", "Learn to swim was taken down")
+        val titles = setOf("Want to take over Learn to swim?", "Learn to swim", "Learn to swim was removed")
         assertEquals(titles, shown().map { it.title }.toSet())
     }
 
