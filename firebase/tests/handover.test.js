@@ -93,6 +93,16 @@ describe('starting a handover', () => {
     await assertFails(start({ answerHours: 2 }));
   });
 
+  it('has to fit before the next time of a weekly event', async () => {
+    // It started nine days ago, so the next one is in five days.
+    const startsAt = fromNow(-9 * DAY + MINUTE);
+    await given({ [swim]: event({ startsAt, repeatsWeekly: true }) });
+    await assertFails(start({ answerHours: 41 }));
+    await assertSucceeds(start({ answerHours: 40 }));
+    await given({ [swim]: event({ startsAt, repeatsWeekly: false }) });
+    await assertFails(start({ answerHours: 1 }));
+  });
+
   it('starts from the beginning, right now', async () => {
     await given({});
     await assertFails(start({ turn: 1 }));
@@ -202,6 +212,18 @@ describe('whose turn it is', () => {
     await assertFails(accept('omar'));
     await assertFails(sayNo('omar', 1));
     await assertSucceeds(deleteDoc(doc(database.as('ana'), handoverPath)));
+  });
+
+  it('stops at the next time of a weekly event, and not a week later again', async () => {
+    // It took place eight days ago and yesterday.
+    const weekly = event({ startsAt: fromNow(-8 * DAY), repeatsWeekly: true });
+    const askedHoursAgo = hours => ({ [swim]: weekly, [handoverPath]: handover({ turnStartedAt: fromNow(-hours * HOUR), answerHours: 48 }) });
+    await given(askedHoursAgo(25));
+    await assertFails(accept('omar'));
+    await assertSucceeds(deleteDoc(doc(database.as('ana'), handoverPath)));
+    await given(askedHoursAgo(23));
+    await assertFails(deleteDoc(doc(database.as('ana'), handoverPath)));
+    await assertSucceeds(accept('omar'));
   });
 
   it('stops when the event was removed', async () => {
