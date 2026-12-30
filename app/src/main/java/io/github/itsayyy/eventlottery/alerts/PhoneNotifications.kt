@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.itsayyy.eventlottery.MainActivity
 import io.github.itsayyy.eventlottery.R
+import io.github.itsayyy.eventlottery.data.ALERTS_LINK
 import io.github.itsayyy.eventlottery.data.Alert
 import io.github.itsayyy.eventlottery.data.AlertKind
 import io.github.itsayyy.eventlottery.data.Event
@@ -21,7 +22,7 @@ import io.github.itsayyy.eventlottery.finding.timeLeft
 import io.github.itsayyy.eventlottery.finding.timeText
 import java.time.Instant
 
-/** Shows alerts outside the app, in the phone's own list of notifications. Tapping one opens its event. */
+/** Shows alerts outside the app, in the phone's own list of notifications. Tapping one opens its event, or the alerts when that's where the answer goes. */
 class PhoneNotifications(private val context: Context) {
     private val phone = NotificationManagerCompat.from(context)
 
@@ -33,21 +34,26 @@ class PhoneNotifications(private val context: Context) {
         // Never the organizer's words here. They could give the result away before the card is turned.
         AlertKind.CHOSEN, AlertKind.NOT_CHOSEN -> show(
             alert.id,
-            alert.eventId,
+            eventLink(alert.eventId),
             title = context.getString(R.string.notification_drawn),
             text = context.getString(R.string.notification_drawn_details, alert.eventName),
         )
         AlertKind.WAITING_LIST_INVITE ->
-            show(alert.id, alert.eventId, context.getString(R.string.notification_invited, alert.eventName), alert.text)
+            show(alert.id, ALERTS_LINK, context.getString(R.string.notification_invited, alert.eventName), alert.text)
         AlertKind.CO_ORGANIZER_INVITE ->
-            show(alert.id, alert.eventId, context.getString(R.string.notification_help, alert.eventName), alert.text)
+            show(alert.id, ALERTS_LINK, context.getString(R.string.notification_help, alert.eventName), alert.text)
         AlertKind.HANDOVER ->
-            show(alert.id, alert.eventId, context.getString(R.string.notification_handover, alert.eventName), alert.text)
+            show(alert.id, ALERTS_LINK, context.getString(R.string.notification_handover, alert.eventName), alert.text)
         AlertKind.EVENT_REMOVED ->
-            show(alert.id, alert.eventId, context.getString(R.string.notification_removed, alert.eventName), alert.text)
+            show(alert.id, eventLink(alert.eventId), context.getString(R.string.notification_removed, alert.eventName), alert.text)
         AlertKind.MESSAGE, AlertKind.HANDOVER_REFUSED ->
-            show(alert.id, alert.eventId, title = alert.eventName, text = alert.text)
+            show(alert.id, eventLink(alert.eventId), title = alert.eventName, text = alert.text)
     }
+
+    /** For an organizer. */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    fun show(nudge: Nudge, now: Instant) =
+        show(nudge.id, ALERTS_LINK, nudge.title(context.resources), nudge.details(context.resources, now))
 
     /** For someone who saw that they were picked, and hasn't answered. */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -66,13 +72,13 @@ class PhoneNotifications(private val context: Context) {
     }
 
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun remind(event: Event, title: String, text: String) = show("answer ${event.id}", event.id, title, text)
+    private fun remind(event: Event, title: String, text: String) = show("answer ${event.id}", eventLink(event.id), title, text)
 
     private fun Instant.text() = context.getString(R.string.day_at_time, dayText(), timeText())
 
     /** Showing the same [id] again replaces the first one, so nobody sees anything twice. */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun show(id: String, eventId: String, title: String, text: String) {
+    private fun show(id: String, link: String, title: String, text: String) {
         phone.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
                 .setName(context.getString(R.string.notifications_name))
@@ -84,15 +90,15 @@ class PhoneNotifications(private val context: Context) {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(opening(eventId))
+            .setContentIntent(opening(link))
             .setAutoCancel(true)
             .build()
         phone.notify(id, 0, notification)
     }
 
-    private fun opening(eventId: String): PendingIntent {
+    private fun opening(link: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
-            .setData(Uri.parse(eventLink(eventId)))
+            .setData(Uri.parse(link))
             // Goes to the app that's already open, instead of opening a second one on top.
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
