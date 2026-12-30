@@ -178,20 +178,7 @@ class HandOverViewModel(
             }
             if (turn == Turn.EveryoneSaidNo) return HandOverStage.EveryoneSaidNo
         }
-        return choosing(found, people, now, picks, stillAsked = (turn as? Turn.Of)?.let { called(it.userId) })
-    }
-
-    private fun choosing(event: Event, people: List<Person>, now: Instant, picks: Picks, stillAsked: Person?): HandOverStage {
-        if (people.isEmpty()) return HandOverStage.Nobody
-        val startsAt = event.nextStart(now)
-        if (event.mostAnswerHours(people = 1, now) < 1) return HandOverStage.TooLate(hasStarted = now >= startsAt)
-        // Someone can stop helping while they're on the list.
-        val chosen = picks.chosen.mapNotNull { userId -> people.find { it.userId == userId } }
-        val most = event.mostAnswerHours(chosen.size.coerceAtLeast(1), now)
-        val fits = ANSWER_HOURS.filter { it <= most }
-        val hoursEach = fits.lastOrNull { it <= picks.hoursEach } ?: 1
-        val hasTimeForMore = event.mostAnswerHours(chosen.size + 1, now) >= 1
-        return HandOverStage.Choosing(people, chosen, hoursEach, fits, startsAt, hasTimeForMore, stillAsked)
+        return choosingStage(found, people, picks.chosen, picks.hoursEach, now, stillAsked = (turn as? Turn.Of)?.let { called(it.userId) })
     }
 
     /** Puts someone at the end of the list, or takes them off it. */
@@ -279,4 +266,34 @@ class HandOverViewModel(
             }
         }
     }
+}
+
+/**
+ * Who the owner of [event] can pick from [people], with the ones in [chosen] by ID. Also for an owner who deletes
+ * their profile and hasn't asked anyone yet.
+ */
+internal fun choosingStage(
+    event: Event,
+    people: List<Person>,
+    chosen: List<String>,
+    hoursEach: Int,
+    now: Instant,
+    stillAsked: Person? = null,
+): HandOverStage {
+    if (people.isEmpty()) return HandOverStage.Nobody
+    val startsAt = event.nextStart(now)
+    if (event.mostAnswerHours(people = 1, now) < 1) return HandOverStage.TooLate(hasStarted = now >= startsAt)
+    // Someone can stop helping while they're on the list.
+    val stillThere = chosen.mapNotNull { userId -> people.find { it.userId == userId } }
+    val most = event.mostAnswerHours(stillThere.size.coerceAtLeast(1), now)
+    val fits = HandOverViewModel.ANSWER_HOURS.filter { it <= most }
+    return HandOverStage.Choosing(
+        people = people,
+        chosen = stillThere,
+        hoursEach = fits.lastOrNull { it <= hoursEach } ?: 1,
+        hoursThatFit = fits,
+        startsAt = startsAt,
+        hasTimeForMore = event.mostAnswerHours(stillThere.size + 1, now) >= 1,
+        stillAsked = stillAsked,
+    )
 }
