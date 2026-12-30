@@ -100,6 +100,17 @@ class AlertRepositoryTest {
         }
     }
 
+    @Test
+    fun removedAlertsAreGoneAndTheOthersStay() = runForReal {
+        givenAlert("ana", "one")
+        givenAlert("ana", "two")
+        givenAlert("ana", "three")
+        val ana = firebase.phoneOf("ana")
+        ana.alerts.remove(ana.myAlerts().filter { it.id != "two" })
+        ana.database.firestore.waitForPendingWrites().await()
+        assertEquals(listOf("two"), ana.myAlerts().map(Alert::id))
+    }
+
     private suspend fun AlertRepository.wantsThem() = wantsNotifications().filterIsInstance<Live.Here<Boolean>>().first().value
 
     @Test

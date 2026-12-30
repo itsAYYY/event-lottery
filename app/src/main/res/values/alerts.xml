@@ -7,7 +7,7 @@
     <!-- %s is the event's name, here and below. -->
     <string name="notification_drawn_details">%s. Your card is waiting for you.</string>
     <string name="notification_invited">You\'re invited to %s</string>
-    <string name="notification_help">Want to help run %s?</string>
+    <string name="notification_help">Become a co-organizer of %s?</string>
     <string name="notification_handover">Want to take over %s?</string>
     <string name="notification_removed">%s was taken down</string>
 
