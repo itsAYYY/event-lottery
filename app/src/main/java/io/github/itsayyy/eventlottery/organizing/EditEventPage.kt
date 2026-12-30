@@ -1,15 +1,15 @@
 package io.github.itsayyy.eventlottery.organizing
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -80,17 +80,22 @@ private fun Foot(state: EditEventState.Open, taps: EditEventTaps) = FootArea {
         )
     }
     val isBusy = progress == EditProgress.Busy || progress is EditProgress.Done
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (status == null && state.filled.step != FormStep.entries.last()) {
-            PageButton(stringResource(R.string.button_next), ButtonLook.BlueOutline, taps.form.onNext, Modifier.weight(1f), enabled = !isBusy)
-        }
+    val save = @Composable {
         PageButton(
             text = stringResource(if (isBusy) R.string.button_saving else if (status != null) R.string.button_try_again else R.string.button_save),
             look = ButtonLook.Blue,
             onClick = if (progress is EditProgress.NotTold) taps.onTellAgain else taps.onSave,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             enabled = !isBusy,
         )
+    }
+    if (status == null && state.filled.step != FormStep.entries.last()) {
+        ButtonPair(
+            other = { PageButton(stringResource(R.string.button_next), ButtonLook.BlueOutline, taps.form.onNext, enabled = !isBusy) },
+            main = save,
+        )
+    } else {
+        save()
     }
 }
 
@@ -133,7 +138,12 @@ fun EditQuestionSheet(question: EditQuestion, state: EditEventState.Open, taps: 
 
 @Composable
 internal fun EditQuestionContent(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) {
-    Column(Modifier.navigationBarsPadding().padding(start = SIDES, end = SIDES, top = 28.dp, bottom = 20.dp)) {
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(start = SIDES, end = SIDES, top = 28.dp, bottom = 20.dp),
+    ) {
         when (question) {
             EditQuestion.TellPeople -> {
                 val people = state.event.peopleInIt
@@ -163,10 +173,11 @@ private fun Question(title: String, details: String) {
 
 @Composable
 private fun Choices(no: Int, onNo: () -> Unit, yes: Int, onYes: () -> Unit) {
-    Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-        PageButton(stringResource(no), ButtonLook.BlueOutline, onNo, Modifier.weight(1f))
-        PageButton(stringResource(yes), ButtonLook.Blue, onYes, Modifier.weight(1.5f))
-    }
+    ButtonPair(
+        other = { PageButton(stringResource(no), ButtonLook.BlueOutline, onNo) },
+        main = { PageButton(stringResource(yes), ButtonLook.Blue, onYes) },
+        Modifier.padding(top = 20.dp),
+    )
 }
 
 /** Like "date", "date and place" or "date, time and place". */

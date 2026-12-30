@@ -66,7 +66,7 @@ internal fun CodeCard(eventName: String, code: BitMatrix, unit: Dp, modifier: Mo
             fontSize = textSize,
             lineHeight = textSize * 1.15f,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
     }
