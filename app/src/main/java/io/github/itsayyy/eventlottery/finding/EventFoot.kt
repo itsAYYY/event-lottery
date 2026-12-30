@@ -113,6 +113,7 @@ private fun Action.problemText(): Int? = when (this) {
     is Action.CouldNotJoin -> when (why) {
         JoinResult.NoConnection -> R.string.problem_no_connection
         JoinResult.NotAllowed, JoinResult.SomethingElse -> R.string.problem_else
+        JoinResult.NeedsInvite -> R.string.problem_needs_invite
         else -> null
     }
     is Action.CouldNotLeave -> when (why) {

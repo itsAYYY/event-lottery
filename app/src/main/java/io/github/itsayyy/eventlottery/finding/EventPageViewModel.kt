@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.firestore.GeoPoint
 import io.github.itsayyy.eventlottery.EventLotteryApp
+import io.github.itsayyy.eventlottery.alerts.MyInviteRepository
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
@@ -187,6 +188,7 @@ class EventPageViewModel(
                 val account = app.dependencies.account
                 val events = EventRepository(app.dependencies.database)
                 val entries = EntryRepository(app.dependencies.database, account)
+                val invites = MyInviteRepository(app.dependencies.database, account)
                 val answers = AnswerRepository(app.dependencies.database, account)
                 val phone = PhoneLocation(app)
                 EventPageViewModel(
@@ -197,7 +199,7 @@ class EventPageViewModel(
                     signedIn = account.state.filterIsInstance(),
                     minutes = Clock.systemUTC().minutes(),
                     changes = EventPageChanges(
-                        join = { place -> entries.join(eventId, place) },
+                        join = { place -> joinFromPage(eventId, place, entries, invites) },
                         leave = { entries.leave(eventId) },
                         accept = { answers.accept(eventId) },
                         decline = { answers.decline(eventId) },

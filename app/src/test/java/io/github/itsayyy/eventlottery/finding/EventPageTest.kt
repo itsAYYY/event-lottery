@@ -104,6 +104,12 @@ class EventPageTest {
     }
 
     @Test
+    fun someoneWithoutAnInviteHearsHowToGetOne() {
+        show(stateOf(swim.copy(inviteOnly = true), null).copy(action = Action.CouldNotJoin(JoinResult.NeedsInvite)))
+        compose.onNodeWithText("You need an invite to join. Ask the organizer for one.").assertIsDisplayed()
+    }
+
+    @Test
     fun theButtonSaysItIsBusyAndCannotBeTappedAgain() {
         show(swim)
         tap("Join the draw")
