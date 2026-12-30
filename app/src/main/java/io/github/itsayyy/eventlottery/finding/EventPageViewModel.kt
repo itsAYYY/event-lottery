@@ -47,26 +47,6 @@ data class EventPageState(
 
 data class EventDetails(val event: Event, val standing: Standing, val poster: Poster? = null)
 
-/** What happens after someone taps a button. When it works, [EventDetails.standing] changes instead. */
-sealed interface Action {
-    data object None : Action
-
-    data object Working : Action
-
-    /** Waiting for the phone to say where it is. */
-    data object FindingPhone : Action
-
-    data object CouldNotFindPhone : Action
-
-    data class CouldNotJoin(val why: JoinResult) : Action
-
-    data class CouldNotLeave(val why: LeaveResult) : Action
-
-    data class CouldNotAnswer(val why: AnswerResult) : Action
-}
-
-val Action.isBusy: Boolean get() = this == Action.Working || this == Action.FindingPhone
-
 /** What the page can change. Every one of these needs a connection. */
 class EventPageChanges(
     val join: suspend (GeoPoint?) -> JoinResult,
@@ -90,12 +70,12 @@ class EventPageViewModel(
     private val changes: EventPageChanges,
 ) : ViewModel() {
     private val tries = MutableStateFlow(1)
-    private val action = MutableStateFlow<Action>(Action.None)
+    private val actions = DrawActions(viewModelScope, changes.findPhone)
 
     private val details = tries.flatMapLatest { followEvent() }
 
     val state: StateFlow<EventPageState> =
-        combine(details, action, signedIn, tries.flatMapLatest { comments }) { details, action, me, comments ->
+        combine(details, actions.action, signedIn, tries.flatMapLatest { comments }) { details, action, me, comments ->
             EventPageState(details, action, me.account, comments)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), EventPageState())
 
@@ -126,27 +106,12 @@ class EventPageViewModel(
         }
     }
 
-    fun join() = act { joinFrom(place = null) }
+    fun join() = actions.join(changes.join)
 
     /** For events that ask for a location. The phone has to be allowed to say where it is. */
-    fun joinWithLocation() = act(Action.FindingPhone) {
-        when (val place = changes.findPhone()) {
-            null -> Action.CouldNotFindPhone
-            else -> joinFrom(place)
-        }
-    }
+    fun joinWithLocation() = actions.joinWithLocation(changes.join)
 
-    private suspend fun joinFrom(place: GeoPoint?): Action = when (val result = changes.join(place)) {
-        JoinResult.Joined, JoinResult.AlreadyIn -> Action.None
-        else -> Action.CouldNotJoin(result)
-    }
-
-    fun leave() = act {
-        when (val result = changes.leave()) {
-            LeaveResult.Left -> Action.None
-            else -> Action.CouldNotLeave(result)
-        }
-    }
+    fun leave() = actions.leave(changes.leave)
 
     fun accept() = answer(changes.accept)
 
@@ -154,18 +119,11 @@ class EventPageViewModel(
 
     fun undoDecline() = answer(changes.undoDecline)
 
-    private fun answer(change: suspend () -> AnswerResult) = act {
+    private fun answer(change: suspend () -> AnswerResult) = actions.act {
         when (val result = change()) {
             AnswerResult.Saved -> Action.None
             else -> Action.CouldNotAnswer(result)
         }
-    }
-
-    private fun act(meanwhile: Action = Action.Working, change: suspend () -> Action) {
-        // A second tap while the first is still going would do the same thing twice.
-        if (action.value.isBusy) return
-        action.value = meanwhile
-        viewModelScope.launch { action.value = change() }
     }
 
     fun sendConfirmation() {
@@ -173,9 +131,7 @@ class EventPageViewModel(
     }
 
     /** The person has read why it didn't work. */
-    fun dismissProblem() {
-        if (!action.value.isBusy) action.value = Action.None
-    }
+    fun dismissProblem() = actions.dismissProblem()
 
     fun tryAgain() {
         tries.value++

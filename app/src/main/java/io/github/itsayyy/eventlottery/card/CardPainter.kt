@@ -9,10 +9,12 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.isSupported
 import androidx.compose.ui.text.TextLayoutResult
@@ -74,13 +76,13 @@ internal class CardPainter(
     }
     private val words = (face.picture as? CardPicture.Spade)?.let(::layOutWords).orEmpty()
 
-    fun paint(on: DrawScope, lightPosition: Offset, lightStrength: Float) = with(on) {
+    fun paint(on: DrawScope, lightPosition: Offset, lightStrength: Float, cornerStrength: Float = 1f) = with(on) {
         paintBorder()
         clipPath(pictureOutline) { paintPicture() }
         if (isFoil && lightStrength > 0f) paintLight(lightPosition, lightStrength)
         // The words, corners and foil edges go on after the light, so it never covers them.
         words.forEach { drawText(it.layout, topLeft = it.topLeft) }
-        corner?.let { paintCorners(it) }
+        corner?.let { faded(cornerStrength) { paintCorners(it) } }
         foilEdges?.let { drawPath(it, CardColors.onFoil) }
     }
 
@@ -179,6 +181,16 @@ internal class CardPainter(
             start = centre - direction * reach,
             end = centre + direction * reach,
         )
+    }
+
+    /** Everything in it fades as one, so the parts that lie on top of each other don't show through. */
+    private fun DrawScope.faded(strength: Float, paint: DrawScope.() -> Unit) {
+        if (strength >= 1f) return paint()
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(card, Paint().apply { alpha = strength })
+            paint()
+            canvas.restore()
+        }
     }
 
     private fun DrawScope.paintCorners(corner: Corner) {
