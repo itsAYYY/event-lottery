@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsayyy.eventlottery.admin.adminScreens
+import io.github.itsayyy.eventlottery.alerts.OfferAlerts
 import io.github.itsayyy.eventlottery.alerts.alertScreens
 import io.github.itsayyy.eventlottery.alerts.rememberWaitingAlerts
 import io.github.itsayyy.eventlottery.draw.drawScreens
@@ -68,6 +69,7 @@ fun AppNavigation(
         if (openTab != null) {
             FloatingBar(openTab, onSelect = { navController.openTab(it) }, Modifier.align(Alignment.BottomCenter), waitingAlerts)
         }
+        OfferAlerts(Modifier.align(Alignment.BottomCenter))
     }
 }
 
