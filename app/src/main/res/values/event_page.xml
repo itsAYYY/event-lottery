@@ -103,6 +103,7 @@
 
     <string name="problem_no_connection">That didn\'t work. Check your connection and try again.</string>
     <string name="problem_else">That didn\'t work. Try again in a moment.</string>
+    <string name="problem_needs_invite">You need an invite to join. Ask the organizer for one.</string>
     <string name="problem_spot_taken">Someone else has that spot now.</string>
     <string name="problem_too_late">The time to answer is over.</string>
 

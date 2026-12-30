@@ -13,6 +13,7 @@ import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Invite
+import io.github.itsayyy.eventlottery.data.InviteKind
 import io.github.itsayyy.eventlottery.data.InviteStatus
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.Registration
@@ -128,8 +129,11 @@ class EntryRepository(
         }
     }
 
-    private fun Transaction.hasAccepted(invite: DocumentReference) =
-        get(invite).toObject<Invite>()?.status == InviteStatus.ACCEPTED
+    /** An invite to help organize doesn't count. It stays accepted when someone stops helping. */
+    private fun Transaction.hasAccepted(place: DocumentReference): Boolean {
+        val invite = get(place).toObject<Invite>()
+        return invite?.kind == InviteKind.WAITING_LIST && invite.status == InviteStatus.ACCEPTED
+    }
 
     private companion object {
         const val TRIES = 3
@@ -158,7 +162,7 @@ enum class JoinResult {
     /** The organizer turned on locations, and none was given. */
     NeedsLocation,
 
-    /** It's a private event, and they haven't accepted an invite. */
+    /** It's a private event, and they don't have an invite to its draw, or they said no to it. */
     NeedsInvite,
 
     /** The organizer only lets in people with a confirmed email or a Google account. */
