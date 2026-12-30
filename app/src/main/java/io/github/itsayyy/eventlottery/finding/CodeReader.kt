@@ -6,7 +6,9 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.data.eventIdIn
+import io.github.itsayyy.eventlottery.data.inviteIn
 
 /** What one picture from the camera had in it. */
 sealed interface Scan {
@@ -17,6 +19,9 @@ sealed interface Scan {
     data object OtherCode : Scan
 
     data class EventCode(val eventId: String) : Scan
+
+    /** A private event's code. It has to be turned into an invite before the event can be opened. */
+    data class InviteCode(val invite: ScannedInvite) : Scan
 }
 
 /** Looks for a QR code in pictures from the camera. The pictures stay on the phone. */
@@ -36,7 +41,7 @@ class CodeReader {
             // How ZXing says there's no code, or that it's too blurry to read.
             return Scan.NoCode
         }
-        return eventIdIn(text)?.let(Scan::EventCode) ?: Scan.OtherCode
+        return eventIdIn(text)?.let(Scan::EventCode) ?: inviteIn(text)?.let(Scan::InviteCode) ?: Scan.OtherCode
     }
 
     private companion object {
