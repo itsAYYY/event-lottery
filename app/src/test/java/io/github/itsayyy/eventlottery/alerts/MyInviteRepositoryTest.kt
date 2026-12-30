@@ -187,6 +187,35 @@ class MyInviteRepositoryTest {
         assertEquals(JoinResult.NeedsInvite, ana.invites.join("swim"))
     }
 
+    @Test
+    fun aNoCanBeTakenBackAndThenAnsweredWithYes() = runForReal {
+        given(privateSwim)
+        givenInvite()
+        val ana = firebase.personCalled("Ana")
+        ana.invites.decline("swim")
+        assertEquals(TakeBackResult.OpenAgain, ana.invites.takeBackNo("swim"))
+        assertEquals(InviteStatus.PENDING, ana.myInvite().status)
+        assertNull(ana.myInvite().answeredAt)
+        assertEquals(JoinResult.Joined, ana.invites.join("swim"))
+    }
+
+    @Test
+    fun aYesCannotBeTakenBackLikeANo() = runForReal {
+        given(privateSwim)
+        givenInvite()
+        val ana = firebase.personCalled("Ana")
+        ana.invites.join("swim")
+        assertEquals(TakeBackResult.NoInvite, ana.invites.takeBackNo("swim"))
+        assertEquals(InviteStatus.ACCEPTED, ana.myInvite().status)
+    }
+
+    @Test
+    fun takingBackANoWithoutAConnectionSaysSo() = runForReal {
+        val ana = firebase.personCalled("Ana")
+        val answer = withoutConnection { MyInviteRepository(it, ana.account).takeBackNo("swim") }
+        assertEquals(TakeBackResult.NoConnection, answer)
+    }
+
     // One answer per test. Firestore tries several times before it gives up, and three answers in a row
     // could take longer than a test may.
     @Test
