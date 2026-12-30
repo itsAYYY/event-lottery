@@ -22,6 +22,7 @@ import java.time.LocalDate
 class CreateEventTaps(
     val form: FormTaps,
     val onCreate: () -> Unit,
+    val onPoster: () -> Unit,
     val onStartOver: () -> Unit,
     val onOpenProfile: () -> Unit,
 )
@@ -33,11 +34,23 @@ fun CreateEventPage(state: CreateEventState, today: LocalDate, taps: CreateEvent
         title = stringResource(R.string.create_title),
         eventId = state.eventId,
         filled = state.filled,
+        poster = state.poster,
         today = today,
         taps = taps.form,
-        underStep = { step -> if (step == FormStep.About && state.wasKept) StartOver(taps.onStartOver) },
+        underStep = { step ->
+            if (step == FormStep.About) {
+                PosterButton(state.poster != null, taps.onPoster)
+                if (state.wasKept) StartOver(taps.onStartOver)
+            }
+        },
         foot = { Foot(state, taps) },
     )
+}
+
+@Composable
+internal fun PosterButton(hasPoster: Boolean, onClick: () -> Unit) {
+    val text = if (hasPoster) R.string.button_change_poster else R.string.button_add_poster
+    PageButton(stringResource(text), ButtonLook.BlueOutline, onClick, Modifier.fillMaxWidth().padding(top = 16.dp))
 }
 
 @Composable

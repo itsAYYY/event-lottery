@@ -46,6 +46,7 @@ class EditEventViewModelTest {
         userId = account.userId,
         events = EventRepository(database, account),
         messages = MessageRepository(database, account),
+        keeper = EventPoster("chess", FindingEvents(database).event("chess"), FindingEvents(database).poster("chess"), PosterRepository(database)),
     )
 
     private suspend fun EditEventViewModel.opened() = state.first { it is EditEventState.Open } as EditEventState.Open

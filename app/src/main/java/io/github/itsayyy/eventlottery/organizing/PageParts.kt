@@ -118,6 +118,7 @@ internal fun TitleBar(
     isScrolled: Boolean,
     onBack: () -> Unit,
     style: TextStyle = MaterialTheme.typography.titleLarge,
+    ink: Color = Lottery.colors.onArea,
     end: @Composable () -> Unit = {},
 ) {
     Row(
@@ -129,12 +130,12 @@ internal fun TitleBar(
         Arrangement.spacedBy(6.dp),
         Alignment.CenterVertically,
     ) {
-        LineIcon(stringResource(R.string.back), onBack, points = BackArrow)
+        LineIcon(stringResource(R.string.back), onBack, points = BackArrow, ink = ink)
         // The bar never grows. With large text the letters still fit, but not the empty space above and below them.
         Text(
             title,
             Modifier.weight(1f).wrapContentHeight(unbounded = true).semantics { heading() },
-            color = Lottery.colors.onArea,
+            color = ink,
             style = style,
         )
         end()
