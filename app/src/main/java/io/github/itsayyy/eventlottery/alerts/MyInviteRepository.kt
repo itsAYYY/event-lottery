@@ -17,6 +17,8 @@ import io.github.itsayyy.eventlottery.data.InviteStatus
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
+import io.github.itsayyy.eventlottery.draw.faceDownResult
+import io.github.itsayyy.eventlottery.draw.isTooLate
 import io.github.itsayyy.eventlottery.finding.JoinResult
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
@@ -25,6 +27,7 @@ import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import io.github.itsayyy.eventlottery.profile.isVerified
 import java.time.Clock
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -62,6 +65,13 @@ enum class HelpResult {
     /** Not yet. They were picked, and saying yes gives up their spot. Ask if they want that. */
     GivesUpSpot,
 
+    /**
+     * Not yet. Names were drawn, and they haven't turned their card. Ask if they want to leave the draw, and to
+     * give up their spot if they got one. It's the same for everyone, because the warning can't be the first
+     * place that tells them they were picked.
+     */
+    LeavesUnseenResult,
+
     /** They answered earlier, or the owner took the invite back. */
     NoInvite,
 
@@ -72,6 +82,17 @@ enum class HelpResult {
     TooManyOrganizers,
     NoConnection,
     SomethingElse,
+}
+
+/** What someone in the draw loses by becoming a co-organizer, or null when there's nothing left to lose. */
+internal fun Event.lossFromHelping(entry: Entry, now: Instant): HelpResult? = when {
+    faceDownResult(entry, now) != null -> HelpResult.LeavesUnseenResult
+    else -> when (entry.status) {
+        EntryStatus.WAITING -> HelpResult.LeavesDraw
+        EntryStatus.SELECTED -> HelpResult.GivesUpSpot.takeUnless { isTooLate(entry, now) }
+        EntryStatus.ENROLLED -> HelpResult.GivesUpSpot
+        EntryStatus.CANCELLED -> null
+    }
 }
 
 /** The invites that the person using this phone got, and their answers. */
@@ -109,9 +130,9 @@ class MyInviteRepository(
      * Says yes to helping organize an event. Organizers can't be in their own draw, so someone who is in it
      * leaves at the same moment, even if they already had a spot.
      *
-     * That's why it first returns [HelpResult.LeavesDraw] or [HelpResult.GivesUpSpot] and changes nothing.
-     * Give that back as [agreedTo] when they still want to. If they were picked in the meantime, it asks
-     * again, because now they'd lose more.
+     * That's why it first says what they'd lose, like [HelpResult.LeavesDraw], and changes nothing. Give that
+     * back as [agreedTo] when they still want to. If names were drawn in the meantime, it asks again, because
+     * now they could lose more.
      */
     suspend fun helpOrganize(eventId: String, agreedTo: HelpResult? = null): HelpResult {
         val me = account.userId.first()
@@ -187,12 +208,9 @@ class MyInviteRepository(
         if (event == null || event.removed) return HelpResult.NoEvent
         if (event.organizerIds.size >= MOST_ORGANIZERS) return HelpResult.TooManyOrganizers
         val entry = get(entryPlace).toObject<Entry>()
-        val loss = when (entry?.status) {
-            EntryStatus.WAITING -> HelpResult.LeavesDraw
-            EntryStatus.SELECTED, EntryStatus.ENROLLED -> HelpResult.GivesUpSpot
-            EntryStatus.CANCELLED, null -> null
-        }
-        if (loss != null && loss != agreedTo && agreedTo != HelpResult.GivesUpSpot) return loss
+        val loss = entry?.let { event.lossFromHelping(it, clock.instant()) }
+        // Whoever agreed to more than leaving the draw has agreed to everything.
+        if (loss != null && loss != agreedTo && (agreedTo == null || agreedTo == HelpResult.LeavesDraw)) return loss
 
         val changes = mutableMapOf<String, Any>("organizerIds" to event.organizerIds + me)
         if (entry != null) {

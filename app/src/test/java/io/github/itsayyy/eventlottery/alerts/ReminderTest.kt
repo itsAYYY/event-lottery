@@ -39,7 +39,10 @@ class ReminderTest {
     private val lastDay = pickedAt + Duration.ofDays(2)
 
     private suspend fun PretendFirebase.Phone.checkAt(time: Instant) =
-        AlertCheck(database, account, CheckMemory(context), PhoneNotifications(context), Clock.fixed(time, ZoneOffset.UTC)).run()
+        Clock.fixed(time, ZoneOffset.UTC).let { clock ->
+            val nudges = NudgeRepository(database, account, RemovedNudges(context), clock, ZoneOffset.UTC)
+            AlertCheck(database, account, CheckMemory(context), PhoneNotifications(context), nudges, clock).run()
+        }
 
     private fun shown(): List<Notification> = shadowOf(phonesList).allNotifications
 

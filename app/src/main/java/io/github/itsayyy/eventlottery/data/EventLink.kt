@@ -6,6 +6,9 @@ package io.github.itsayyy.eventlottery.data
  */
 fun eventLink(eventId: String): String = LINK_START + eventId
 
+/** Opens the list of alerts. The app only uses it for its own notifications, so no QR code says this. */
+const val ALERTS_LINK = "eventlottery://alerts"
+
 /** The event a scanned code opens, or null when the code has nothing to do with this app. */
 fun eventIdIn(scanned: String): String? =
     scanned.trim()

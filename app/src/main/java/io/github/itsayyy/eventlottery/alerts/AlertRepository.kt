@@ -28,13 +28,25 @@ class AlertRepository(private val database: Database, private val account: Phone
     }
 
     /**
-     * Remembers that someone has seen an alert. It doesn't wait for the server, so it also works without a
-     * connection. The phone passes it on later.
+     * Remembers that someone has seen these alerts just now, also the ones they saw before. It doesn't wait for
+     * the server, so it also works without a connection. The phone passes it on later.
      */
-    suspend fun markAsRead(alert: Alert) {
-        if (alert.readAt != null) return
+    suspend fun markAsRead(alerts: List<Alert>) {
         val mine = database.alerts(account.userId.first())
-        mine.document(alert.id).update("readAt", FieldValue.serverTimestamp())
+        val batch = database.firestore.batch()
+        alerts.forEach { batch.update(mine.document(it.id), "readAt", FieldValue.serverTimestamp()) }
+        batch.commit()
+    }
+
+    /**
+     * Deletes alerts for good, also without a connection. Nothing can bring them back, so a screen that offers
+     * Undo has to wait with this until Undo is gone. The admins' log keeps its line.
+     */
+    suspend fun remove(alerts: List<Alert>) {
+        val mine = database.alerts(account.userId.first())
+        val batch = database.firestore.batch()
+        alerts.forEach { batch.delete(mine.document(it.id)) }
+        batch.commit()
     }
 
     /**
