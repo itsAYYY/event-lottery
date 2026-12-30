@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import io.github.itsayyy.eventlottery.Phone
-import io.github.itsayyy.eventlottery.assertTextFits
 import io.github.itsayyy.eventlottery.card.CardFace
 import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.card.SpadePosition
+import io.github.itsayyy.eventlottery.check
+import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.eventLink
 import io.github.itsayyy.eventlottery.saveScreenshot
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
@@ -61,20 +57,9 @@ class OrganizingOnEveryPhoneTest(private val phone: Phone) {
     )
     private val formTaps = FormTaps({ _, _ -> }, {}, {}, {}, {}, {})
 
-    private fun check(name: String, content: @Composable () -> Unit) {
-        compose.setContent { EventLotteryTheme(dark = false, content) }
-        compose.waitForIdle()
-        compose.onRoot().saveScreenshot("$phone-$name")
-        compose.assertTextFits()
-    }
+    private fun check(name: String, content: @Composable () -> Unit) = compose.check(phone, name, content = content)
 
-    /** Also takes a picture of the end of a page that scrolls. */
-    private fun checkToTheEnd(name: String, content: @Composable () -> Unit) {
-        check(name, content)
-        repeat(3) { compose.onNode(hasScrollAction() and hasSetTextAction().not()).performTouchInput { swipeUp() } }
-        compose.waitForIdle()
-        compose.onRoot().saveScreenshot("$phone-$name-end")
-    }
+    private fun checkToTheEnd(name: String, content: @Composable () -> Unit) = compose.checkToTheEnd(phone, name, content = content)
 
     private fun create(step: FormStep, form: EventForm = this.form, progress: Progress = Progress.Editing): @Composable () -> Unit {
         val filled = FormState(form, step, form.problems(noon, ZoneOffset.UTC), checked = Field.entries.toSet())

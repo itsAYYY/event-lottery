@@ -17,5 +17,5 @@ fun NavGraphBuilder.organizingScreens(navController: NavController) {
     composable<EditEvent> { screen -> EditEventScreen(screen.toRoute<EditEvent>().eventId, navController) }
     composable<EventCode> { Placeholder("QR code") }
     composable<AddPoster> { Placeholder("Add a poster") }
-    composable<Comments> { Placeholder("Comments") }
+    composable<Comments> { screen -> CommentsScreen(screen.toRoute<Comments>().eventId, navController) }
 }

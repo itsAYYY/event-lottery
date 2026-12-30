@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,6 @@ internal fun TextInput(
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
 ) {
-    val colors = Lottery.colors
     Column(Modifier.fillMaxWidth()) {
         FieldLabel(label, hint)
         OutlinedTextField(
@@ -132,25 +132,32 @@ internal fun TextInput(
             minLines = lines,
             maxLines = mostLines,
             shape = Lottery.shapes.field,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = colors.text,
-                unfocusedTextColor = colors.text,
-                errorTextColor = colors.text,
-                focusedContainerColor = colors.raised,
-                unfocusedContainerColor = colors.raised,
-                errorContainerColor = colors.raised,
-                focusedBorderColor = colors.blueText,
-                unfocusedBorderColor = colors.quietText,
-                errorBorderColor = colors.burgundyText,
-                focusedPlaceholderColor = colors.quietText,
-                unfocusedPlaceholderColor = colors.quietText,
-                errorPlaceholderColor = colors.quietText,
-                cursorColor = colors.blueText,
-                errorCursorColor = colors.blueText,
-            ),
+            colors = fieldColors(),
         )
         Mistake(mistake)
     }
+}
+
+/** For everything people type in, with or without a label. */
+@Composable
+internal fun fieldColors(): TextFieldColors {
+    val colors = Lottery.colors
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.text,
+        unfocusedTextColor = colors.text,
+        errorTextColor = colors.text,
+        focusedContainerColor = colors.raised,
+        unfocusedContainerColor = colors.raised,
+        errorContainerColor = colors.raised,
+        focusedBorderColor = colors.blueText,
+        unfocusedBorderColor = colors.quietText,
+        errorBorderColor = colors.burgundyText,
+        focusedPlaceholderColor = colors.quietText,
+        unfocusedPlaceholderColor = colors.quietText,
+        errorPlaceholderColor = colors.quietText,
+        cursorColor = colors.blueText,
+        errorCursorColor = colors.blueText,
+    )
 }
 
 /** Looks like a text field, and opens something to pick from. */

@@ -89,8 +89,8 @@
 
     <string name="edit_title">Edit event</string>
     <string name="edit_loading">Getting the event</string>
-    <string name="edit_unreachable">This event won\'t load. Check your connection, then try again.</string>
-    <string name="edit_not_yours">You can\'t change this event. It was removed, or someone else runs it.</string>
+    <string name="edit_not_yours">You can\'t change this event</string>
+    <string name="edit_not_yours_details">It was removed, or someone else runs it.</string>
     <string name="button_save">Save changes</string>
     <string name="button_saving">Saving…</string>
     <string name="edit_offline">You\'re offline. Your changes aren\'t saved yet.</string>

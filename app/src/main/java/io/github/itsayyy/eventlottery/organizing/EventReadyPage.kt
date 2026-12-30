@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +56,7 @@ import io.github.itsayyy.eventlottery.card.EventCard
 import io.github.itsayyy.eventlottery.card.rememberCardLight
 import io.github.itsayyy.eventlottery.finding.BackArrow
 import io.github.itsayyy.eventlottery.finding.ButtonLook
+import io.github.itsayyy.eventlottery.finding.ButtonPair
 import io.github.itsayyy.eventlottery.finding.LineIcon
 import io.github.itsayyy.eventlottery.finding.PageButton
 import io.github.itsayyy.eventlottery.finding.Slam

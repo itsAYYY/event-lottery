@@ -1,37 +1,22 @@
 package io.github.itsayyy.eventlottery.organizing
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
-import io.github.itsayyy.eventlottery.finding.BackArrow
 import io.github.itsayyy.eventlottery.finding.ButtonLook
-import io.github.itsayyy.eventlottery.finding.LineIcon
+import io.github.itsayyy.eventlottery.finding.ButtonPair
 import io.github.itsayyy.eventlottery.finding.PageButton
-import io.github.itsayyy.eventlottery.finding.Table
 import io.github.itsayyy.eventlottery.finding.dayText
 import io.github.itsayyy.eventlottery.finding.numberText
 import io.github.itsayyy.eventlottery.theme.Lottery
@@ -53,11 +38,24 @@ fun EditEventPage(state: EditEventState, today: LocalDate, taps: EditEventTaps) 
             taps = taps.form,
             foot = { Foot(state, taps) },
         )
-        EditEventState.Loading -> NothingToEdit(R.string.edit_loading, taps)
-        EditEventState.Unreachable -> NothingToEdit(R.string.edit_unreachable, taps, canRetry = true)
-        EditEventState.NotYours -> NothingToEdit(R.string.edit_not_yours, taps)
+        EditEventState.Loading -> NothingToEdit(taps) { PileOfCards(stringResource(R.string.edit_loading), isWaiting = true) }
+        EditEventState.Unreachable -> NothingToEdit(taps) {
+            PileOfCards(
+                title = stringResource(R.string.event_failed),
+                details = stringResource(R.string.event_failed_details),
+                button = stringResource(R.string.button_try_again),
+                onTap = taps.onTryAgain,
+            )
+        }
+        EditEventState.NotYours -> NothingToEdit(taps) {
+            PileOfCards(stringResource(R.string.edit_not_yours), stringResource(R.string.edit_not_yours_details))
+        }
     }
 }
+
+@Composable
+private fun NothingToEdit(taps: EditEventTaps, pile: @Composable () -> Unit) =
+    ScrollingPage(stringResource(R.string.edit_title), taps.form.onBack) { pile() }
 
 /** Saving is possible on every step, because most changes are only one field. */
 @Composable
@@ -99,85 +97,39 @@ private fun Foot(state: EditEventState.Open, taps: EditEventTaps) = FootArea {
     }
 }
 
-@Composable
-private fun NothingToEdit(text: Int, taps: EditEventTaps, canRetry: Boolean = false) {
-    Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
-        Box(Modifier.weight(1f)) {
-            Table(height = SMALL_TABLE)
-            LineIcon(stringResource(R.string.back), taps.form.onBack, Modifier.statusBarsPadding().padding(start = 10.dp), BackArrow)
-            Text(
-                stringResource(text),
-                Modifier.statusBarsPadding().padding(start = SIDES, end = SIDES, top = SMALL_TABLE + 24.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.headlineMedium,
-            )
-        }
-        if (canRetry) {
-            FootArea { PageButton(stringResource(R.string.button_try_again), ButtonLook.Blue, taps.onTryAgain, Modifier.fillMaxWidth()) }
-        }
-    }
-}
-
 /** What the sheet over the page can do. */
 class EditQuestionTaps(val onSave: () -> Unit, val onSaveAndTell: () -> Unit, val onLeave: () -> Unit, val onClose: () -> Unit)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditQuestionSheet(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) {
-    ModalBottomSheet(
-        onDismissRequest = taps.onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = Lottery.shapes.sheet,
-        containerColor = Lottery.colors.raised,
-        contentColor = Lottery.colors.text,
-        scrimColor = Color(0x8C140C08),
-        dragHandle = null,
-    ) {
-        EditQuestionContent(question, state, taps)
-    }
-}
+fun EditQuestionSheet(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) =
+    QuestionSheet(taps.onClose) { EditQuestionContent(question, state, taps) }
 
 @Composable
-internal fun EditQuestionContent(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) {
-    Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(start = SIDES, end = SIDES, top = 28.dp, bottom = 20.dp),
+internal fun EditQuestionContent(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) = when (question) {
+    EditQuestion.TellPeople -> {
+        val people = state.event.peopleInIt
+        val plans = state.event.toForm(ZoneId.systemDefault()).plansChangedIn(state.filled.form)
+        QuestionWords(
+            title = stringResource(R.string.tell_title),
+            details = pluralStringResource(R.plurals.tell_details, people, numberText(people), plans.text()),
+            no = stringResource(R.string.tell_no),
+            onNo = taps.onClose,
+            yes = stringResource(R.string.tell_yes),
+            onYes = taps.onSaveAndTell,
+        )
+    }
+    EditQuestion.SaveFirst -> QuestionWords(
+        title = stringResource(R.string.save_first_title),
+        details = stringResource(R.string.save_first_details),
+        no = stringResource(R.string.save_first_no),
+        onNo = taps.onLeave,
+        yes = stringResource(R.string.button_save),
+        onYes = taps.onSave,
     ) {
-        when (question) {
-            EditQuestion.TellPeople -> {
-                val people = state.event.peopleInIt
-                val plans = state.event.toForm(ZoneId.systemDefault()).plansChangedIn(state.filled.form)
-                Question(
-                    title = stringResource(R.string.tell_title),
-                    details = pluralStringResource(R.plurals.tell_details, people, numberText(people), plans.text()),
-                )
-                Choices(R.string.tell_no, taps.onClose, R.string.tell_yes, taps.onSaveAndTell)
-            }
-            EditQuestion.SaveFirst -> {
-                Question(stringResource(R.string.save_first_title), stringResource(R.string.save_first_details))
-                Choices(R.string.save_first_no, taps.onLeave, R.string.button_save, taps.onSave)
-                TextButton(taps.onClose, Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    Text(stringResource(R.string.save_first_stay), color = Lottery.colors.text, style = MaterialTheme.typography.labelLarge)
-                }
-            }
+        TextButton(taps.onClose, Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text(stringResource(R.string.save_first_stay), color = Lottery.colors.text, style = MaterialTheme.typography.labelLarge)
         }
     }
-}
-
-@Composable
-private fun Question(title: String, details: String) {
-    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-    Text(details, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge)
-}
-
-@Composable
-private fun Choices(no: Int, onNo: () -> Unit, yes: Int, onYes: () -> Unit) {
-    ButtonPair(
-        other = { PageButton(stringResource(no), ButtonLook.BlueOutline, onNo) },
-        main = { PageButton(stringResource(yes), ButtonLook.Blue, onYes) },
-        Modifier.padding(top = 20.dp),
-    )
 }
 
 /** Like "date", "date and place" or "date, time and place". */
