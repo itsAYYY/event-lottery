@@ -49,17 +49,7 @@ class PretendFirebase : ExternalResource() {
     override fun before() {
         // The Firebase tools set these when they start the emulators.
         assumeTrue("The Firebase emulators aren't running", firestoreHost != null && authHost != null)
-        clearDatabase()
-    }
-
-    /** The emulator sometimes answers with an error when the last test's phones are still busy with it. */
-    private fun clearDatabase() {
-        val clear = { send("DELETE", "http://$firestoreHost/emulator/v1/$DOCUMENTS") }
-        repeat(2) {
-            if (runCatching(clear).isSuccess) return
-            Thread.sleep(200)
-        }
-        clear()
+        send("DELETE", "http://$firestoreHost/emulator/v1/$DOCUMENTS")
     }
 
     override fun after() = phones.forEach(FirebaseApp::delete)
@@ -148,7 +138,16 @@ class PretendFirebase : ExternalResource() {
         else -> JSONObject().put("stringValue", value as String)
     }
 
+    /** The emulator sometimes answers with an error when other phones are still busy with it, so this tries again. */
     private fun send(method: String, address: String, body: String? = null): String {
+        repeat(2) {
+            runCatching { sendOnce(method, address, body) }.onSuccess { return it }
+            Thread.sleep(200)
+        }
+        return sendOnce(method, address, body)
+    }
+
+    private fun sendOnce(method: String, address: String, body: String?): String {
         val connection = URI(address).toURL().openConnection() as HttpURLConnection
         connection.requestMethod = method
         // The emulator's own way of saying that the rules don't apply.
