@@ -1,0 +1,9 @@
+<!-- What the parts that every page shares say. -->
+<resources>
+    <!-- %s is like "your profile" or "the list", here and below. -->
+    <string name="getting">Getting %s</string>
+    <string name="wont_load">%s won\'t load</string>
+    <string name="wont_load_details">Something went wrong. Try again in a moment.</string>
+    <string name="offline_title">You\'re offline</string>
+    <string name="offline_details">We\'ll get %s as soon as you\'re connected.</string>
+</resources>
