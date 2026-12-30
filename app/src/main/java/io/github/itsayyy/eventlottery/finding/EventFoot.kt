@@ -4,11 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,7 +41,7 @@ internal fun EventFoot(words: PageWords, action: Action, onTap: (PageTap) -> Uni
             )
         }
     }
-    val button: @Composable (PageButton, Modifier) -> Unit = { button, modifier ->
+    val button: @Composable (PageButton) -> Unit = { button ->
         val isWorking = action.isBusy && tapped == button.tap
         val text = when {
             !isWorking -> button.text
@@ -58,25 +55,22 @@ internal fun EventFoot(words: PageWords, action: Action, onTap: (PageTap) -> Uni
                 tapped = button.tap
                 onTap(button.tap)
             },
-            modifier = modifier,
+            modifier = Modifier.fillMaxWidth(),
             enabled = !action.isBusy,
         )
     }
 
     FootArea {
-        // Two buttons, or a whole sentence about what went wrong, need the full width.
-        if (words.buttons.size > 1 || problem != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val first = words.buttons.firstOrNull()
+        val second = words.buttons.getOrNull(1)
+        when {
+            first == null -> status(Modifier.fillMaxWidth().padding(vertical = 13.dp))
+            // Two buttons, or a whole sentence about what went wrong, need the full width.
+            second != null || problem != null || words.status == null -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 status(Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    words.buttons.forEach { button(it, Modifier.weight(1f)) }
-                }
+                if (second != null) ButtonPair(other = { button(first) }, main = { button(second) }) else button(first)
             }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                status(Modifier.weight(1f).padding(vertical = 13.dp))
-                words.buttons.forEach { button(it, if (words.status != null) Modifier.width(200.dp) else Modifier.fillMaxWidth()) }
-            }
+            else -> WordsAndButton(buttonWidth = 200.dp, words = { status(Modifier) }, button = { button(first) })
         }
     }
 }

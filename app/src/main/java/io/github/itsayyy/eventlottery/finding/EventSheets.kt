@@ -4,13 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -141,10 +141,12 @@ private fun Words(title: Int, details: String) {
 
 @Composable
 private fun Choices(yes: Int, onYes: () -> Unit, no: Int, onNo: () -> Unit, canSayYes: Boolean = true) {
-    Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-        PageButton(stringResource(no), ButtonLook.BlueOutline, onNo, Modifier.weight(1f))
-        PageButton(stringResource(yes), ButtonLook.Blue, onYes, Modifier.weight(1.5f), enabled = canSayYes)
-    }
+    Spacer(Modifier.height(20.dp))
+    ButtonPair(
+        mainShare = 1.5f,
+        other = { PageButton(stringResource(no), ButtonLook.BlueOutline, onNo) },
+        main = { PageButton(stringResource(yes), ButtonLook.Blue, onYes, enabled = canSayYes) },
+    )
 }
 
 /** A few streets, a river, and a wide circle, to show that it's only roughly where someone is. */
