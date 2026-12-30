@@ -14,8 +14,8 @@
     <string name="alert_new">New</string>
     <string name="alert_open_event">Open the event</string>
 
-    <string name="alerts_loading">Getting your alerts</string>
-    <string name="alerts_failed">Your alerts won\'t load</string>
+    <!-- Goes into "Getting %s" and "%s won't load". -->
+    <string name="alerts_your">your alerts</string>
     <string name="alerts_none">Nothing yet</string>
     <string name="alerts_none_details">Join a draw, and you\'ll hear here when the names are drawn.</string>
     <string name="alerts_offline">You\'re offline. New alerts show up once you\'re connected.</string>
