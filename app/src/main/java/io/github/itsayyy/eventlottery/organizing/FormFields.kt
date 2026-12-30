@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.theme.Lottery
 
 // The parts the form is made of. Every one shows its own mistake right under it.
@@ -85,10 +89,12 @@ internal fun Mistake(text: String?) {
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(
-            Modifier.padding(top = 1.dp).size(19.dp).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
+            // As big as the letters next to it, also when someone uses larger text.
+            Modifier.padding(top = 1.dp).size(with(LocalDensity.current) { 19.sp.toDp() }).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text("!", color = colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            // Only the empty space above and below it is higher than the circle.
+            Text("!", Modifier.wrapContentSize(unbounded = true), colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         Text(text, color = colors.burgundyText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
@@ -108,6 +114,7 @@ internal fun TextInput(
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
     hides: Boolean = false,
+    whenDone: KeyboardActions = KeyboardActions.Default,
 ) {
     val colors = Lottery.colors
     Column(Modifier.fillMaxWidth()) {
@@ -125,6 +132,7 @@ internal fun TextInput(
             visualTransformation = if (hides) PasswordVisualTransformation() else VisualTransformation.None,
             isError = mistake != null,
             keyboardOptions = keyboard,
+            keyboardActions = whenDone,
             singleLine = lines == 1,
             minLines = lines,
             maxLines = lines,
