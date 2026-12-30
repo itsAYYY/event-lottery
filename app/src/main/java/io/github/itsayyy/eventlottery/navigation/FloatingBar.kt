@@ -17,15 +17,18 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
@@ -45,6 +48,7 @@ private object BarLook {
     val sideMargin = 20.dp
     val bottomMargin = 22.dp
     val widest = 480.dp
+    const val MOST_GROWTH = 1.2f
 }
 
 /** Leave this much room at the end of a scrolling screen, so the bar never covers the last row. */
@@ -53,6 +57,9 @@ val FloatingBarSpace = 110.dp
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val colors = Lottery.colors
+    val density = LocalDensity.current
+    // The bar can't get wider, so its words stop growing before they no longer fit.
+    val barDensity = Density(density.density, minOf(density.fontScale, BarLook.MOST_GROWTH))
     Row(
         modifier
             // Stays above the phone's own bar when that is taller than the usual gap.
@@ -77,13 +84,16 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Mod
                     .heightIn(min = BarLook.tabHeight),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    stringResource(tab.label),
-                    color = if (open) colors.onBlueButton else colors.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (open) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+                CompositionLocalProvider(LocalDensity provides barDensity) {
+                    Text(
+                        stringResource(tab.label),
+                        color = if (open) colors.onBlueButton else colors.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (open) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }

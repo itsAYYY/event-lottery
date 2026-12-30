@@ -6,8 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -21,6 +23,8 @@ import io.github.itsayyy.eventlottery.alerts.alertScreens
 import io.github.itsayyy.eventlottery.draw.drawScreens
 import io.github.itsayyy.eventlottery.finding.findingScreens
 import io.github.itsayyy.eventlottery.organizing.organizingScreens
+import io.github.itsayyy.eventlottery.parts.BottomMessages
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import io.github.itsayyy.eventlottery.profile.profileScreens
 
 /**
@@ -38,33 +42,36 @@ fun AppNavigation(
     val screen by navController.currentBackStackEntryAsState()
     val openTab = Tab.entries.find { screen?.destination?.hasRoute(it.route::class) == true }
 
-    Box(Modifier.fillMaxSize()) {
-        NavHost(
-            navController,
-            startDestination = WhatsOn,
-            modifier = Modifier.fillMaxSize(),
-            enterTransition = { fadeIn(tween(SCREEN_CHANGE_MILLISECONDS)) },
-            exitTransition = { fadeOut(tween(SCREEN_CHANGE_MILLISECONDS)) },
-        ) {
-            findingScreens(navController)
-            organizingScreens(navController)
-            drawScreens(navController)
-            alertScreens(navController)
-            profileScreens(navController)
-            adminScreens(navController)
-        }
-        LaunchedEffect(screenToOpen) {
-            if (screenToOpen == null) return@LaunchedEffect
-            if (screenToOpen == Alerts) {
-                // Not where they left it, because that could be an event they opened from an earlier alert.
-                navController.openTab(Tab.Alerts, whereTheyLeftIt = false)
-            } else {
-                navController.navigate(screenToOpen)
+    val messages = remember { BottomMessages() }
+    CompositionLocalProvider(LocalBottomMessages provides messages) {
+        Box(Modifier.fillMaxSize()) {
+            NavHost(
+                navController,
+                startDestination = WhatsOn,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { fadeIn(tween(SCREEN_CHANGE_MILLISECONDS)) },
+                exitTransition = { fadeOut(tween(SCREEN_CHANGE_MILLISECONDS)) },
+            ) {
+                findingScreens(navController)
+                organizingScreens(navController)
+                drawScreens(navController)
+                alertScreens(navController)
+                profileScreens(navController)
+                adminScreens(navController)
             }
-            onOpened()
-        }
-        if (openTab != null) {
-            FloatingBar(openTab, onSelect = { navController.openTab(it) }, Modifier.align(Alignment.BottomCenter))
+            LaunchedEffect(screenToOpen) {
+                if (screenToOpen == null) return@LaunchedEffect
+                if (screenToOpen == Alerts) {
+                    // Not where they left it, because that could be an event they opened from an earlier alert.
+                    navController.openTab(Tab.Alerts, whereTheyLeftIt = false)
+                } else {
+                    navController.navigate(screenToOpen)
+                }
+                onOpened()
+            }
+            if (openTab != null) {
+                FloatingBar(openTab, onSelect = navController::openTab, Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
 }
