@@ -5,11 +5,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import io.github.itsayyy.eventlottery.data.CancelledBy
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Entry
@@ -17,6 +21,7 @@ import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.profile.Account
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -107,6 +112,45 @@ class EventPageTest {
     fun someoneWithoutAnInviteHearsHowToGetOne() {
         show(stateOf(swim.copy(inviteOnly = true), null).copy(action = Action.CouldNotJoin(JoinResult.NeedsInvite)))
         compose.onNodeWithText("You need an invite to join. Ask the organizer for one.").assertIsDisplayed()
+    }
+
+    private fun placeOf(button: String) = compose.onNodeWithText(button).getUnclippedBoundsInRoot()
+
+    @Test
+    fun wordsAndTheirButtonShareALineWhenTheyFit() {
+        show(swim)
+        assertTrue(placeOf("1 day left").right < placeOf("Join the draw").left)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun onASmallPhoneTheButtonGoesUnderTheWords() {
+        show(swim.copy(registrationClosesAt = (noon + Duration.ofDays(12)).saved()))
+        val words = placeOf("12 days left")
+        val button = placeOf("Join the draw")
+        assertTrue(words.bottom < button.top)
+        assertEquals(280.dp, button.width)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun onASmallPhoneTheLongerButtonGetsMoreRoom() {
+        show(drawn, picked)
+        val decline = placeOf("Decline")
+        val accept = placeOf("Accept my spot")
+        assertEquals(decline.top, accept.top)
+        assertEquals(decline.height, accept.height)
+        assertTrue(accept.width > decline.width)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-mdpi", fontScale = 2f)
+    fun withLargeTextTheMainButtonGoesOnTop() {
+        show(drawn, picked)
+        val decline = placeOf("Decline")
+        val accept = placeOf("Accept my spot")
+        assertTrue(accept.bottom < decline.top)
+        assertEquals(accept.width, decline.width)
     }
 
     @Test
