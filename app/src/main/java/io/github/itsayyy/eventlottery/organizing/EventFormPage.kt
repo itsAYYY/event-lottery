@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
 import io.github.itsayyy.eventlottery.card.CardFace
@@ -161,7 +162,8 @@ private fun TopBar(title: String, step: FormStep, scroll: ScrollState, statusBar
         Alignment.CenterVertically,
     ) {
         LineIcon(stringResource(R.string.back), onBack, points = BackArrow)
-        Text(title, color = Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge)
+        // The bar is always as high, so large text gets less space around it instead.
+        Text(title, color = Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge, lineHeight = 22.sp)
         Spacer(Modifier.weight(1f))
         StepSpades(step)
     }

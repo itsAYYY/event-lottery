@@ -1,24 +1,36 @@
 package io.github.itsayyy.eventlottery.organizing
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
@@ -38,18 +50,28 @@ internal fun PickDay(chosen: LocalDate?, earliest: LocalDate, onPick: (LocalDate
             override fun isSelectableYear(year: Int) = year >= earliest.year
         },
     )
-    DatePickerDialog(
-        onDismissRequest = onClose,
-        confirmButton = {
-            DialogButton(R.string.button_choose) {
-                state.selectedDateMillis?.let { onPick(pickedDay(it)) }
-                onClose()
+    // Android's own window for this is 360 dp wide on every phone, so on a small one its sides are cut off.
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+        BoxWithConstraints(Modifier.padding(16.dp), Alignment.Center) {
+            val density = LocalDensity.current
+            val zoom = (maxWidth / CALENDAR_WIDTH).coerceAtMost(1f)
+            CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
+                Surface(Modifier.width(CALENDAR_WIDTH), Lottery.shapes.bar, Lottery.colors.raised) {
+                    Column {
+                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                            DatePicker(state, showModeToggle = false)
+                        }
+                        Row(Modifier.align(Alignment.End).padding(end = 12.dp, bottom = 12.dp)) {
+                            DialogButton(R.string.button_cancel, onClose)
+                            DialogButton(R.string.button_choose) {
+                                state.selectedDateMillis?.let { onPick(pickedDay(it)) }
+                                onClose()
+                            }
+                        }
+                    }
+                }
             }
-        },
-        dismissButton = { DialogButton(R.string.button_cancel, onClose) },
-        shape = Lottery.shapes.bar,
-    ) {
-        DatePicker(state, showModeToggle = false)
+        }
     }
 }
 
@@ -69,11 +91,28 @@ internal fun PickTime(chosen: LocalTime?, onPick: (LocalTime) -> Unit, onClose: 
         },
         dismissButton = { DialogButton(R.string.button_cancel, onClose) },
         text = {
-            Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), Alignment.Center) { TimePicker(state) }
+            val colors = Lottery.colors
+            val density = LocalDensity.current
+            // The boxes around the numbers never grow, so numbers that are already huge can't grow much either.
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+                Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), Alignment.Center) {
+                    TimePicker(
+                        state,
+                        colors = TimePickerDefaults.colors(
+                            clockDialColor = colors.page,
+                            timeSelectorUnselectedContainerColor = colors.page,
+                            periodSelectorSelectedContainerColor = colors.blueButton,
+                            periodSelectorSelectedContentColor = colors.onBlueButton,
+                        ),
+                    )
+                }
+            }
         },
         shape = Lottery.shapes.bar,
     )
 }
+
+private val CALENDAR_WIDTH = 360.dp
 
 @Composable
 private fun DialogButton(text: Int, onClick: () -> Unit) {

@@ -3,6 +3,7 @@ package io.github.itsayyy.eventlottery.organizing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -102,11 +105,12 @@ private fun About(form: EventForm, mistake: @Composable (Field) -> String?, plac
     TextInput(
         label = stringResource(R.string.field_name),
         value = form.name,
-        onChange = { typed -> taps.onChange(Field.Name) { copy(name = typed.take(EventLimits.NAME_LENGTH)) } },
+        onChange = { typed -> taps.onChange(Field.Name) { copy(name = typed.onOneLine().take(EventLimits.NAME_LENGTH)) } },
         onLeave = { taps.onLeaveField(Field.Name) },
         example = stringResource(R.string.field_name_example),
         modifier = places.place(Field.Name).then(places.typing(Field.Name)),
         mistake = mistake(Field.Name),
+        mostLines = 3,
         keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
     )
     TextInput(
@@ -126,20 +130,22 @@ private fun About(form: EventForm, mistake: @Composable (Field) -> String?, plac
 @Composable
 private fun WhenAndWhere(form: EventForm, mistake: @Composable (Field) -> String?, today: LocalDate, places: FieldPlaces, taps: FormTaps) {
     StepTitle(R.string.create_when)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        DayInput(Field.Date, R.string.field_date, form.date, today, mistake, taps, places.place(Field.Date).weight(1.25f)) {
-            copy(date = it)
-        }
-        TimeInput(form.time, mistake(Field.Time), taps, places.place(Field.Time).weight(1f))
-    }
+    TwoFields(
+        first = { width ->
+            DayInput(Field.Date, R.string.field_date, form.date, today, mistake, taps, places.place(Field.Date).then(width)) { copy(date = it) }
+        },
+        second = { width -> TimeInput(form.time, mistake(Field.Time), taps, places.place(Field.Time).then(width)) },
+        firstShare = 1.25f,
+    )
     TextInput(
         label = stringResource(R.string.field_place),
         value = form.place,
-        onChange = { typed -> taps.onChange(Field.Place) { copy(place = typed.take(EventLimits.PLACE_LENGTH)) } },
+        onChange = { typed -> taps.onChange(Field.Place) { copy(place = typed.onOneLine().take(EventLimits.PLACE_LENGTH)) } },
         onLeave = { taps.onLeaveField(Field.Place) },
         example = stringResource(R.string.field_place_example),
         modifier = places.place(Field.Place).then(places.typing(Field.Place)),
         mistake = mistake(Field.Place),
+        mostLines = 3,
         keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
     )
     TextInput(
@@ -174,17 +180,22 @@ private fun WhoGetsIn(form: EventForm, mistake: @Composable (Field) -> String?, 
         mistake = mistake(Field.Spots),
         keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        DayInput(Field.Opens, R.string.field_opens, form.opensOn, today, mistake, taps, places.place(Field.Opens).weight(1f)) {
-            copy(opensOn = it)
-        }
-        DayInput(Field.Closes, R.string.field_closes, form.closesOn, today, mistake, taps, places.place(Field.Closes).weight(1f)) {
-            copy(closesOn = it)
-        }
-    }
+    TwoFields(
+        first = { width ->
+            DayInput(Field.Opens, R.string.field_opens, form.opensOn, today, mistake, taps, places.place(Field.Opens).then(width)) { copy(opensOn = it) }
+        },
+        second = { width ->
+            DayInput(Field.Closes, R.string.field_closes, form.closesOn, today, mistake, taps, places.place(Field.Closes).then(width)) { copy(closesOn = it) }
+        },
+    )
     Column(places.place(Field.AnswerDays)) {
+        val isTight = isTight()
+        val label = @Composable { width: Modifier ->
+            Text(stringResource(R.string.field_answer_days), width, style = MaterialTheme.typography.labelLarge)
+        }
+        if (isTight) label(Modifier.padding(bottom = 6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.field_answer_days), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            if (!isTight) label(Modifier.weight(1f))
             val change = { step: Int ->
                 taps.onChange(Field.AnswerDays) { copy(answerDays = (answerDays + step).coerceIn(EventLimits.answerDays)) }
                 taps.onLeaveField(Field.AnswerDays)
@@ -235,6 +246,31 @@ private fun Extras(form: EventForm, mistake: @Composable (Field) -> String?, pla
         )
     }
 }
+
+/** Next to each other, or under each other when there's no room for that. Both get the width they should have. */
+@Composable
+private fun TwoFields(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit, firstShare: Float = 1f) {
+    if (isTight()) {
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            first(Modifier.weight(firstShare))
+            second(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Whether the phone is so narrow, or its text so large, that a day would break over two lines in half the width. */
+@Composable
+private fun isTight(): Boolean {
+    val density = LocalDensity.current
+    val width = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return width / density.fontScale < 280.dp
+}
+
+/** Names and places can take up more than one line on the screen, but there's never a line break in them. */
+private fun String.onOneLine() = replace('\n', ' ')
 
 @Composable
 private fun DayInput(
