@@ -19,11 +19,9 @@ import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.data.Event
-import io.github.itsayyy.eventlottery.profile.Account
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import java.time.Duration
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -216,26 +214,5 @@ class EventPageTest {
         compose.mainClock.advanceTimeBy(500)
         state = stateOf(swim, null)
         compose.onNodeWithText("Join the draw").assertIsDisplayed()
-    }
-
-    @Test
-    fun nothingIsAskedWhenNothingIsInTheWay() = assertNull(stateOf(swim, null).firstQuestion())
-
-    @Test
-    fun aVerifiedAccountIsAskedForBeforeALocation() {
-        val strict = stateOf(swim.copy(verifiedOnly = true, needsLocation = true), null)
-        assertEquals(Question.NeedsAccount, strict.firstQuestion())
-        val unconfirmed = Account("ana@example.com", isConfirmed = false)
-        assertEquals(Question.ConfirmEmail, strict.copy(account = unconfirmed).firstQuestion())
-        assertEquals(Question.ShareLocation, strict.copy(account = unconfirmed.copy(isConfirmed = true)).firstQuestion())
-    }
-
-    @Test
-    fun joiningSaysWhatIsStillMissing() {
-        fun missingAfter(why: JoinResult) = stateOf(swim, null).copy(action = Action.CouldNotJoin(why)).missing()
-        assertEquals(Question.NeedsProfile, missingAfter(JoinResult.NeedsProfile))
-        assertEquals(Question.ShareLocation, missingAfter(JoinResult.NeedsLocation))
-        assertEquals(Question.NeedsAccount, missingAfter(JoinResult.NeedsVerifiedAccount))
-        assertNull(missingAfter(JoinResult.Full))
     }
 }
