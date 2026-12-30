@@ -16,9 +16,10 @@ import kotlinx.serialization.Serializable
 // organizing
 @Serializable data object CreateEvent
 @Serializable data class EditEvent(val eventId: String)
-@Serializable data class EventCode(val eventId: String)
 @Serializable data class AddPoster(val eventId: String)
 @Serializable data class Comments(val eventId: String)
+@Serializable data class HandOver(val eventId: String)
+@Serializable data class TakeDown(val eventId: String)
 
 // draw
 @Serializable data class People(val eventId: String)
