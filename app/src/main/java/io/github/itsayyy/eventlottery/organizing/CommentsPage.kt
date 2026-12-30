@@ -7,14 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,8 +19,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,16 +36,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
-import io.github.itsayyy.eventlottery.alerts.BottomMessage
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.finding.ButtonLook
 import io.github.itsayyy.eventlottery.finding.Line
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.PageButton
 import io.github.itsayyy.eventlottery.finding.Problem
-import io.github.itsayyy.eventlottery.finding.Table
 import io.github.itsayyy.eventlottery.finding.agoText
 import io.github.itsayyy.eventlottery.finding.numberText
+import io.github.itsayyy.eventlottery.parts.Ask
+import io.github.itsayyy.eventlottery.parts.ListPage
+import io.github.itsayyy.eventlottery.parts.NotHereYet
+import io.github.itsayyy.eventlottery.parts.NothingHere
+import io.github.itsayyy.eventlottery.parts.Notice
 import io.github.itsayyy.eventlottery.theme.Lottery
 import io.github.itsayyy.eventlottery.theme.SquircleShape
 import java.time.Instant
@@ -62,7 +59,6 @@ class CommentsTaps(
     val onType: (String) -> Unit,
     val onPost: () -> Unit,
     val onDelete: (Comment) -> Unit,
-    val onUndoDelete: () -> Unit,
     val onTryAgain: () -> Unit,
 )
 
@@ -70,71 +66,51 @@ class CommentsTaps(
 @Composable
 fun CommentsPage(state: CommentsState, typed: String, now: Instant, taps: CommentsTaps) {
     val list = rememberLazyListState()
-    val isScrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 } }
     val comments = state.comments
     val newest = (comments as? Live.Here)?.value?.firstOrNull()
     // What they just posted goes on top, where they may have scrolled away from.
     LaunchedEffect(newest?.id) { if (newest != null && newest.authorId == state.me) list.animateScrollToItem(0) }
 
-    PageFrame(
+    ListPage(
         title = stringResource(R.string.comments),
         onBack = taps.onBack,
-        isScrolled = isScrolled,
         // Nobody can post on an event that was removed.
         foot = if (comments is Live.Here && state.event?.removed != true) ({ Foot(state, typed, taps) }) else null,
-        message = {
-            state.doing.note?.let { note ->
-                val undo = if (note.canUndo) stringResource(R.string.button_undo) else null
-                BottomMessage(stringResource(note.text), action = undo, onAction = taps.onUndoDelete)
-            }
-        },
+        list = list,
     ) {
-        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 24.dp)) {
-            item(key = "table") { Table(statusBarHeight() + LOW_TABLE) }
-            when (comments) {
-                Live.Loading -> pile { PileOfCards(stringResource(R.string.comments_loading), isWaiting = true) }
-                is Live.Failed -> pile {
-                    val isOffline = comments.why == Problem.NoConnection
-                    PileOfCards(
-                        title = stringResource(if (isOffline) R.string.offline_title else R.string.comments_failed_title),
-                        details = stringResource(if (isOffline) R.string.comments_offline else R.string.problem_later),
-                        button = stringResource(R.string.button_try_again),
-                        onTap = taps.onTryAgain,
-                    )
+        if (comments !is Live.Here) {
+            item(key = "waiting") {
+                if (comments == Live.Failed(Problem.NotAllowed)) {
+                    NothingHere(stringResource(R.string.event_hidden), stringResource(R.string.event_hidden_details))
+                } else {
+                    NotHereYet(comments, stringResource(R.string.the_comments), taps.onTryAgain)
                 }
-                is Live.Here -> {
-                    item(key = "event") {
-                        val name = state.event?.name.orEmpty()
-                        Text(name, Modifier.padding(start = SIDES, end = SIDES, top = 12.dp, bottom = 4.dp), Lottery.colors.quietText, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (comments.isOld) {
-                        item(key = "old") { Notice(stringResource(R.string.comments_old), Modifier.padding(horizontal = SIDES, vertical = 8.dp)) }
-                    }
-                    if (comments.value.isEmpty()) {
-                        pile {
-                            val details = if (state.isOrganizer) R.string.comments_empty_organizer else R.string.comments_empty
-                            PileOfCards(stringResource(R.string.comments_empty_title), stringResource(details))
-                        }
-                    }
-                    itemsIndexed(comments.value, { _, comment -> comment.id }) { place, comment ->
-                        Column(Modifier.animateItem(fadeInSpec = tween(APPEARING_MILLISECONDS)).padding(horizontal = SIDES)) {
-                            if (place > 0) Line()
-                            CommentRow(
-                                comment = comment,
-                                isMine = comment.authorId == state.me,
-                                now = now,
-                                onDelete = { taps.onDelete(comment) }.takeIf { state.event?.let { comment.canBeDeletedBy(state.me, it) } == true },
-                            )
-                        }
-                    }
-                }
+            }
+            return@ListPage
+        }
+        item(key = "event") {
+            Text(state.event?.name.orEmpty(), Modifier.padding(bottom = 4.dp), Lottery.colors.quietText, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (comments.isOld) item(key = "old") { Notice(stringResource(R.string.comments_old), Modifier.padding(vertical = 8.dp)) }
+        if (comments.value.isEmpty()) {
+            item(key = "none") {
+                val details = if (state.isOrganizer) R.string.comments_empty_organizer else R.string.comments_empty
+                NothingHere(stringResource(R.string.comments_empty_title), stringResource(details))
+            }
+        }
+        itemsIndexed(comments.value, { _, comment -> comment.id }) { place, comment ->
+            Column(Modifier.animateItem(fadeInSpec = tween(APPEARING_MILLISECONDS))) {
+                if (place > 0) Line()
+                CommentRow(
+                    comment = comment,
+                    isMine = comment.authorId == state.me,
+                    now = now,
+                    onDelete = { taps.onDelete(comment) }.takeIf { state.event?.let { comment.canBeDeletedBy(state.me, it) } == true },
+                )
             }
         }
     }
 }
-
-private fun LazyListScope.pile(content: @Composable () -> Unit) =
-    item(key = "pile") { Box(Modifier.padding(horizontal = SIDES)) { content() } }
 
 @Composable
 private fun CommentRow(comment: Comment, isMine: Boolean, now: Instant, onDelete: (() -> Unit)?) {
@@ -242,22 +218,19 @@ private fun LettersLeft(typed: String) {
 }
 
 @Composable
-internal fun CommentQuestionWords(question: CommentQuestion, onYes: () -> Unit, onNo: () -> Unit) = when (question) {
-    is CommentQuestion.Delete -> QuestionWords(
-        title = stringResource(R.string.comment_delete_title, question.comment.authorName),
+internal fun CommentQuestion.words(): Ask = when (this) {
+    is CommentQuestion.Delete -> Ask(
+        title = stringResource(R.string.comment_delete_title, comment.authorName),
         details = stringResource(R.string.comment_delete_details),
-        no = stringResource(R.string.button_keep_it),
-        onNo = onNo,
         yes = stringResource(R.string.button_delete_it),
-        onYes = onYes,
+        no = stringResource(R.string.button_keep_it),
+        look = ButtonLook.Dark,
     )
-    CommentQuestion.AddName -> QuestionWords(
+    CommentQuestion.AddName -> Ask(
         title = stringResource(R.string.comment_name_title),
         details = stringResource(R.string.comment_name_details),
-        no = stringResource(R.string.button_not_now),
-        onNo = onNo,
         yes = stringResource(R.string.button_add_name),
-        onYes = onYes,
+        no = stringResource(R.string.button_not_now),
     )
 }
 

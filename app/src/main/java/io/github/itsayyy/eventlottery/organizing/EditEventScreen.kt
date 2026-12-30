@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.navigation.AddPoster
+import io.github.itsayyy.eventlottery.parts.AskSheet
 import java.time.LocalDate
 
 /** Connects the edit page to its event and to the page it came from. */
@@ -53,19 +54,16 @@ fun EditEventScreen(eventId: String, navController: NavController) {
         ),
     )
 
-    if (open?.question != null) {
-        EditQuestionSheet(
-            question = open.question,
-            state = open,
-            taps = EditQuestionTaps(
-                onSave = model::save,
-                onSaveAndTell = { model.saveAndTell(message) },
-                onLeave = {
-                    model.closeQuestion()
-                    navController.popBackStack()
-                },
-                onClose = model::closeQuestion,
-            ),
-        )
+    val asking = open ?: return
+    val question = asking.question ?: return
+    val leave = {
+        model.closeQuestion()
+        navController.popBackStack()
     }
+    AskSheet(
+        ask = question.words(asking),
+        onYes = { if (question == EditQuestion.TellPeople) model.saveAndTell(message) else model.save() },
+        onClose = model::closeQuestion,
+        onNo = { if (question == EditQuestion.TellPeople) model.closeQuestion() else leave() },
+    )
 }

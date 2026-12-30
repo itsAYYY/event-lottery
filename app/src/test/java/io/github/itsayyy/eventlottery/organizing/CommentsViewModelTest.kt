@@ -8,6 +8,7 @@ import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.finding.EventRepository as FindingEvents
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -121,7 +122,7 @@ class CommentsViewModelTest {
 
     @Test
     fun aRemovedEventSaysWhyNothingIsPosted() = runForReal {
-        val model = firebase.phoneOf("ana").model()
+        val model = firebase.phoneOf("olga").model()
         model.untilListed("yes", "parking")
         firebase.given("events/swim", swim.copy(removed = true))
         model.type("Anyone there?")
@@ -129,6 +130,13 @@ class CommentsViewModelTest {
 
         assertEquals(Saving.Reason.EventChanged, model.until { it.doing.whyNotPosted != null }.doing.whyNotPosted)
         assertEquals("Anyone there?", model.typed.value)
+    }
+
+    @Test
+    fun someoneWhoNeverJoinedCannotSeeCommentsOnARemovedEvent() = runForReal {
+        firebase.given("events/swim", swim.copy(removed = true))
+        val model = firebase.phoneOf("ana").model()
+        assertEquals(Live.Failed(Problem.NotAllowed), model.until { it.comments != Live.Loading }.comments)
     }
 
     @Test
@@ -142,8 +150,9 @@ class CommentsViewModelTest {
 
         model.undoDelete()
 
-        assertNull(model.untilListed("yes", "parking").doing.note)
-        delay(CommentsViewModel.NOTE_TIME + 1.seconds)
+        model.untilListed("yes", "parking")
+        model.noteIsGone()
+        delay(500)
         assertEquals(setOf("yes", "parking"), phone.savedIds())
     }
 
@@ -153,17 +162,9 @@ class CommentsViewModelTest {
         val model = phone.model()
         model.delete(model.untilListed("yes", "parking").called("parking"))
         model.untilListed("yes")
-        model.until { it.doing.note == null }
+        model.noteIsGone()
         phone.untilSaved("yes")
-    }
-
-    @Test
-    fun leavingThePageDeletesItRightAway() = runForReal {
-        val phone = firebase.phoneOf("ana")
-        val model = phone.model()
-        model.delete(model.untilListed("yes", "parking").called("parking"))
-        model.leave()
-        phone.untilSaved("yes")
+        assertNull(model.until { it.doing.note == null }.doing.note)
     }
 
     @Test

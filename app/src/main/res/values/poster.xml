@@ -23,9 +23,8 @@
     <string name="poster_move_up">Move the poster up</string>
     <string name="poster_move_down">Move the poster down</string>
 
-    <string name="poster_loading">Getting the poster</string>
-    <string name="poster_failed">The poster won\'t load</string>
-    <string name="poster_offline">We\'ll get the poster as soon as you\'re connected.</string>
+    <!-- Fills in "Getting %s" and "%s won\'t load". -->
+    <string name="the_poster">the poster</string>
     <string name="poster_opening">Opening your picture</string>
     <string name="poster_opening_details">A big one can take a few seconds.</string>
     <string name="poster_wont_open">That picture won\'t open</string>

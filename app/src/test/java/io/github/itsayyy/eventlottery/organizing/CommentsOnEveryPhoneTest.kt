@@ -7,13 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.google.firebase.Timestamp
 import io.github.itsayyy.eventlottery.Phone
-import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.parts.AskContent
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Duration
 import java.time.Instant
@@ -40,7 +40,7 @@ class CommentsOnEveryPhoneTest(private val phone: Phone) {
         organizerIds = listOf("olga", "maya"),
     )
     private val all = listOf(
-        comment("maya", "Maya Papadopoulos-Montgomery", minutesAgo = 0, "Yes, there's a ramp at the back door. Ring the bell and someone comes down.", byOrganizer = true),
+        comment("maya", "Maya Papadopoulos", minutesAgo = 0, "Yes, there's a ramp at the back door. Ring the bell and someone comes down.", byOrganizer = true),
         comment("ana", "Ana", minutesAgo = 14, "Is it okay for wheelchairs?"),
         comment("ben", "Ben Okafor", minutesAgo = 60 * 26, "Went last year. The dumplings are worth the wait, and everyone at my table stayed in touch."),
         comment("olga", "Olga", minutesAgo = 60 * 24 * 3, "Tell us about allergies here, or in private.", byOrganizer = true),
@@ -56,7 +56,7 @@ class CommentsOnEveryPhoneTest(private val phone: Phone) {
         typed: String = "",
         doing: CommentsDoing = CommentsDoing(),
     ): @Composable () -> Unit = {
-        CommentsPage(CommentsState(event, me, comments, doing), typed, noon, CommentsTaps({}, {}, {}, {}, {}, {}))
+        CommentsPage(CommentsState(event, me, comments, doing), typed, noon, CommentsTaps({}, {}, {}, {}, {}))
     }
 
     @Test
@@ -66,7 +66,7 @@ class CommentsOnEveryPhoneTest(private val phone: Phone) {
     fun forTheOrganizer() = compose.check(phone, "comments-organizer", content = page(me = "olga"))
 
     @Test
-    fun inDarkMode() = compose.check(phone, "comments-dark", dark = true, page(doing = CommentsDoing(note = CommentNote(R.string.comment_deleted, canUndo = true))))
+    fun inDarkMode() = compose.check(phone, "comments-dark", dark = true, page())
 
     @Test
     fun noneYet() = compose.checkToTheEnd(phone, "comments-none", content = page(comments = Live.Here(emptyList())))
@@ -97,10 +97,13 @@ class CommentsOnEveryPhoneTest(private val phone: Phone) {
     fun willNotLoad() = compose.checkToTheEnd(phone, "comments-failed", content = page(comments = Live.Failed(Problem.SomethingElse)))
 
     @Test
+    fun onAnEventTheyCannotSee() = compose.checkToTheEnd(phone, "comments-hidden", content = page(comments = Live.Failed(Problem.NotAllowed)))
+
+    @Test
     fun offline() = compose.checkToTheEnd(phone, "comments-offline", content = page(comments = Live.Failed(Problem.NoConnection)))
 
     private fun question(question: CommentQuestion): @Composable () -> Unit = {
-        Box(Modifier.background(Lottery.colors.raised)) { CommentQuestionWords(question, {}, {}) }
+        Box(Modifier.background(Lottery.colors.raised)) { AskContent(question.words(), {}, {}, {}) }
     }
 
     @Test

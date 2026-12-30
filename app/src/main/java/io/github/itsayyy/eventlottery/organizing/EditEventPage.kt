@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -16,10 +15,14 @@ import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.finding.ButtonLook
 import io.github.itsayyy.eventlottery.finding.ButtonPair
+import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.PageButton
 import io.github.itsayyy.eventlottery.finding.dayText
 import io.github.itsayyy.eventlottery.finding.numberText
-import io.github.itsayyy.eventlottery.theme.Lottery
+import io.github.itsayyy.eventlottery.parts.Ask
+import io.github.itsayyy.eventlottery.parts.NotHereYet
+import io.github.itsayyy.eventlottery.parts.NothingHere
+import io.github.itsayyy.eventlottery.parts.Page
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -46,24 +49,15 @@ fun EditEventPage(state: EditEventState, poster: PlacedPoster?, today: LocalDate
             underStep = { step -> if (step == FormStep.About) PosterButton(poster != null, taps.onPoster) },
             foot = { Foot(state, taps) },
         )
-        EditEventState.Loading -> NothingToEdit(taps) { PileOfCards(stringResource(R.string.edit_loading), isWaiting = true) }
-        EditEventState.Unreachable -> NothingToEdit(taps) {
-            PileOfCards(
-                title = stringResource(R.string.event_failed),
-                details = stringResource(R.string.event_failed_details),
-                button = stringResource(R.string.button_try_again),
-                onTap = taps.onTryAgain,
-            )
-        }
-        EditEventState.NotYours -> NothingToEdit(taps) {
-            PileOfCards(stringResource(R.string.edit_not_yours), stringResource(R.string.edit_not_yours_details))
+        else -> Page(stringResource(R.string.edit_title), taps.form.onBack) {
+            when (state) {
+                EditEventState.NotYours -> NothingHere(stringResource(R.string.edit_not_yours), stringResource(R.string.edit_not_yours_details))
+                is EditEventState.Unreachable -> NotHereYet(Live.Failed(state.why), stringResource(R.string.the_event), taps.onTryAgain)
+                else -> NotHereYet(Live.Loading, stringResource(R.string.the_event), taps.onTryAgain)
+            }
         }
     }
 }
-
-@Composable
-private fun NothingToEdit(taps: EditEventTaps, pile: @Composable () -> Unit) =
-    ScrollingPage(stringResource(R.string.edit_title), taps.form.onBack) { pile() }
 
 /** Saving is possible on every step, because most changes are only one field. */
 @Composable
@@ -105,39 +99,26 @@ private fun Foot(state: EditEventState.Open, taps: EditEventTaps) = FootArea {
     }
 }
 
-/** What the sheet over the page can do. */
-class EditQuestionTaps(val onSave: () -> Unit, val onSaveAndTell: () -> Unit, val onLeave: () -> Unit, val onClose: () -> Unit)
-
+/** What to ask before going on, in an [AskSheet][io.github.itsayyy.eventlottery.parts.AskSheet]. */
 @Composable
-fun EditQuestionSheet(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) =
-    QuestionSheet(taps.onClose) { EditQuestionContent(question, state, taps) }
-
-@Composable
-internal fun EditQuestionContent(question: EditQuestion, state: EditEventState.Open, taps: EditQuestionTaps) = when (question) {
+internal fun EditQuestion.words(state: EditEventState.Open): Ask = when (this) {
     EditQuestion.TellPeople -> {
         val people = state.event.peopleInIt
         val plans = state.event.toForm(ZoneId.systemDefault()).plansChangedIn(state.filled.form)
-        QuestionWords(
+        Ask(
             title = stringResource(R.string.tell_title),
             details = pluralStringResource(R.plurals.tell_details, people, numberText(people), plans.text()),
-            no = stringResource(R.string.tell_no),
-            onNo = taps.onClose,
             yes = stringResource(R.string.tell_yes),
-            onYes = taps.onSaveAndTell,
+            no = stringResource(R.string.tell_no),
         )
     }
-    EditQuestion.SaveFirst -> QuestionWords(
+    EditQuestion.SaveFirst -> Ask(
         title = stringResource(R.string.save_first_title),
         details = stringResource(R.string.save_first_details),
-        no = stringResource(R.string.save_first_no),
-        onNo = taps.onLeave,
         yes = stringResource(R.string.button_save),
-        onYes = taps.onSave,
-    ) {
-        TextButton(taps.onClose, Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Text(stringResource(R.string.save_first_stay), color = Lottery.colors.text, style = MaterialTheme.typography.labelLarge)
-        }
-    }
+        no = stringResource(R.string.save_first_no),
+        later = stringResource(R.string.save_first_stay),
+    )
 }
 
 /** Like "date", "date and place" or "date, time and place". */

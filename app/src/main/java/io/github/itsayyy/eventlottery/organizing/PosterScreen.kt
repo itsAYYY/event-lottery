@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.card.CardFace
+import io.github.itsayyy.eventlottery.parts.AskSheet
 import java.time.ZoneId
 
 /** The poster of an event that isn't out yet. Once it's on the card, this goes back to the form by itself. */
@@ -55,11 +56,10 @@ private fun PosterScreen(model: PosterViewModel, card: CardFace, onLeave: () -> 
     )
 
     val question = state.question ?: return
-    QuestionSheet(model::closeQuestion) {
-        PosterQuestionWords(
-            question = question,
-            onYes = if (question == PosterQuestion.Remove) model::remove else model::use,
-            onNo = { if (question == PosterQuestion.Remove) model.closeQuestion() else if (!model.discard()) onLeave() },
-        )
-    }
+    AskSheet(
+        ask = question.words(),
+        onYes = if (question == PosterQuestion.Remove) model::remove else model::use,
+        onClose = model::closeQuestion,
+        onNo = { if (question == PosterQuestion.Remove) model.closeQuestion() else if (!model.discard()) onLeave() },
+    )
 }

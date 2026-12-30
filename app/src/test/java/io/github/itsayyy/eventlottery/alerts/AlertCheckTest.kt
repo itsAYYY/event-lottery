@@ -91,7 +91,7 @@ class AlertCheckTest {
         givenAlert(alert("join", AlertKind.WAITING_LIST_INVITE, minutesAgo = 2))
         givenAlert(alert("help", AlertKind.CO_ORGANIZER_INVITE, minutesAgo = 1))
         ana.check()
-        assertEquals(setOf("You're invited to Learn to swim", "Want to help run Learn to swim?"), shown().map { it.title }.toSet())
+        assertEquals(setOf("You're invited to Learn to swim", "Become a co-organizer of Learn to swim?"), shown().map { it.title }.toSet())
     }
 
     @Test

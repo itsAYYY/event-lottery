@@ -17,11 +17,8 @@ import io.github.itsayyy.eventlottery.finding.EventRepository as FindingEvents
 import io.github.itsayyy.eventlottery.finding.KEEP_READY_MILLISECONDS
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.map
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,8 +60,8 @@ sealed interface CommentQuestion {
     data object AddName : CommentQuestion
 }
 
-/** A few words at the bottom that go away by themselves. */
-data class CommentNote(@param:StringRes val text: Int, val canUndo: Boolean = false)
+/** A few words at the bottom. While they're there, [canUndo] can bring back the comment. */
+data class CommentNote(@param:StringRes val text: Int, val comment: Comment, val canUndo: Boolean = false)
 
 /** Reading, posting and deleting comments on one event. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -96,7 +93,6 @@ class CommentsViewModel(
 
     /** Their own comment, gone from the page but not from the event yet. */
     private var canBringBack: Comment? = null
-    private var noteTime: Job? = null
 
     fun type(text: String) {
         saved[TYPED] = text
@@ -129,12 +125,12 @@ class CommentsViewModel(
         val now = state.value
         when {
             comment.authorId != now.me -> doing.update { it.copy(question = CommentQuestion.Delete(comment)) }
-            (now.comments as? Live.Here)?.isOld == true -> show(CommentNote(R.string.comment_delete_offline))
+            (now.comments as? Live.Here)?.isOld == true -> show(CommentNote(R.string.comment_delete_offline, comment))
             else -> {
                 deleteForReal()
                 canBringBack = comment
                 hide(comment)
-                show(CommentNote(R.string.comment_deleted, canUndo = true))
+                show(CommentNote(R.string.comment_deleted, comment, canUndo = true))
             }
         }
     }
@@ -143,37 +139,28 @@ class CommentsViewModel(
         val comment = canBringBack ?: return
         canBringBack = null
         bringBack(comment)
-        show(null)
     }
 
     /** An organizer is sure about someone else's comment. */
     fun deleteForEveryone() {
         val asked = doing.value.question as? CommentQuestion.Delete ?: return
         closeQuestion()
-        viewModelScope.launch { deleteNow(asked.comment, whenDone = CommentNote(R.string.comment_deleted)) }
+        viewModelScope.launch { deleteNow(asked.comment, whenDone = CommentNote(R.string.comment_deleted, asked.comment)) }
     }
 
     fun closeQuestion() = doing.update { it.copy(question = null) }
 
-    /** Someone who leaves the page can't undo any more, so what they deleted goes now. */
-    fun leave() {
-        if (canBringBack != null) show(null)
+    /** The words at the bottom went away, or the page did. So there's no Undo any more, and it's deleted for real. */
+    fun noteIsGone() {
+        deleteForReal()
+        doing.update { it.copy(note = null) }
     }
 
     fun tryAgain() {
         tries.value++
     }
 
-    private fun show(note: CommentNote?) {
-        noteTime?.cancel()
-        if (note?.canUndo != true) deleteForReal()
-        doing.update { it.copy(note = note) }
-        if (note == null) return
-        noteTime = viewModelScope.launch {
-            delay(NOTE_TIME)
-            show(null)
-        }
-    }
+    private fun show(note: CommentNote) = doing.update { it.copy(note = note) }
 
     /** After this there's no way back. It carries on when the page closes in the middle. */
     private fun deleteForReal() {
@@ -189,7 +176,7 @@ class CommentsViewModel(
             is Saving.Failed -> {
                 bringBack(comment)
                 val isOffline = result.why == Saving.Reason.NoConnection
-                show(CommentNote(if (isOffline) R.string.comment_delete_offline else R.string.comment_delete_failed))
+                show(CommentNote(if (isOffline) R.string.comment_delete_offline else R.string.comment_delete_failed, comment))
             }
         }
     }
@@ -199,8 +186,6 @@ class CommentsViewModel(
     private fun bringBack(comment: Comment) = doing.update { it.copy(deleted = it.deleted - comment.id) }
 
     companion object {
-        /** How long someone can undo. The same as on Alerts. */
-        val NOTE_TIME = 6.seconds
         private const val TYPED = "typed"
 
         fun factory(eventId: String): ViewModelProvider.Factory = viewModelFactory {

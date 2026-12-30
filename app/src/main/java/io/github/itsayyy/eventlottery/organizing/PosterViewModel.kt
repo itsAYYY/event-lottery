@@ -18,7 +18,6 @@ import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,6 +71,7 @@ data class PosterState(
     val isBusy: Boolean = false,
     /** Why the last change wasn't saved. Everything is still on the page. */
     val whyNot: Saving.Reason? = null,
+    /** They just took the poster off. */
     val wasRemoved: Boolean = false,
     val question: PosterQuestion? = null,
     /** Goes up each time a poster is put on the event. */
@@ -90,7 +90,6 @@ class PosterViewModel(
 
     private val tries = MutableStateFlow(1)
     private var opening: Job? = null
-    private var noteTime: Job? = null
 
     /** What the event has, and null when it has none. */
     private var kept: PosterStage.OnCard? = null
@@ -134,7 +133,7 @@ class PosterViewModel(
     fun pick(picture: Uri?) {
         if (picture == null || _state.value.isBusy) return
         if (stage != PosterStage.Opening && stage != PosterStage.WontOpen) beforeOpening = stage
-        show(PosterStage.Opening)
+        _state.update { it.copy(stage = PosterStage.Opening, whyNot = null, wasRemoved = false) }
         opening?.cancel()
         opening = viewModelScope.launch {
             val poster = open(picture)?.let { PlacedPoster(it) }
@@ -174,7 +173,7 @@ class PosterViewModel(
     /** Lets them move the poster that the event already has. */
     fun change() = _state.update { state ->
         val now = state.stage
-        if (now is PosterStage.OnCard && !state.isBusy) state.copy(stage = now.copy(isKept = false), wasRemoved = false) else state
+        if (now is PosterStage.OnCard && !state.isBusy) state.copy(stage = now.copy(isKept = false), whyNot = null) else state
     }
 
     /** Puts what's on the page on the event. */
@@ -204,11 +203,6 @@ class PosterViewModel(
             kept = null
             showKept()
             _state.update { it.copy(wasRemoved = true) }
-            noteTime?.cancel()
-            noteTime = viewModelScope.launch {
-                delay(CommentsViewModel.NOTE_TIME)
-                _state.update { it.copy(wasRemoved = false) }
-            }
         }
     }
 

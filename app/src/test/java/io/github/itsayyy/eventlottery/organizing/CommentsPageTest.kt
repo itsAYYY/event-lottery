@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.firebase.Timestamp
-import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.Live
@@ -36,7 +35,6 @@ class CommentsPageTest {
         onType = { happened += "typed $it" },
         onPost = { happened += "post" },
         onDelete = { happened += "delete ${it.id}" },
-        onUndoDelete = { happened += "undo" },
         onTryAgain = { happened += "again" },
     )
 
@@ -103,17 +101,17 @@ class CommentsPageTest {
     }
 
     @Test
-    fun deletingCanBeUndone() {
-        show(me = "ana", doing = CommentsDoing(note = CommentNote(R.string.comment_deleted, canUndo = true)))
-        compose.onNodeWithText("Undo").performClick()
-        assertEquals(listOf("undo"), happened)
-    }
-
-    @Test
     fun nobodyCanWriteOnARemovedEvent() {
         show(me = "ana", event = swim.copy(removed = true))
         compose.onNodeWithText("Is parking free?").assertExists()
         compose.onNodeWithText("Post").assertDoesNotExist()
+    }
+
+    @Test
+    fun anEventTheyCannotSeeHasNothingToTryAgain() {
+        show(me = "ana", comments = Live.Failed(Problem.NotAllowed))
+        compose.onNodeWithText("You can't open this event").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
     }
 
     @Test

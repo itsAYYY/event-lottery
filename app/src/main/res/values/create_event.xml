@@ -88,7 +88,8 @@
     <string name="code_message">Scan this in Event Lottery to see %s.</string>
 
     <string name="edit_title">Edit event</string>
-    <string name="edit_loading">Getting the event</string>
+    <!-- Fills in "Getting %s" and "%s won't load". -->
+    <string name="the_event">the event</string>
     <string name="edit_not_yours">You can\'t change this event</string>
     <string name="edit_not_yours_details">It was removed, or someone else runs it.</string>
     <string name="button_save">Save changes</string>

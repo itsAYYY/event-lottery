@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -113,6 +115,7 @@ internal fun TextInput(
     mostLines: Int = lines,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
+    hides: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth()) {
         FieldLabel(label, hint)
@@ -126,6 +129,7 @@ internal fun TextInput(
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = { Text(example, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge) },
             prefix = prefix?.let { { Text(it, style = MaterialTheme.typography.bodyLarge) } },
+            visualTransformation = if (hides) PasswordVisualTransformation() else VisualTransformation.None,
             isError = mistake != null,
             keyboardOptions = keyboard,
             singleLine = mostLines == 1,

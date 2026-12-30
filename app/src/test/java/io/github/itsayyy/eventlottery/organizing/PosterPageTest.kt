@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -102,6 +103,14 @@ class PosterPageTest {
         desk.assertDoesNotExist()
         compose.onNodeWithText("Saving…").assertIsNotEnabled()
         compose.onNodeWithText("Choose a picture").assertIsNotEnabled()
+    }
+
+    @Test
+    fun withoutAConnectionItSaysThePosterIsStillHere() {
+        show(PosterState(placing, whyNot = Saving.Reason.NoConnection))
+        compose.onNodeWithText("You're offline, so it isn't saved. The poster is still here.").assertIsDisplayed()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("use"), happened)
     }
 
     @Test

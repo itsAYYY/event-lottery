@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -54,6 +57,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -61,19 +65,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.R
-import io.github.itsayyy.eventlottery.alerts.BottomMessage
 import io.github.itsayyy.eventlottery.card.CARD_HEIGHT
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
 import io.github.itsayyy.eventlottery.card.CardFace
 import io.github.itsayyy.eventlottery.card.EventCard
+import io.github.itsayyy.eventlottery.card.LARGEST_ZOOM
 import io.github.itsayyy.eventlottery.card.PICTURE_HEIGHT
 import io.github.itsayyy.eventlottery.card.PICTURE_WIDTH
 import io.github.itsayyy.eventlottery.card.rectFor
+import io.github.itsayyy.eventlottery.finding.BackArrow
 import io.github.itsayyy.eventlottery.finding.ButtonLook
 import io.github.itsayyy.eventlottery.finding.ButtonPair
+import io.github.itsayyy.eventlottery.finding.LineIcon
+import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.PageButton
-import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.parts.Ask
+import io.github.itsayyy.eventlottery.parts.BottomMessageArea
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
+import io.github.itsayyy.eventlottery.parts.NotHereYet
+import io.github.itsayyy.eventlottery.parts.NothingHere
+import io.github.itsayyy.eventlottery.parts.PageSides
 import io.github.itsayyy.eventlottery.theme.Lottery
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -102,70 +115,89 @@ fun PosterPage(state: PosterState, card: CardFace, taps: PosterTaps, onUsed: () 
     val onCard = stage as? PosterStage.OnCard
     val isKept = onCard?.isKept == true
     val hasLargeText = LocalDensity.current.fontScale >= LARGE_TEXT
-    val remove = @Composable {
-        TextButton(taps.onRemove, enabled = !state.isBusy) {
-            Text(stringResource(R.string.button_remove_it), color = Lottery.colors.blueText, style = MaterialTheme.typography.labelLarge)
-        }
-    }
+    Messages(state, isKept)
 
-    Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
-        TitleBar(
-            title = stringResource(if (isKept) R.string.poster_yours else R.string.poster_title),
-            isScrolled = false,
-            onBack = taps.onBack,
-            style = MaterialTheme.typography.headlineMedium,
-            ink = Lottery.colors.text,
-        ) { if (isKept && !hasLargeText) remove() }
+    Column(Modifier.fillMaxSize().background(Lottery.colors.page).statusBarsPadding()) {
+        TitleBar(stringResource(if (isKept) R.string.poster_yours else R.string.poster_title), taps.onBack) {
+            if (isKept) {
+                TextButton(taps.onRemove, enabled = !state.isBusy) {
+                    Text(stringResource(R.string.button_remove_it), color = Lottery.colors.blueText, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
 
         if (onCard == null && stage != PosterStage.None) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SIDES)) { Pile(stage, taps) }
-            Spacer(Modifier.navigationBarsPadding())
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = PageSides)) {
+                NoCard(stage, taps)
+            }
             return@Column
         }
 
         val face = if (onCard == null) card else card.copy(picture = onCard.poster.onCard(onCard.image))
         Desk(face, onCard, canMove = onCard != null && !isKept && !state.isBusy, state.timesUsed, onUsed, taps, Modifier.weight(1f))
-        Box(Modifier.padding(horizontal = SIDES)) {
+        Box {
             // They keep their room once the poster is on the event, so the card doesn't change its size.
             if (onCard != null) Controls(onCard, hasLargeText, taps, Modifier.shownWhen(!isKept))
-            if (onCard == null || isKept) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Hint(if (isKept) R.string.poster_kept else R.string.poster_none)
-                    if (isKept && hasLargeText) remove()
-                }
-            }
-            Box(Modifier.align(Alignment.BottomCenter)) { Message(state, isKept) }
+            if (onCard == null || isKept) Hint(if (isKept) R.string.poster_kept else R.string.poster_none)
+            BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
         }
         Foot(state, onCard, taps)
     }
 }
 
+/** The page itself has the page's own colour, so nothing takes the eye off the card. */
+@Composable
+private fun TitleBar(title: String, onBack: () -> Unit, end: @Composable () -> Unit) {
+    val style = MaterialTheme.typography.headlineMedium
+    // The same as on every other page: titles are big already, so they only grow a little with the phone's text size.
+    val growth = LocalDensity.current.fontScale.let { minOf(it, 1.25f) / it }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp, start = PageSides - 10.dp, end = PageSides - 10.dp).height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LineIcon(stringResource(R.string.back), onBack, Modifier.padding(end = 6.dp), BackArrow, ink = Lottery.colors.text)
+        BasicText(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            style = style.copy(color = Lottery.colors.text),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize * growth, stepSize = 0.5.sp),
+        )
+        end()
+    }
+}
+
+/** What just happened, at the bottom. The poster itself stays on the page. */
+@Composable
+private fun Messages(state: PosterState, isKept: Boolean) {
+    val messages = LocalBottomMessages.current
+    val text = when (state.whyNot) {
+        null -> if (state.wasRemoved) R.string.poster_removed else null
+        Saving.Reason.NoConnection -> if (isKept) R.string.poster_not_removed else R.string.poster_not_saved
+        Saving.Reason.EventChanged -> R.string.poster_event_gone
+        Saving.Reason.NoProfile, Saving.Reason.SomethingElse -> R.string.problem_else
+    }?.let { stringResource(it) }
+    LaunchedEffect(text) { if (text != null) messages.show(text) }
+}
+
 /** For when there's no card to show. */
 @Composable
-private fun Pile(stage: PosterStage, taps: PosterTaps) = when (stage) {
-    PosterStage.Opening -> PileOfCards(stringResource(R.string.poster_opening), stringResource(R.string.poster_opening_details), isWaiting = true)
-    PosterStage.WontOpen -> PileOfCards(
+private fun NoCard(stage: PosterStage, taps: PosterTaps) = when (stage) {
+    PosterStage.Opening -> NothingHere(stringResource(R.string.poster_opening), stringResource(R.string.poster_opening_details), isBusy = true)
+    PosterStage.WontOpen -> NothingHere(
         title = stringResource(R.string.poster_wont_open),
         details = stringResource(R.string.poster_wont_open_details),
         button = stringResource(R.string.button_choose_another),
-        onTap = taps.onChoose,
+        onButton = taps.onChoose,
     )
-    PosterStage.Gone -> PileOfCards(
+    PosterStage.Gone -> NothingHere(
         title = stringResource(R.string.poster_gone),
         details = stringResource(R.string.poster_gone_details),
         button = stringResource(R.string.button_add_another),
-        onTap = taps.onChoose,
+        onButton = taps.onChoose,
     )
-    is PosterStage.Unreachable -> {
-        val isOffline = stage.why == Problem.NoConnection
-        PileOfCards(
-            title = stringResource(if (isOffline) R.string.offline_title else R.string.poster_failed),
-            details = stringResource(if (isOffline) R.string.poster_offline else R.string.problem_later),
-            button = stringResource(R.string.button_try_again),
-            onTap = taps.onTryAgain,
-        )
-    }
-    else -> PileOfCards(stringResource(R.string.poster_loading), isWaiting = true)
+    is PosterStage.Unreachable -> NotHereYet(Live.Failed(stage.why), stringResource(R.string.the_poster), taps.onTryAgain)
+    else -> NotHereYet(Live.Loading, stringResource(R.string.the_poster), taps.onTryAgain)
 }
 
 /** The card, with the rest of the poster showing faintly around it. Dragging and pinching work anywhere on it. */
@@ -276,7 +308,7 @@ private fun Modifier.jumping(progress: () -> Float) = graphicsLayer {
 private fun Controls(onCard: PosterStage.OnCard, hasLargeText: Boolean, taps: PosterTaps, modifier: Modifier) {
     val poster = onCard.poster
     val zoomText = stringResource(R.string.poster_zoom)
-    Column(modifier) {
+    Column(modifier.padding(horizontal = PageSides)) {
         Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Text(zoomText, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
             Slider(
@@ -301,7 +333,7 @@ private fun Controls(onCard: PosterStage.OnCard, hasLargeText: Boolean, taps: Po
 @Composable
 private fun Hint(text: Int) = Text(
     stringResource(text),
-    Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    Modifier.fillMaxWidth().padding(horizontal = PageSides, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
     color = Lottery.colors.quietText,
     style = MaterialTheme.typography.bodyLarge,
     textAlign = TextAlign.Center,
@@ -311,20 +343,9 @@ private fun Hint(text: Int) = Text(
 private fun Modifier.shownWhen(isShown: Boolean) = if (isShown) this else alpha(0f).clearAndSetSemantics {}
 
 @Composable
-private fun Message(state: PosterState, isKept: Boolean) {
-    val text = when (state.whyNot) {
-        null -> if (state.wasRemoved) R.string.poster_removed else return
-        Saving.Reason.NoConnection -> if (isKept) R.string.poster_not_removed else R.string.poster_not_saved
-        Saving.Reason.EventChanged -> R.string.poster_event_gone
-        Saving.Reason.NoProfile, Saving.Reason.SomethingElse -> R.string.problem_else
-    }
-    BottomMessage(stringResource(text))
-}
-
-@Composable
 private fun Foot(state: PosterState, onCard: PosterStage.OnCard?, taps: PosterTaps) {
     val choose = stringResource(R.string.button_choose_picture)
-    Column(Modifier.navigationBarsPadding().padding(start = SIDES, end = SIDES, top = 12.dp, bottom = 20.dp)) {
+    Column(Modifier.navigationBarsPadding().padding(start = PageSides, end = PageSides, top = 12.dp, bottom = 20.dp)) {
         if (onCard == null) {
             PageButton(choose, ButtonLook.Blue, taps.onChoose, Modifier.fillMaxWidth().heightIn(min = 56.dp))
             return@Column
@@ -351,22 +372,20 @@ private fun Foot(state: PosterState, onCard: PosterStage.OnCard?, taps: PosterTa
 }
 
 @Composable
-internal fun PosterQuestionWords(question: PosterQuestion, onYes: () -> Unit, onNo: () -> Unit) = when (question) {
-    PosterQuestion.UseItFirst -> QuestionWords(
+internal fun PosterQuestion.words(): Ask = when (this) {
+    PosterQuestion.UseItFirst -> Ask(
         title = stringResource(R.string.poster_use_first),
         details = stringResource(R.string.poster_use_first_details),
-        no = stringResource(R.string.button_leave_it_out),
-        onNo = onNo,
         yes = stringResource(R.string.button_use_it),
-        onYes = onYes,
+        no = stringResource(R.string.button_leave_it_out),
+        later = stringResource(R.string.save_first_stay),
     )
-    PosterQuestion.Remove -> QuestionWords(
+    PosterQuestion.Remove -> Ask(
         title = stringResource(R.string.poster_remove),
         details = stringResource(R.string.poster_remove_details),
-        no = stringResource(R.string.button_keep_it),
-        onNo = onNo,
         yes = stringResource(R.string.button_remove_it),
-        onYes = onYes,
+        no = stringResource(R.string.button_keep_it),
+        look = ButtonLook.Dark,
     )
 }
 

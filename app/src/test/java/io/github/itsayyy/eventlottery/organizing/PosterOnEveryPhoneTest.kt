@@ -18,6 +18,7 @@ import io.github.itsayyy.eventlottery.card.within
 import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.parts.AskContent
 import io.github.itsayyy.eventlottery.theme.Lottery
 import org.junit.Rule
 import org.junit.Test
@@ -100,7 +101,7 @@ class PosterOnEveryPhoneTest(private val phone: Phone) {
     fun willNotLoad() = compose.checkToTheEnd(phone, "poster-failed", content = page(PosterStage.Unreachable(Problem.SomethingElse)))
 
     private fun question(question: PosterQuestion): @Composable () -> Unit = {
-        Box(Modifier.background(Lottery.colors.raised)) { PosterQuestionWords(question, {}, {}) }
+        Box(Modifier.background(Lottery.colors.raised)) { AskContent(question.words(), {}, {}, {}) }
     }
 
     @Test

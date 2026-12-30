@@ -37,10 +37,11 @@ class WithoutConnectionTest {
     @Test
     fun aCommentThatCouldNotBeDeletedComesBack() = runForReal {
         val model = CommentsViewModel("swim", flowOf(Live.Loading), phone.account.userId, CommentRepository(phone.database, phone.account), SavedStateHandle())
-        model.delete(Comment(id = "one", authorId = "ana", authorName = "Ana", text = "Is parking free?"))
+        val parking = Comment(id = "one", authorId = "ana", authorName = "Ana", text = "Is parking free?")
+        model.delete(parking)
         model.deleteForEveryone()
         val doing = model.state.map { it.doing }.first { it.note != null }
-        assertEquals(CommentNote(R.string.comment_delete_offline), doing.note)
+        assertEquals(CommentNote(R.string.comment_delete_offline, parking), doing.note)
         assertEquals(emptySet<String>(), doing.deleted)
     }
 
