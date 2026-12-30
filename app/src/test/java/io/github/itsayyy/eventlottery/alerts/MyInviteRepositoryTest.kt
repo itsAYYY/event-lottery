@@ -296,6 +296,32 @@ class MyInviteRepositoryTest {
         assertEquals(InviteStatus.PENDING, ana.myInvite().status)
     }
 
+    /** Being warned can't be how someone finds out that they were picked. */
+    @Test
+    fun theWarningIsTheSameForEveryoneWhoHasNotTurnedTheirCard() = runForReal {
+        val drawnAt = (now - Duration.ofHours(1)).saved()
+        given(swim.copy(waitingCount = 1, takenSpots = 1, drawnAt = drawnAt))
+        val joinedAt = (now - Duration.ofDays(1)).saved()
+        firebase.given("events/swim/entries/ana", Entry("ana", "swim", "Ana", "ana@example.com", EntryStatus.SELECTED, joinedAt = joinedAt, selectedAt = drawnAt))
+        firebase.given("events/swim/entries/ben", Entry("ben", "swim", "Ben", "ben@example.com", joinedAt = joinedAt))
+        for (name in listOf("Ana", "Ben")) {
+            givenInviteToHelp(name)
+            val person = firebase.personCalled(name)
+            assertEquals(name, HelpResult.LeavesUnseenResult, person.invites.helpOrganize("swim"))
+            assertEquals("$name agreed too early", HelpResult.LeavesUnseenResult, person.invites.helpOrganize("swim", HelpResult.LeavesDraw))
+            assertEquals(name, HelpResult.NowOrganizer, person.invites.helpOrganize("swim", HelpResult.LeavesUnseenResult))
+        }
+    }
+
+    @Test
+    fun whoeverRanOutOfTimeHasNothingLeftToLose() {
+        val pickedAt = (now - Duration.ofDays(4)).saved()
+        val late = Entry("ana", "swim", status = EntryStatus.SELECTED, selectedAt = pickedAt)
+        val drawn = swim.copy(answerDays = 3, drawnAt = pickedAt)
+        assertNull(drawn.lossFromHelping(late, now))
+        assertEquals(HelpResult.GivesUpSpot, drawn.lossFromHelping(late.copy(status = EntryStatus.ENROLLED), now))
+    }
+
     @Test
     fun someoneWhoAcceptedASpotIsWarnedBeforeTheyGiveItUp() = runForReal {
         given(swim.copy(takenSpots = 1))
