@@ -38,6 +38,17 @@ class AlertRepository(private val database: Database, private val account: Phone
     }
 
     /**
+     * Deletes alerts for good, also without a connection. Nothing can bring them back, so a screen that offers
+     * Undo has to wait with this until Undo is gone. The admins' log keeps its line.
+     */
+    suspend fun remove(alerts: List<Alert>) {
+        val mine = database.alerts(account.userId.first())
+        val batch = database.firestore.batch()
+        alerts.forEach { batch.delete(mine.document(it.id)) }
+        batch.commit()
+    }
+
+    /**
      * Whether this person's phone may notify them. It only decides about the phone. Their alerts are saved
      * either way, so someone who turns this off can still find out that they were picked.
      */
