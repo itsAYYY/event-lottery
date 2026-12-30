@@ -77,4 +77,7 @@ fun Event.dayText(): String {
     return stringResource(R.string.weekly_from, weekday.format(local), shortDay.format(local))
 }
 
+/** Keeps something short together, like "7:00 PM", so a line never ends in the middle of it. */
+fun String.onOneLine(): String = replace(' ', '\u00A0')
+
 fun Event.timeText(): String = startsAt.toDate().toInstant().timeText()
