@@ -3,7 +3,9 @@ package io.github.itsayyy.eventlottery.finding
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
+import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.data.eventLink
+import io.github.itsayyy.eventlottery.data.inviteLink
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,6 +24,12 @@ class CodeReaderTest {
     @Test
     fun anEventsCodeLeadsToTheEvent() =
         assertEquals(Scan.EventCode("swim"), CodeReader().read(swimCode.photo(), 200, 200))
+
+    @Test
+    fun aPrivateEventsCodeHasAnInviteInIt() {
+        val code = codeFor(inviteLink("swim", "Qw3rTyUiOpAsDfGhJkL9"))
+        assertEquals(Scan.InviteCode(ScannedInvite("swim", "Qw3rTyUiOpAsDfGhJkL9")), CodeReader().read(code.photo(), 200, 200))
+    }
 
     @Test
     fun aCodeCanBeSidewaysOrUpsideDown() {
