@@ -69,7 +69,7 @@ class EventPageSizes {
     }
 
     private fun savePage(name: String, state: EventPageState) =
-        save(name) { key(name) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {})) } }
+        save(name) { key(name) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}, {})) } }
 
     private fun saveQuestion(name: String, question: Question) = save(name) {
         Box(Modifier.fillMaxSize().background(Lottery.colors.page), Alignment.BottomCenter) {

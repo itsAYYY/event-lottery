@@ -12,9 +12,13 @@
 
     <!-- %1$s is a number, %2$s is like "20 spots". -->
     <string name="event_waiting_for">%1$s waiting for %2$s</string>
+    <!-- %1$s is a number, %2$s is like "20 spots". -->
+    <string name="event_spots_taken">%1$s of %2$s taken</string>
     <string name="event_free">Free</string>
     <string name="event_run_by">Run by %s</string>
     <string name="event_run_by_you">You\'re running this event</string>
+    <string name="event_run_by_with_you">Run by %s. You\'re a co-organizer.</string>
+    <string name="event_run_owner_left">You\'re a co-organizer. The owner deleted their profile.</string>
     <string name="event_location_needed">You need to share your location to join.</string>
     <string name="event_how_it_works">How the draw works</string>
 
@@ -51,7 +55,10 @@
     <string name="event_cancelled_details">It can go to someone else now.</string>
     <string name="event_spot_gone">Your spot is gone</string>
     <string name="event_yours">Your event</string>
+    <string name="event_yours_private">Your private event</string>
     <string name="event_yours_open">Joining closes in %s. After that, you can draw the names.</string>
+    <string name="event_yours_private_open">Joining closes in %s. Only people you invite can join.</string>
+    <string name="event_helping_open">Joining closes in %s. After that, any organizer can draw the names.</string>
     <string name="event_yours_soon">Joining opens on %s.</string>
     <string name="event_yours_closed">Joining has closed. You can draw the names now.</string>
     <string name="event_yours_drawn">The names are drawn.</string>
@@ -89,6 +96,9 @@
     <string name="button_give_it_up">Give it up</string>
     <string name="button_keep">Keep my spot</string>
     <string name="button_people">See who\'s waiting</string>
+    <string name="button_see_people">See the people</string>
+    <string name="button_draw">Draw the names</string>
+    <string name="button_invite">Invite people</string>
     <string name="button_whats_on">See what\'s on</string>
     <string name="button_try_again">Try again</string>
     <string name="button_edit">Edit</string>

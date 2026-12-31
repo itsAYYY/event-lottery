@@ -16,6 +16,8 @@ import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.draw.AnswerRepository
 import io.github.itsayyy.eventlottery.draw.AnswerResult
 import io.github.itsayyy.eventlottery.organizing.CommentRepository
+import io.github.itsayyy.eventlottery.organizing.HandoverRepository
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.profile.Account
 import io.github.itsayyy.eventlottery.profile.SignIn
 import java.time.Clock
@@ -28,7 +30,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -57,6 +58,10 @@ class EventPageChanges(
     /** Null when the phone can't tell where it is. */
     val findPhone: suspend () -> GeoPoint?,
     val sendConfirmation: suspend () -> Unit,
+    /** For co-organizers. */
+    val stopHelping: suspend () -> Saving,
+    /** Asks for the phone's ID again, after the first time failed. */
+    val signInAgain: () -> Unit,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,35 +70,37 @@ class EventPageViewModel(
     private val myEntry: Flow<Live<Entry?>>,
     private val poster: Flow<Live<Poster?>>,
     comments: Flow<Live<List<Comment>>>,
-    private val signedIn: Flow<SignIn.Done>,
+    signIn: Flow<SignIn>,
     private val minutes: Flow<Instant>,
     private val changes: EventPageChanges,
 ) : ViewModel() {
     private val tries = MutableStateFlow(1)
     private val actions = DrawActions(viewModelScope, changes.findPhone)
 
-    private val details = tries.flatMapLatest { followEvent() }
+    private val details = tries.flatMapLatest { signIn.whenSignedIn(::followEvent) }
+    private val followedComments = tries.flatMapLatest { signIn.whenSignedIn { comments } }
 
     val state: StateFlow<EventPageState> =
-        combine(details, actions.action, signedIn, tries.flatMapLatest { comments }) { details, action, me, comments ->
-            EventPageState(details, action, me.account, comments)
+        combine(details, actions.action, signIn, followedComments) { details, action, signIn, comments ->
+            EventPageState(details, action, (signIn as? SignIn.Done)?.account, comments)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), EventPageState())
 
     /** The event answers two questions, what's in it and whether it has a poster, but it's only followed once. */
-    private fun followEvent(): Flow<Live<EventDetails?>> = channelFlow {
+    private fun followEvent(me: String): Flow<Live<EventDetails?>> = channelFlow {
         val event = event.stateIn(this)
         val posterIfAny = event
             .map { (it as? Live.Here)?.value?.hasPoster == true }
             .distinctUntilChanged()
             .flatMapLatest { hasPoster -> if (hasPoster) poster else flowOf(Live.Here(null)) }
-        combine(event, myEntry, posterIfAny, signedIn, minutes, ::detailsOf).collect { send(it) }
+        combine(event, myEntry, posterIfAny, minutes) { event, entry, poster, now -> detailsOf(event, entry, poster, me, now) }
+            .collect { send(it) }
     }
 
     private fun detailsOf(
         event: Live<Event?>,
         entry: Live<Entry?>,
         poster: Live<Poster?>,
-        me: SignIn.Done,
+        me: String,
         now: Instant,
     ): Live<EventDetails?> {
         // Without this, someone who is in the draw would see "Join" for a moment, or a card that changes shape.
@@ -101,7 +108,7 @@ class EventPageViewModel(
         val myEntry = (entry as? Live.Here)?.value
         return event.map {
             it?.let { found ->
-                EventDetails(found, found.standingOf(me.userId, myEntry, now), (poster as? Live.Here)?.value)
+                EventDetails(found, found.standingOf(me, myEntry, now), (poster as? Live.Here)?.value)
             }
         }
     }
@@ -126,6 +133,13 @@ class EventPageViewModel(
         }
     }
 
+    fun stopHelping() = actions.act {
+        when (val result = changes.stopHelping()) {
+            Saving.Done -> Action.StoppedHelping
+            is Saving.Failed -> Action.CouldNotStopHelping(result.why)
+        }
+    }
+
     fun sendConfirmation() {
         viewModelScope.launch { changes.sendConfirmation() }
     }
@@ -134,6 +148,7 @@ class EventPageViewModel(
     fun dismissProblem() = actions.dismissProblem()
 
     fun tryAgain() {
+        changes.signInAgain()
         tries.value++
     }
 
@@ -152,7 +167,7 @@ class EventPageViewModel(
                     myEntry = entries.myEntry(eventId),
                     poster = events.poster(eventId),
                     comments = CommentRepository(app.dependencies.database, account).commentsOn(eventId),
-                    signedIn = account.state.filterIsInstance(),
+                    signIn = account.state,
                     minutes = Clock.systemUTC().minutes(),
                     changes = EventPageChanges(
                         join = { place -> joinFromPage(eventId, place, entries, invites) },
@@ -162,6 +177,8 @@ class EventPageViewModel(
                         undoDecline = { answers.undo(eventId) },
                         findPhone = phone::find,
                         sendConfirmation = { account.sendConfirmation() },
+                        stopHelping = { HandoverRepository(app.dependencies.database, account).stopHelping(eventId) },
+                        signInAgain = account::signIn,
                     ),
                 )
             }
