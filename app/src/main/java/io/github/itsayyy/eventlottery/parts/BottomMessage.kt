@@ -62,10 +62,12 @@ class BottomMessages {
 
 val LocalBottomMessages = staticCompositionLocalOf { BottomMessages() }
 
-/** For a screen that doesn't use [Page]. */
+/**
+ * Takes each message away once people had time to read it. The app has one, around all its screens. Otherwise a
+ * message would wait on a screen that doesn't show it, and come back later when it isn't true any more.
+ */
 @Composable
-fun BottomMessageArea(modifier: Modifier = Modifier, isAboveFoot: Boolean = false) {
-    val messages = LocalBottomMessages.current
+fun BottomMessageTimer(messages: BottomMessages) {
     val message = messages.current
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(message) {
@@ -75,6 +77,13 @@ fun BottomMessageArea(modifier: Modifier = Modifier, isAboveFoot: Boolean = fals
         delay(time ?: 6_000)
         if (messages.current === message) messages.hide()
     }
+}
+
+/** For a screen that doesn't use [Page]. */
+@Composable
+fun BottomMessageArea(modifier: Modifier = Modifier, isAboveFoot: Boolean = false) {
+    val messages = LocalBottomMessages.current
+    val message = messages.current
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
     AnimatedVisibility(
         visible = message != null,
