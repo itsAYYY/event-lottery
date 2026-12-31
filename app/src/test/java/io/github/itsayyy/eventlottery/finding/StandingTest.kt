@@ -7,6 +7,8 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Registration
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StandingTest {
@@ -74,7 +76,17 @@ class StandingTest {
     }
 
     @Test
-    fun organizersNeverSeeJoin() = assertEquals(Standing.Organizer, open.standingOf("olga", null, noon))
+    fun organizersNeverSeeJoin() =
+        assertEquals(Standing.Organizer(OrganizerRole.Owner, canTakeDown = true), open.standingOf("olga", null, noon))
+
+    @Test
+    fun onlyTheLastCoOrganizerCanTakeDownAnEventWhoseOwnerLeft() {
+        fun canCarl(vararg organizers: String) =
+            (open.copy(organizerIds = organizers.toList()).standingOf("carl", null, noon) as Standing.Organizer).canTakeDown
+        assertFalse(canCarl("olga", "carl"))
+        assertFalse(canCarl("carl", "dana"))
+        assertTrue(canCarl("carl"))
+    }
 
     @Test
     fun aRemovedEventIsRemovedForEveryone() {

@@ -7,6 +7,7 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.answerDeadline
 import io.github.itsayyy.eventlottery.data.freeSpots
+import io.github.itsayyy.eventlottery.data.ownerLeft
 import io.github.itsayyy.eventlottery.data.registrationAt
 import java.time.Instant
 
@@ -14,8 +15,11 @@ import java.time.Instant
 sealed interface Standing {
     data object Removed : Standing
 
-    /** They run this event, so they can't join it. */
-    data object Organizer : Standing
+    /**
+     * They run this event, so they can't join it. [canTakeDown] is for the owner, and for the last one who's left
+     * after the owner deleted their profile.
+     */
+    data class Organizer(val role: OrganizerRole, val canTakeDown: Boolean) : Standing
 
     data class NotIn(val registration: Registration) : Standing
 
@@ -40,7 +44,7 @@ sealed interface Standing {
 /** [entry] is null for someone who isn't in the draw. */
 fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = when {
     removed -> Standing.Removed
-    userId in organizerIds -> Standing.Organizer
+    userId in organizerIds -> organizerStanding(userId)
     entry == null -> Standing.NotIn(registrationAt(now))
     else -> when (entry.status) {
         EntryStatus.WAITING ->
@@ -53,6 +57,11 @@ fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = wh
             CancelledBy.ENTRANT, null -> Standing.GaveUpSpot(canUndo = now <= deadlineOf(entry) && freeSpots > 0)
         }
     }
+}
+
+private fun Event.organizerStanding(userId: String): Standing.Organizer {
+    val role = if (userId == ownerId) OrganizerRole.Owner else OrganizerRole.CoOrganizer
+    return Standing.Organizer(role, canTakeDown = role == OrganizerRole.Owner || (ownerLeft && organizerIds.size == 1))
 }
 
 private fun Event.deadlineOf(entry: Entry): Instant = checkNotNull(answerDeadline(entry)) { "Picked without a time" }

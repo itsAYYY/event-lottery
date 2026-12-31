@@ -1,0 +1,29 @@
+<!-- What organizers see on their own event's page. -->
+<resources>
+    <string name="run_title">Run this event</string>
+    <string name="run_code">Show the QR code</string>
+    <string name="run_code_public">Or tap the card</string>
+    <string name="run_code_private">Whoever scans it gets an invite</string>
+    <string name="run_people">People</string>
+    <!-- %s is a number. -->
+    <string name="run_people_waiting">%s waiting</string>
+    <string name="run_message">Send a message</string>
+    <string name="run_map">Where people joined</string>
+    <string name="run_co_organizers">Co-organizers</string>
+    <string name="run_hand_over">Hand it over</string>
+    <string name="run_hand_over_details">A co-organizer becomes the owner</string>
+    <string name="run_take_down">Take it down</string>
+    <string name="run_take_down_details">This can\'t be undone</string>
+
+    <string name="run_stop">Stop co-organizing</string>
+    <string name="run_stop_title">Stop co-organizing?</string>
+    <string name="run_stop_details">You can\'t run this event any more. The owner can ask you again later.</string>
+    <string name="run_stop_yes">Stop</string>
+    <string name="run_stop_no">Keep helping</string>
+    <string name="run_stopped">You\'re not a co-organizer any more.</string>
+
+    <string name="run_code_public_details">Scan it to open the event.</string>
+    <string name="run_code_private_details">This code invites whoever scans it. It changes every 10 minutes.</string>
+    <string name="run_code_offline">You\'re offline, so there\'s no code to show. The card turns over once you\'re connected.</string>
+    <string name="run_code_missing">The code won\'t load yet, but we\'re still trying. The card turns over once it\'s there.</string>
+</resources>

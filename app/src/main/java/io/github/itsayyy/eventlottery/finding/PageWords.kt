@@ -44,6 +44,8 @@ enum class PageTap {
     AskFirst,
     Cancel,
     SeePeople,
+    DrawNames,
+    InvitePeople,
     SeeWhatsOn,
     TryAgain,
 }
@@ -82,7 +84,7 @@ fun wordsFor(details: EventDetails, now: Instant, isOld: Boolean, isAsking: Bool
             details = stringResource(R.string.event_cancelled_details),
             status = stringResource(R.string.event_spot_gone),
         )
-        Standing.Organizer -> organizerWords(event, now, waiting)
+        is Standing.Organizer -> organizerWords(event, standing.role, now, waiting)
         Standing.Removed -> PageWords(
             headline = stringResource(R.string.event_removed),
             details = stringResource(R.string.event_removed_details),
@@ -246,18 +248,39 @@ private fun gaveUpWords(canUndo: Boolean) = PageWords(
 )
 
 @Composable
-private fun organizerWords(event: Event, now: Instant, waiting: String): PageWords {
+private fun organizerWords(event: Event, role: OrganizerRole, now: Instant, waiting: String): PageWords {
     val opens = event.registrationOpensAt.toDate().toInstant()
     val closes = event.registrationClosesAt.toDate().toInstant()
+    val isOwner = role == OrganizerRole.Owner
     return PageWords(
-        headline = waiting,
+        headline = if (event.drawnAt == null) waiting else stringResource(R.string.event_spots_taken, numberText(event.takenSpots), spotsText(event.spots)),
         details = when {
             event.drawnAt != null -> stringResource(R.string.event_yours_drawn)
             now < opens -> stringResource(R.string.event_yours_soon, opens.dayAndTimeText())
-            now < closes -> stringResource(R.string.event_yours_open, timeLeft(now, closes).text())
-            else -> stringResource(R.string.event_yours_closed)
+            now >= closes -> stringResource(R.string.event_yours_closed)
+            else -> stringResource(
+                when {
+                    event.inviteOnly -> R.string.event_yours_private_open
+                    isOwner -> R.string.event_yours_open
+                    else -> R.string.event_helping_open
+                },
+                timeLeft(now, closes).text(),
+            )
         },
-        status = stringResource(R.string.event_yours),
-        buttons = listOf(PageButton(R.string.button_people, ButtonLook.Blue, PageTap.SeePeople)),
+        status = stringResource(
+            when {
+                !isOwner -> R.string.whats_on_co_organizer
+                event.inviteOnly -> R.string.event_yours_private
+                else -> R.string.event_yours
+            },
+        ),
+        buttons = listOf(
+            when {
+                event.drawnAt != null -> PageButton(R.string.button_see_people, ButtonLook.Blue, PageTap.SeePeople)
+                now >= closes -> PageButton(R.string.button_draw, ButtonLook.Burgundy, PageTap.DrawNames)
+                event.inviteOnly -> PageButton(R.string.button_invite, ButtonLook.Blue, PageTap.InvitePeople)
+                else -> PageButton(R.string.button_people, ButtonLook.Blue, PageTap.SeePeople)
+            },
+        ),
     )
 }
