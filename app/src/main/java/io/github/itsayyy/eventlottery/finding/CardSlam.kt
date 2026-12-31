@@ -82,6 +82,9 @@ class SlamState(firstFoil: FoilWord?, internal val light: CardLight) {
     /** How far the hit pushes the whole page. */
     val shake: Dp get() = kind.shake * shaking.value
 
+    /** Milliseconds since the card hit the table. It stops counting once the last spade is gone. */
+    internal val sinceHit: Float get() = burst.value * BURST_MILLISECONDS
+
     internal val pose: Pose get() = poseAt(progress.value, kind)
     internal val hasBurst: Boolean get() = burst.value < 1f
 
@@ -139,7 +142,7 @@ class SlamState(firstFoil: FoilWord?, internal val light: CardLight) {
     /** The ring and the spades that fly off when the card hits. */
     internal fun DrawScope.drawBurst(spade: Path) {
         if (!hasBurst) return
-        val passed = burst.value * BURST_MILLISECONDS
+        val passed = sinceHit
         val ring = EaseOut.transform((passed / 420f).coerceAtMost(1f))
         val grow = lerp(0.72f, 1.12f + 0.23f * kind.reach, ring)
         val ringSize = Size(size.width + 70.dp.toPx(), size.height + 58.dp.toPx()) * grow

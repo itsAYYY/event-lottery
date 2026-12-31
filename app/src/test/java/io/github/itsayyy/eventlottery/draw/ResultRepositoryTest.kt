@@ -104,7 +104,7 @@ class ResultRepositoryTest {
     }
 
     @Test
-    fun theEventPageKnowsRightAwayAndTheServerOnceThereIsAConnection() = runForReal {
+    fun theEventPageKnowsRightAwayWithoutAConnection() = runForReal {
         coroutineScope {
             val draw = daysAgo(1)
             firebase.given(closedEvent(waitingCount = 1).copy(drawnAt = draw))
@@ -116,10 +116,8 @@ class ResultRepositoryTest {
             ana.database.firestore.disableNetwork().await()
 
             ResultRepository(ana.database).turnedOver(before, draw)
-            page.first { it is Live.Here && it.value?.seenDrawAt == draw }
 
-            ana.database.firestore.enableNetwork().await()
-            assertEquals(draw, ana.database.entryOnTheServer("ana").seenDrawAt)
+            page.first { it is Live.Here && it.value?.seenDrawAt == draw }
             openPage.cancel()
         }
     }

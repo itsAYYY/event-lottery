@@ -1,6 +1,7 @@
 package io.github.itsayyy.eventlottery.finding
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -62,6 +65,7 @@ internal fun PageButton(text: String, look: ButtonLook, onClick: () -> Unit, mod
         ButtonLook.BlueOutline -> Color.Transparent to colors.blueText
         ButtonLook.Burgundy -> colors.burgundyButton to colors.onBurgundyButton
         ButtonLook.BurgundyOutline -> Color.Transparent to colors.burgundyText
+        ButtonLook.Dark -> colors.text to colors.page
     }
     Button(
         onClick = onClick,
@@ -106,6 +110,16 @@ internal fun LineIcon(description: String, onClick: () -> Unit, modifier: Modifi
 
 internal val BackArrow = listOf(listOf(15f to 5f, 8f to 12f, 15f to 19f))
 internal val Cross = listOf(listOf(5f to 5f, 19f to 19f), listOf(19f to 5f, 5f to 19f))
+
+/** An icon made of thin lines, drawn from [lines] on a square of 24 by 24. */
+@Composable
+internal fun DrawnIcon(lines: Path, ink: Color, size: Dp, modifier: Modifier = Modifier, thickness: Float = 2f) = Canvas(modifier.size(size)) {
+    scale(this.size.width / 24, pivot = Offset.Zero) {
+        drawPath(lines, ink, style = Stroke(thickness, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+internal val PlusIcon = pathOf("M12 5v14M5 12h14")
 
 /** Turns everything in it grey, for an event that was removed. */
 internal fun Modifier.grey(): Modifier = drawWithCache {

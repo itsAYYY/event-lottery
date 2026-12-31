@@ -22,7 +22,15 @@ data class PageWords(
 
 data class PageButton(@StringRes val text: Int, val look: ButtonLook, val tap: PageTap)
 
-enum class ButtonLook { Blue, BlueOutline, Burgundy, BurgundyOutline }
+enum class ButtonLook {
+    Blue,
+    BlueOutline,
+    Burgundy,
+    BurgundyOutline,
+
+    /** For deleting or removing something, because burgundy is only for the lottery. */
+    Dark,
+}
 
 /** Everything the buttons at the bottom of the page can do. */
 enum class PageTap {

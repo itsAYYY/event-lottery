@@ -88,6 +88,9 @@ class PretendSignIn(savedUserId: String? = null) : SignInService {
 
     override suspend fun sendConfirmation(): AccountResult = AccountResult.Done.also { emailsSent++ }
 
+    override suspend fun sendConfirmationTo(email: String, password: String): AccountResult =
+        if (accounts.any { it.email == email && it.password == password }) sendConfirmation() else AccountResult.Problem.WrongEmailOrPassword
+
     override suspend fun sendPasswordReset(email: String): AccountResult = AccountResult.Done
 
     override suspend fun refresh() {

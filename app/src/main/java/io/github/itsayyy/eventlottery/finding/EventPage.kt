@@ -3,14 +3,6 @@ package io.github.itsayyy.eventlottery.finding
 import android.animation.ValueAnimator
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,8 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -81,11 +71,7 @@ import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
-import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the page can ask for. The screen around it does the rest. */
@@ -97,11 +83,11 @@ class EventPageTaps(
     val onButton: (PageTap) -> Unit,
 )
 
-/** One card unit on this page, the same as on the events list. */
-private val UNIT = 9.2.dp
-private val TOP_BAR = 48.dp
-private val ABOVE_CARD = 20.dp
-private val SIDES = 20.dp
+/** One card unit on this page and in the hand, so a card that opens stays the same size. */
+internal val CARD_UNIT = 9.2.dp
+internal val TOP_BAR = 48.dp
+internal val ABOVE_CARD = 20.dp
+internal val SIDES = 20.dp
 
 /** One event: its card, everything about it, and what this person can do right now. */
 @Composable
@@ -190,9 +176,9 @@ private fun OpenEvent(
     val slam = rememberSlamState(details.standing.foil, light, chooseSlam, beforeSlam = { scroll.animateScrollTo(0) })
     val face = CardFace(event.name, event.spots, picture, slam.foil)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val room = DpSize(maxWidth - SIDES * 2, UNIT * CARD_HEIGHT)
+        val room = DpSize(maxWidth - SIDES * 2, CARD_UNIT * CARD_HEIGHT)
         val poster = (picture as? CardPicture.Poster)?.image
-        val size = poster?.let { wholePosterSize(it.width, it.height, UNIT, room) } ?: DpSize(UNIT * CARD_WIDTH, UNIT * CARD_HEIGHT)
+        val size = poster?.let { wholePosterSize(it.width, it.height, CARD_UNIT, room) } ?: DpSize(CARD_UNIT * CARD_WIDTH, CARD_UNIT * CARD_HEIGHT)
         Box(Modifier.fillMaxSize().verticalScroll(scroll).graphicsLayer { translationY = slam.shake.toPx() }) {
             Table(height = cardTop + size.height - 44.dp)
             Column(Modifier.fillMaxWidth()) {
@@ -206,7 +192,7 @@ private fun OpenEvent(
                         val tap = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = seePoster) {
                             showsWholePoster = true
                         }
-                        WholePosterCard(face, UNIT, size, tap, light)
+                        WholePosterCard(face, CARD_UNIT, size, tap, light)
                     }
                 }
                 val arriving = Modifier.graphicsLayer {
@@ -228,7 +214,7 @@ private fun Info(details: EventDetails, words: PageWords, taps: EventPageTaps, m
     Column(modifier) {
         Text(event.name, Modifier.semantics { heading() }, style = type.displaySmall, lineHeight = 42.sp)
         Text(
-            stringResource(R.string.day_and_time, event.dayText(), event.timeText()),
+            stringResource(R.string.day_and_time, event.dayText(), event.timeText().onOneLine()),
             Modifier.padding(top = 8.dp),
             style = type.titleMedium,
         )
@@ -301,7 +287,7 @@ private const val SHOWN_COMMENTS = 2
 /** Clear while the card is in view. Once the page scrolls, it turns blue and the event's name comes in. */
 @Composable
 private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: EventPageTaps, canEdit: Boolean) {
-    val nameLeaves = with(LocalDensity.current) { (ABOVE_CARD + UNIT * CARD_HEIGHT).toPx() }
+    val nameLeaves = with(LocalDensity.current) { (ABOVE_CARD + CARD_UNIT * CARD_HEIGHT).toPx() }
     val isScrolled = scroll.value > 0
     Row(
         Modifier
@@ -344,10 +330,10 @@ private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: 
     }
     val moves = isLoading && remember { ValueAnimator.areAnimatorsEnabled() }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Table(height = cardTop + UNIT * CARD_HEIGHT - 44.dp)
+        Table(height = cardTop + CARD_UNIT * CARD_HEIGHT - 44.dp)
         Column(Modifier.fillMaxWidth().padding(top = cardTop)) {
             val place = Modifier.align(Alignment.CenterHorizontally).turnedBy(turning)
-            CardBack(UNIT * CARD_WIDTH, if (moves) place.waiting() else place)
+            CardBack(CARD_UNIT * CARD_WIDTH, if (moves) place.waiting() else place)
             Column(Modifier.padding(horizontal = SIDES, vertical = 22.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(stringResource(title), style = MaterialTheme.typography.displaySmall, lineHeight = 42.sp)
                 text?.let {
@@ -357,73 +343,3 @@ private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: 
         }
     }
 }
-
-/** Lifts the card a little and puts it down again, for as long as it takes. */
-@Composable
-private fun Modifier.waiting(): Modifier {
-    val lift by rememberInfiniteTransition(label = "waiting").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(750, easing = EaseInOut), RepeatMode.Reverse),
-        label = "lift",
-    )
-    return graphicsLayer {
-        translationY = -7.dp.toPx() * lift
-        rotationZ = -1.2f * lift
-    }
-}
-
-/** The card that lay face down while the event was loading, turning over once it's here. */
-@Stable
-private class Turning(isReady: Boolean) {
-    var showsFront by mutableStateOf(isReady)
-        private set
-    private val turn = Animatable(0f)
-    private val arrival = Animatable(1f)
-    private var hasWaited = false
-
-    /** How far around the card is, in degrees. 90 is on its edge. */
-    val degrees: Float get() = turn.value
-
-    /** From 0 to 1, for everything that comes in under the card. */
-    val arrived: Float get() = arrival.value
-
-    suspend fun follow(isReady: Boolean) {
-        if (!isReady) {
-            showsFront = false
-            // Most events are here at once. Turning the card over for those would only slow people down.
-            delay(200)
-            hasWaited = true
-        } else if (hasWaited && ValueAnimator.areAnimatorsEnabled()) {
-            hasWaited = false
-            turn.animateTo(90f, tween(170, easing = EaseIn))
-            arrival.snapTo(0f)
-            showsFront = true
-            turn.snapTo(-90f)
-            coroutineScope {
-                launch { arrival.animateTo(1f, tween(280, easing = Settling)) }
-                turn.animateTo(0f, tween(240, easing = Settling))
-            }
-        } else {
-            // Also when an earlier turn was cut short.
-            turn.snapTo(0f)
-            arrival.snapTo(1f)
-            showsFront = true
-        }
-    }
-}
-
-@Composable
-private fun rememberTurning(isReady: Boolean): Turning {
-    val turning = remember { Turning(isReady) }
-    LaunchedEffect(isReady) { turning.follow(isReady) }
-    return turning
-}
-
-private fun Modifier.turnedBy(turning: Turning) = graphicsLayer {
-    rotationY = turning.degrees
-    translationY = -20.dp.toPx() * abs(turning.degrees) / 90
-    cameraDistance = farAway()
-}
-
-private val Settling = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
