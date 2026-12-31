@@ -8,9 +8,11 @@ import android.graphics.Shader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -20,13 +22,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
-import io.github.itsayyy.eventlottery.R
+import androidx.navigation.compose.rememberNavController
 import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.navigation.FloatingBar
 import io.github.itsayyy.eventlottery.navigation.Tab
+import io.github.itsayyy.eventlottery.parts.BottomMessageArea
+import io.github.itsayyy.eventlottery.parts.BottomMessages
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
+import io.github.itsayyy.eventlottery.profile.FirstOpenSheet
+import io.github.itsayyy.eventlottery.saveAllWindows
 import io.github.itsayyy.eventlottery.saveScreenshot
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import java.time.Duration
@@ -74,9 +83,13 @@ class WhatsOnScreenshots {
                     val taps = WhatsOnTaps({}, {}, {}, {}, {}, {}, {}, {})
                     WhatsOnPage(shown.second, noon, taps, posterFor = { _, _ -> Live.Here(CardPicture.Poster(poster, background = Color.White)) }) { Slam.Grand }
                     if ("message" in shown.first) {
-                        MessageBar(Message(R.string.unfinished_gone, R.string.button_undo), {}, Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 106.dp))
+                        val messages = remember { BottomMessages().apply { show("Your unfinished event is gone.", "Undo") } }
+                        CompositionLocalProvider(LocalBottomMessages provides messages) {
+                            BottomMessageArea(Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp))
+                        }
                     }
                     FloatingBar(Tab.WhatsOn, {}, Modifier.align(Alignment.BottomCenter))
+                    if ("first-open" in shown.first) FirstOpenSheet(rememberNavController())
                 }
             }
         }
@@ -87,7 +100,7 @@ class WhatsOnScreenshots {
         // Notices the change first, so the time below counts from there.
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)
-        compose.onRoot().saveScreenshot(name)
+        compose.saveAllWindows(name)
     }
 
     private fun saveEverything(size: String) {
@@ -107,6 +120,15 @@ class WhatsOnScreenshots {
         save("$size-list-failed", WhatsOnState(Live.Failed(Problem.SomethingElse)))
         save("$size-list-no-connection", WhatsOnState(Live.Failed(Problem.NoConnection)))
         save("$size-list-message", list)
+        saveFirstOpen(size, list)
+    }
+
+    /** The question about an account is a sheet over the list, in a window of its own. */
+    private fun saveFirstOpen(size: String, list: WhatsOnState) {
+        save("$size-list-first-open", list)
+        compose.onNodeWithText("Not now").performClick()
+        compose.waitForIdle()
+        compose.saveAllWindows("$size-list-first-open-without")
     }
 
     @Test
@@ -120,6 +142,7 @@ class WhatsOnScreenshots {
         open()
         save("dark-list", WhatsOnState(Live.Here(all), hasUnfinishedEvent = true))
         save("dark-list-nothing", WhatsOnState(Live.Here(emptyList())))
+        saveFirstOpen("dark", WhatsOnState(Live.Here(all)))
     }
 
     @Test

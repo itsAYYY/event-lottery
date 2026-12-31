@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,26 +27,29 @@ import io.github.itsayyy.eventlottery.navigation.EventPage
 import io.github.itsayyy.eventlottery.navigation.MyProfile
 import io.github.itsayyy.eventlottery.navigation.ScanCode
 import io.github.itsayyy.eventlottery.navigation.Search
+import io.github.itsayyy.eventlottery.navigation.WhatsOn
+import io.github.itsayyy.eventlottery.parts.BottomMessageArea
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import java.time.Clock
 
 /** Connects the events list to its data, to the questions before joining and to the other screens. */
 @Composable
-fun WhatsOnScreen(navController: NavController) {
-    val model: WhatsOnViewModel = viewModel(factory = WhatsOnViewModel.Factory)
+fun WhatsOnScreen(navController: NavController, model: WhatsOnViewModel = viewModel(factory = WhatsOnViewModel.Factory)) {
     val state by model.state.collectAsStateWithLifecycle()
     val clock = remember { Clock.systemUTC() }
     val now by remember { clock.minutes() }.collectAsStateWithLifecycle(clock.instant())
     val context = LocalContext.current
+    val resources = LocalResources.current
     val firstJoin = remember { FirstJoin(context) }
     var joining by rememberSaveable { mutableStateOf<String?>(null) }
     var question by rememberSaveable { mutableStateOf<Question?>(null) }
     var leaving by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<Message?>(null) }
+    val messages = LocalBottomMessages.current
 
     val events = (state.events as? Live.Here)?.value.orEmpty()
     val join = { event: Event ->
         joining = event.id
-        message = null
+        messages.hide()
         when (val first = questionBeforeJoining(event, state.account)) {
             null -> model.join(event.id)
             else -> question = first
@@ -65,7 +69,7 @@ fun WhatsOnScreen(navController: NavController) {
             joining = state.actingOn
             question = missing
         } else if (problem != null) {
-            message = Message(problem)
+            messages.show(resources.getString(problem))
         }
         if (!state.action.isBusy && state.action != Action.None) {
             leaving = null
@@ -76,7 +80,11 @@ fun WhatsOnScreen(navController: NavController) {
     LaunchedEffect(leaving, events) {
         val left = events.find { it.event.id == leaving && !it.isInDraw }?.event ?: return@LaunchedEffect
         leaving = null
-        message = Message(R.string.whats_on_left, R.string.button_undo) { join(left) }
+        messages.show(resources.getString(R.string.whats_on_left), resources.getString(R.string.button_undo)) {
+            // The message is still there on another tab. What joining needs, or why it fails, only shows here.
+            navController.popBackStack(WhatsOn, inclusive = false)
+            model.join(left.id)
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -95,7 +103,11 @@ fun WhatsOnScreen(navController: NavController) {
                 },
                 onThrowAway = {
                     model.throwUnfinishedEventAway()
-                    message = Message(R.string.unfinished_gone, R.string.button_undo, model::bringUnfinishedEventBack)
+                    messages.show(
+                        resources.getString(R.string.unfinished_gone),
+                        resources.getString(R.string.button_undo),
+                        model::bringUnfinishedEventBack,
+                    )
                 },
                 onTryAgain = model::tryAgain,
             ),
@@ -104,11 +116,7 @@ fun WhatsOnScreen(navController: NavController) {
             },
             chooseSlam = { if (firstJoin.isNow()) Slam.Grand else Slam.Big },
         )
-        MessageBar(
-            message,
-            onGone = { message = null },
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 106.dp),
-        )
+        BottomMessageArea(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 86.dp))
     }
 
     JoinQuestions(
