@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -234,9 +237,12 @@ class EventPageTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
     fun showingTheCodeFromFurtherDownBringsTheCardIntoView() {
         showToOrganizer(swim)
-        row("Show the QR code").performScrollTo().performClick()
+        compose.onNodeWithText("Add a comment").performScrollTo()
+        card().assertIsNotDisplayed()
+        row("Show the QR code").performSemanticsAction(SemanticsActions.OnClick)
         codeOnTheCard().assertIsDisplayed()
     }
 
