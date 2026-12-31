@@ -34,5 +34,14 @@ import kotlinx.serialization.Serializable
 // profile
 @Serializable data object MyProfile
 
+/** Only the name, email and phone. It closes itself once they're saved. */
+@Serializable data object AddName
+
+/** [email] is what they typed somewhere else already. */
+@Serializable data class CreateAccount(val email: String = "")
+@Serializable data class LogIn(val email: String = "")
+@Serializable data object ChangeEmail
+@Serializable data object DeleteProfile
+
 // admin
 @Serializable data object Admin

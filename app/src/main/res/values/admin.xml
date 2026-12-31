@@ -1,0 +1,66 @@
+<!-- Everything the admin page says. Only admins ever see it. -->
+<resources>
+    <string name="admin_events">Events</string>
+    <string name="admin_people">People</string>
+    <string name="admin_posters">Posters</string>
+    <string name="admin_comments">Comments</string>
+    <string name="admin_messages">Messages</string>
+    <!-- After "Getting" and before "won't load". -->
+    <string name="admin_what">the list</string>
+    <string name="admin_old">You\'re offline, so this list may be out of date.</string>
+    <string name="admin_more">Getting more</string>
+
+    <string name="admin_no_events">No events</string>
+    <string name="admin_no_people">Nobody yet</string>
+    <string name="admin_no_posters">No posters</string>
+    <string name="admin_no_comments">No comments</string>
+    <string name="admin_no_messages">No messages</string>
+    <string name="admin_new_first">New ones show up here first.</string>
+    <string name="admin_no_people_details">People show up here once they fill in their profile.</string>
+
+    <string name="admin_by">By %s</string>
+    <plurals name="admin_waiting"><item quantity="one">%s waiting</item><item quantity="other">%s waiting</item></plurals>
+    <!-- %s is like "24 waiting". -->
+    <string name="admin_private">Private. %s</string>
+    <string name="admin_is_removed">Removed</string>
+    <plurals name="admin_runs"><item quantity="one">Runs %s event</item><item quantity="other">Runs %s events</item></plurals>
+    <string name="admin_you">This is you</string>
+    <string name="admin_on">On %s</string>
+    <string name="admin_read_only">What organizers sent. This list can only be read.</string>
+    <plurals name="admin_sent_to">
+        <item quantity="one">To %1$s person, about %2$s</item>
+        <item quantity="other">To %1$s people, about %2$s</item>
+    </plurals>
+
+    <string name="admin_remove">Remove</string>
+    <!-- For screen readers. %s is what it removes, like "Learn to swim". -->
+    <string name="admin_remove_this">Remove %s</string>
+    <string name="admin_remove_poster">Remove the poster of %s</string>
+    <string name="admin_remove_comment">Remove %s\'s comment</string>
+    <string name="admin_keep">Keep it</string>
+    <string name="admin_keep_them">Keep them</string>
+
+    <!-- %s is one of the three above. -->
+    <string name="admin_question">%s?</string>
+    <string name="admin_event_empty">It disappears for good. Nobody has joined it. This can\'t be undone.</string>
+    <plurals name="admin_event_joined">
+        <item quantity="one">It disappears for good. The %s person who joined doesn\'t get an alert, but can still see that it was removed. This can\'t be undone.</item>
+        <item quantity="other">It disappears for good. The %s people who joined don\'t get an alert, but can still see that it was removed. This can\'t be undone.</item>
+    </plurals>
+    <string name="admin_person_details">They leave every draw, a spot they have goes to someone else, and their comments are deleted. This can\'t be undone.</string>
+    <!-- %2$s is like "Pottery class and Open mic". -->
+    <plurals name="admin_person_events">
+        <item quantity="one">The event they run comes down: %2$s. People who joined it don\'t get an alert.</item>
+        <item quantity="other">The %1$s events they run come down: %2$s. People who joined those don\'t get an alert.</item>
+    </plurals>
+    <!-- Behind a few names, like "Pottery class, Open mic and 5 more". -->
+    <string name="admin_more_events">%s more</string>
+    <string name="admin_poster_details">The event stays, with a spade on its card. This can\'t be undone.</string>
+    <string name="admin_comment_details">It\'s gone for everyone, and this can\'t be undone.</string>
+
+    <string name="admin_done">%s is removed.</string>
+    <string name="admin_done_poster">The poster is removed.</string>
+    <string name="admin_done_comment">The comment is removed.</string>
+    <string name="admin_offline">You\'re offline, so nothing was removed.</string>
+    <string name="admin_offline_person">The connection dropped, so %s may not be gone completely. Try again.</string>
+</resources>

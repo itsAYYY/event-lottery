@@ -102,6 +102,18 @@ class FirebaseSignInTest {
     }
 
     @Test
+    fun theLinkCanBeSentAgainWithoutLoggingIn() = runForReal {
+        phone.createAccount(email, password)
+        phone.logOut()
+        val id = now.userId
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.sendConfirmationTo(email, "wrong-password"))
+        assertEquals(AccountResult.Done, phone.sendConfirmationTo(email, password))
+        assertEquals("still nobody's account", SignIn.Done(id, account = null), now)
+        firebase.openConfirmationEmail(email)
+        assertEquals(AccountResult.Done, phone.logIn(email, password))
+    }
+
+    @Test
     fun aWrongPasswordAndAnUnknownEmailLookTheSame() = runForReal {
         createConfirmedAccount()
         phone.logOut()

@@ -111,6 +111,16 @@ class FirebaseSignIn(
         auth.currentUser?.sendEmailVerification()?.await()
     }
 
+    override suspend fun sendConfirmationTo(email: String, password: String): AccountResult = try {
+        attempt {
+            val user = spareAuth.signInWithEmailAndPassword(email, password).await().user
+            spareAuth.useAppLanguage()
+            user?.sendEmailVerification()?.await()
+        }
+    } finally {
+        endCheck()
+    }
+
     override suspend fun sendPasswordReset(email: String): AccountResult {
         val sent = attempt {
             auth.useAppLanguage()

@@ -65,6 +65,7 @@ internal fun PageButton(text: String, look: ButtonLook, onClick: () -> Unit, mod
         ButtonLook.BlueOutline -> Color.Transparent to colors.blueText
         ButtonLook.Burgundy -> colors.burgundyButton to colors.onBurgundyButton
         ButtonLook.BurgundyOutline -> Color.Transparent to colors.burgundyText
+        ButtonLook.Dark -> colors.text to colors.page
     }
     Button(
         onClick = onClick,

@@ -157,6 +157,23 @@ describe('co-organizers', () => {
       .commit());
   });
 
+  it('can take back a no, but not a yes, and only their own', async () => {
+    const takeBack = (uid, changes = {}) =>
+      updateDoc(doc(database.as(uid), `${swim}/invites/ana`), { status: 'PENDING', answeredAt: null, ...changes });
+    const givenAnswer = status => given({
+      [swim]: openEvent(),
+      [`${swim}/invites/ana`]: invite('ana', 'Ana', 'CO_ORGANIZER', { status, answeredAt: fromNow(-DAY) }),
+    });
+    await givenAnswer('ACCEPTED');
+    await assertFails(takeBack('ana'));
+    await givenAnswer('DECLINED');
+    await assertFails(takeBack('ben'));
+    await assertFails(takeBack('ana', { answeredAt: serverTimestamp() }));
+    await assertFails(takeBack('ana', { kind: 'WAITING_LIST' }));
+    await assertFails(takeBack('ana', { status: 'ACCEPTED' }));
+    await assertSucceeds(takeBack('ana'));
+  });
+
   it('can’t bend an invite', async () => {
     const accept = (organizerIds, status = 'ACCEPTED') => {
       const phone = database.as('ana');
