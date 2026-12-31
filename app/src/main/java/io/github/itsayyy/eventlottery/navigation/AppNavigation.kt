@@ -23,6 +23,7 @@ import io.github.itsayyy.eventlottery.alerts.alertScreens
 import io.github.itsayyy.eventlottery.draw.drawScreens
 import io.github.itsayyy.eventlottery.finding.findingScreens
 import io.github.itsayyy.eventlottery.organizing.organizingScreens
+import io.github.itsayyy.eventlottery.parts.BottomMessageTimer
 import io.github.itsayyy.eventlottery.parts.BottomMessages
 import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import io.github.itsayyy.eventlottery.profile.FirstOpenSheet
@@ -46,6 +47,7 @@ fun AppNavigation(
     val openTab = Tab.entries.find { screen?.destination?.hasRoute(it.route::class) == true }
 
     val messages = remember { BottomMessages() }
+    BottomMessageTimer(messages)
     CompositionLocalProvider(LocalBottomMessages provides messages) {
         Box(Modifier.fillMaxSize()) {
             NavHost(

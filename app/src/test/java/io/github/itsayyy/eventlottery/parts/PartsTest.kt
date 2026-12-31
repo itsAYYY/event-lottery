@@ -1,6 +1,9 @@
 package io.github.itsayyy.eventlottery.parts
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,8 +27,13 @@ class PartsTest {
 
     private val messages = BottomMessages()
 
+    private var isOnAnotherScreen by mutableStateOf(false)
+
     private fun showMessages() = compose.setContent {
-        CompositionLocalProvider(LocalBottomMessages provides messages) { EventLotteryTheme(dark = false) { BottomMessageArea() } }
+        BottomMessageTimer(messages)
+        CompositionLocalProvider(LocalBottomMessages provides messages) {
+            EventLotteryTheme(dark = false) { if (!isOnAnotherScreen) BottomMessageArea() }
+        }
     }
 
     @Test
@@ -45,6 +53,17 @@ class PartsTest {
         compose.mainClock.advanceTimeBy(7_000)
         compose.onNodeWithText("Saved.").assertDoesNotExist()
         assertNull(messages.current)
+    }
+
+    @Test
+    fun aMessageDoesNotWaitOnAScreenThatHidesIt() {
+        messages.show("You left the draw.")
+        showMessages()
+        isOnAnotherScreen = true
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(7_000)
+        isOnAnotherScreen = false
+        compose.onNodeWithText("You left the draw.").assertDoesNotExist()
     }
 
     @Test
