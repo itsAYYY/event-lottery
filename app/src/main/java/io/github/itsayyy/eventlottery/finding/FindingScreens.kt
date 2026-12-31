@@ -18,6 +18,6 @@ fun NavGraphBuilder.findingScreens(navController: NavController) {
     composable<Search> { Placeholder("Search") }
     composable<ScanCode> { Placeholder("Scan a code") }
     composable<EventPage> { EventPageScreen(it.toRoute<EventPage>().eventId, navController) }
-    composable<Mine> { Placeholder("Mine") }
+    composable<Mine> { MineScreen(navController) }
     composable<HowTheLotteryWorks> { Placeholder("How the lottery works") }
 }

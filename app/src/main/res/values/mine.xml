@@ -1,0 +1,26 @@
+<!-- Everything Mine says. -->
+<resources>
+    <!-- Goes into "Getting %s" and "We'll get %s as soon as you're connected". -->
+    <string name="mine_cards">your cards</string>
+    <string name="mine_only_waiting">Waiting on the draw</string>
+    <string name="mine_none_waiting">Nothing is waiting</string>
+    <string name="mine_none_waiting_details">The names are drawn for everything you joined.</string>
+    <string name="mine_show_all">Show all of it</string>
+    <string name="mine_empty">No cards yet</string>
+    <string name="mine_empty_details">Join a draw and its card shows up here. The events you run do too.</string>
+    <string name="mine_old">You\'re offline. This was saved earlier.</string>
+
+    <string name="mine_running">Events you run</string>
+    <string name="mine_earlier">Earlier</string>
+
+    <!-- %s is like "Jan 8". -->
+    <string name="mine_answer_by">Answer by %s</string>
+    <string name="mine_time_to_draw">Time to draw</string>
+    <string name="mine_nobody_joined">Nobody joined</string>
+
+    <string name="mine_removed">Removed</string>
+    <string name="mine_had_a_spot">You had a spot</string>
+    <string name="mine_not_picked">Not picked</string>
+    <string name="mine_never_drawn">No names were drawn</string>
+    <string name="mine_over">It\'s over</string>
+</resources>

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.itsayyy.eventlottery.EventLotteryApp
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Poster
+import io.github.itsayyy.eventlottery.profile.SignIn
 import java.time.Clock
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,7 +17,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -23,37 +24,59 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** Every draw someone joined and how it went, picked or not, with the ones joined last first. */
+data class MineState(
+    val cards: Live<MyCards> = Live.Loading,
+    /** Whether the "Waiting on the draw" filter is on. */
+    val onlyWaiting: Boolean = false,
+)
+
+/** Every draw someone joined and how it went, picked or not, and every event they run. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MineViewModel(
     private val myEntries: Flow<Live<List<Entry>>>,
     private val eventWithId: (String) -> Flow<Live<Event?>>,
+    eventsRunBy: (userId: String) -> Flow<Live<List<Event>>>,
     private val minutes: Flow<Instant>,
+    signIn: Flow<SignIn>,
+    /** Asks for the phone's ID again, after the first time failed. */
+    private val signInAgain: () -> Unit,
+    poster: (eventId: String) -> Flow<Live<Poster?>>,
 ) : ViewModel() {
+    val posters = CardPosters(poster, viewModelScope)
+
     private val tries = MutableStateFlow(1)
-    private val currentOnlyWaiting = MutableStateFlow(false)
+    private val onlyWaiting = MutableStateFlow(false)
 
-    val history: StateFlow<Live<List<EventDetails>>> = tries.flatMapLatest { loadHistory() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+    private val cards = tries.flatMapLatest {
+        signIn.whenSignedIn { me ->
+            combine(loadHistory(), eventsRunBy(me), minutes) { joined, running, now -> together(joined, running, me, now) }
+        }
+    }
 
-    /** Whether the "Waiting on the draw" filter is on. */
-    val onlyWaiting: StateFlow<Boolean> = currentOnlyWaiting.asStateFlow()
-
-    /**
-     * What the list shows: all of [history], or with [onlyWaiting] just the draws where no names were drawn yet,
-     * even when joining has closed. If only this one is empty, they joined something, but none of it is waiting.
-     */
-    val shown: StateFlow<Live<List<EventDetails>>> =
-        combine(history, onlyWaiting) { all, onlyWaiting ->
-            if (onlyWaiting) all.map { details -> details.filter { it.standing is Standing.InDraw } } else all
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), Live.Loading)
+    val state: StateFlow<MineState> = combine(cards, onlyWaiting, ::MineState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), MineState())
 
     fun showOnlyWaiting(only: Boolean) {
-        currentOnlyWaiting.value = only
+        onlyWaiting.value = only
     }
 
     fun tryAgain() {
+        signInAgain()
         tries.value++
+    }
+
+    private fun together(joined: Live<List<EventDetails>>, running: Live<List<Event>>, me: String, now: Instant): Live<MyCards> {
+        val both = listOf(joined, running)
+        if (Live.Loading in both) return Live.Loading
+        // Without a connection the phone can still have saved one of the two, and that's worth showing.
+        val failures = both.filterIsInstance<Live.Failed>()
+        failures.firstOrNull { it.why != Problem.NoConnection || failures.size == both.size }?.let { return it }
+
+        val theirs = (running as? Live.Here)?.value.orEmpty().map { EventDetails(it, it.standingOf(me, null, now)) }
+        return Live.Here(
+            cardsOf((joined as? Live.Here)?.value.orEmpty(), theirs, now),
+            isOld = failures.isNotEmpty() || both.any { it is Live.Here && it.isOld },
+        )
     }
 
     private fun loadHistory(): Flow<Live<List<EventDetails>>> {
@@ -89,10 +112,15 @@ class MineViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val dependencies = (this[APPLICATION_KEY] as EventLotteryApp).dependencies
+                val events = EventRepository(dependencies.database)
                 MineViewModel(
                     myEntries = EntryRepository(dependencies.database, dependencies.account).myEntries(),
-                    eventWithId = EventRepository(dependencies.database)::event,
+                    eventWithId = events::event,
+                    eventsRunBy = events::eventsRunBy,
                     minutes = Clock.systemUTC().minutes(),
+                    signIn = dependencies.account.state,
+                    signInAgain = dependencies.account::signIn,
+                    poster = events::poster,
                 )
             }
         }

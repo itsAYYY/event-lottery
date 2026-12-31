@@ -1,12 +1,9 @@
 package io.github.itsayyy.eventlottery.finding
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,13 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -78,11 +67,8 @@ import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_HEIGHT
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
 import io.github.itsayyy.eventlottery.card.CardBack
-import io.github.itsayyy.eventlottery.card.CardFace
-import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.card.EventCard
 import io.github.itsayyy.eventlottery.card.FoilWord
-import io.github.itsayyy.eventlottery.card.SpadePosition
 import io.github.itsayyy.eventlottery.card.rememberCardLight
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.theme.Lottery
@@ -102,9 +88,6 @@ class WhatsOnTaps(
     val onThrowAway: () -> Unit,
     val onTryAgain: () -> Unit,
 )
-
-/** Gives the poster for an event's card. */
-typealias PosterFor = @Composable (eventId: String, PosterSharpness) -> Live<CardPicture.Poster?>
 
 /** The six that close soonest are in the hand, and the rest are below. */
 private const val HAND_SIZE = 6
@@ -181,11 +164,9 @@ private fun EventList(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenHeight = maxHeight
-        val hasLargeText = LocalDensity.current.fontScale >= LARGE_TEXT
-        val columns = max(if (hasLargeText) 2 else 3, ((maxWidth - SIDES * 2 + GRID_GAP) / (SMALLEST_CELL + GRID_GAP)).toInt())
-        val cellWidth = (maxWidth - SIDES * 2 - GRID_GAP * (columns - 1)) / columns
+        val grid = gridFor(maxWidth - SIDES * 2)
         // The last place in the grid is an empty one, for an event of their own.
-        val rows = (events.drop(HAND_SIZE) + null).chunked(columns)
+        val rows = (events.drop(HAND_SIZE) + null).chunked(grid.columns)
 
         LazyColumn(
             Modifier.fillMaxSize().graphicsLayer { translationY = (slam?.shake ?: 0.dp).toPx() },
@@ -229,9 +210,9 @@ private fun EventList(
                 }
             }
             items(rows, key = { row -> row.first()?.event?.id ?: "create" }) { row ->
-                Row(arriving.padding(start = SIDES, end = SIDES, top = 12.dp, bottom = 8.dp), Arrangement.spacedBy(GRID_GAP)) {
+                GridRow(arriving.padding(horizontal = SIDES)) {
                     row.forEach { listed ->
-                        if (listed != null) SmallCard(listed, cellWidth, now, posterFor, taps.onOpen) else CreateCell(cellWidth, taps.onCreate)
+                        if (listed != null) SmallCard(listed, grid.cellWidth, now, posterFor, taps.onOpen) else CreateCell(grid.cellWidth, taps.onCreate)
                     }
                 }
             }
@@ -241,10 +222,6 @@ private fun EventList(
 
 /** The soonest one they haven't joined and don't run, or the first when there's no such event. */
 internal fun List<ListedEvent>.firstToJoin(): Int = indexOfFirst { !it.isInDraw && it.role == null }.coerceAtLeast(0)
-
-private const val LARGE_TEXT = 1.3f
-private val GRID_GAP = 13.5.dp
-private val SMALLEST_CELL = 115.dp
 
 /** Room for the floating bar, also on phones where the system's own buttons push it up. */
 @Composable
@@ -327,16 +304,6 @@ private val ScanIcon = pathOf(
 private val NewCardIcon = pathOf(
     "M7.5 3H16.5A2.5 2.5 0 0 1 19 5.5V18.5A2.5 2.5 0 0 1 16.5 21H7.5A2.5 2.5 0 0 1 5 18.5V5.5A2.5 2.5 0 0 1 7.5 3zM12 8.5v7M8.5 12h7",
 )
-
-/** What's printed on an event's card. Null while its poster is on the way. */
-@Composable
-private fun faceOf(event: Event, foil: FoilWord?, sharpness: PosterSharpness, posterFor: PosterFor): CardFace? {
-    val drawn = CardPicture.Spade(event.dayText(), event.timeText(), SpadePosition.forEvent(event.id))
-    val poster = if (event.hasPoster) posterFor(event.id, sharpness) else Live.Here(null)
-    if (poster == Live.Loading) return null
-    // A poster that won't load is no reason to hide the event.
-    return CardFace(event.name, event.spots, (poster as? Live.Here)?.value ?: drawn, foil)
-}
 
 /** One card in the hand. It lies face down until its poster is there. [onSlamState] is only for the front one. */
 @Composable
@@ -432,74 +399,14 @@ private fun Modifier.onlyWidth() = alpha(0f).clearAndSetSemantics {}.layout { me
 @Composable
 private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: PosterFor, onOpen: (String) -> Unit) {
     val event = listed.event
-    val face = faceOf(event, if (listed.isInDraw) FoilWord.InDraw else null, PosterSharpness.SmallCard, posterFor)
-    val turning = rememberTurning(isReady = face != null)
     val timeLeft = timeLeft(now, event.registrationClosesAt.toDate().toInstant()).text()
-    Cell(width, stringResource(R.string.whats_on_open), onTap = { onOpen(event.id) }) { cardSize ->
-        Box(Modifier.turnedBy(turning)) {
-            if (face != null && turning.showsFront) {
-                EventCard(face, cardSize.width)
-            } else {
-                CardBack(cardSize.width, Modifier.semantics { contentDescription = event.name })
-            }
-        }
-        // The card already says its name to a screen reader.
-        CellName(event.name, Modifier.clearAndSetSemantics {})
-        val isBold = listed.isInDraw || listed.role != null
-        Text(
-            when {
-                listed.isInDraw -> stringResource(R.string.event_in_draw)
-                listed.role == OrganizerRole.Owner -> stringResource(R.string.event_yours)
-                listed.role == OrganizerRole.CoOrganizer -> stringResource(R.string.whats_on_co_organizer)
-                else -> stringResource(R.string.whats_on_spots_time, spotsText(event.spots), timeLeft.onOneLine())
-            },
-            color = if (listed.isInDraw) Lottery.colors.burgundyText else Lottery.colors.quietText,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (isBold) FontWeight.Bold else null,
-        )
+    val status = when {
+        listed.isInDraw -> CellStatus(stringResource(R.string.event_in_draw), CellStatus.Look.AboutTheDraw)
+        listed.role == OrganizerRole.Owner -> CellStatus(stringResource(R.string.event_yours), CellStatus.Look.Bold)
+        listed.role == OrganizerRole.CoOrganizer -> CellStatus(stringResource(R.string.whats_on_co_organizer), CellStatus.Look.Bold)
+        else -> CellStatus(stringResource(R.string.whats_on_spots_time, spotsText(event.spots), timeLeft.onOneLine()))
     }
-}
-
-@Composable
-private fun CreateCell(width: Dp, onCreate: () -> Unit) = Cell(width, label = null, onCreate) { cardSize ->
-    Box(Modifier.size(cardSize).dashedCard(Lottery.colors.quietText, line = 2.dp, corner = 8.dp), contentAlignment = Alignment.Center) {
-        DrawnIcon(PlusIcon, Lottery.colors.blueText, 25.dp, thickness = 2.4f)
-    }
-    CellName(stringResource(R.string.whats_on_create))
-}
-
-@Composable
-private fun CellName(name: String, modifier: Modifier = Modifier) =
-    Text(name, modifier.padding(top = 9.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-
-/** A place in the grid that shrinks a little while it's pressed. */
-@Composable
-private fun Cell(width: Dp, label: String?, onTap: () -> Unit, content: @Composable (cardSize: DpSize) -> Unit) {
-    val touches = remember { MutableInteractionSource() }
-    val isPressed by touches.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "press")
-    Column(
-        Modifier
-            .width(width)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(touches, indication = null, onClickLabel = label, role = Role.Button, onClick = onTap),
-    ) {
-        content(DpSize(width, width * (CARD_HEIGHT / CARD_WIDTH)))
-    }
-}
-
-private fun Modifier.dashedCard(color: Color, line: Dp, corner: Dp) = drawBehind {
-    val thickness = line.toPx()
-    drawRoundRect(
-        color,
-        topLeft = Offset(thickness / 2, thickness / 2),
-        size = Size(size.width - thickness, size.height - thickness),
-        cornerRadius = CornerRadius(corner.toPx()),
-        style = Stroke(thickness, pathEffect = PathEffect.dashPathEffect(floatArrayOf(thickness * 3, thickness * 2))),
-    )
+    EventCell(event, width, if (listed.isInDraw) FoilWord.InDraw else null, status, posterFor, onOpen)
 }
 
 /** Something to know about the whole list, and maybe what to do about it. */
