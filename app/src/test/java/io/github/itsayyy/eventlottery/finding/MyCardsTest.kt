@@ -23,10 +23,11 @@ class MyCardsTest {
             card("going", Standing.Going),
             card("not picked", Standing.NotPicked),
             card("in", Standing.InDraw(canComeBack = true)),
+            card("face down", Standing.ResultReady),
             card("later", Standing.Picked(noon + Duration.ofDays(3))),
             card("sooner", Standing.Picked(noon + Duration.ofDays(1))),
         )
-        assertEquals(listOf("sooner", "later", "in", "not picked", "going"), cardsOf(joined, emptyList(), noon).joined.ids())
+        assertEquals(listOf("face down", "sooner", "later", "in", "not picked", "going"), cardsOf(joined, emptyList(), noon).joined.ids())
     }
 
     @Test
