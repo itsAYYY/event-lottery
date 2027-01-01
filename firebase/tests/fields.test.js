@@ -58,6 +58,8 @@ describe('a new event', () => check(
     'other organizers already on it': { organizerIds: ['olga', 'ana'] },
     'spots already taken': { takenSpots: 1 },
     'a draw that already happened': { drawnAt: fromNow(-DAY) },
+    'names that were never in a draw': { drawnFrom: 3 },
+    'names that were never picked': { drawnNames: 1 },
     'a removal': { removed: true },
     'a poster that doesn’t exist': { hasPoster: true },
     'a made-up creation time': { createdAt: fromNow(-DAY) },
