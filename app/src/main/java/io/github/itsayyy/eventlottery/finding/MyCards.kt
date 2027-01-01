@@ -38,14 +38,15 @@ internal fun Event.isTimeToDraw(now: Instant): Boolean =
 
 private fun EventDetails.isInThePast(now: Instant): Boolean = when (standing) {
     Standing.Removed, is Standing.GaveUpSpot, Standing.DidNotAnswer, Standing.CancelledByOrganizer -> true
-    is Standing.Picked, is Standing.InDraw, Standing.NotPicked, Standing.Going, is Standing.Organizer, is Standing.NotIn -> event.isOver(now)
+    Standing.ResultReady, is Standing.Picked, is Standing.InDraw, Standing.NotPicked, Standing.Going, is Standing.Organizer, is Standing.NotIn -> event.isOver(now)
 }
 
 /** What someone has to do something about comes first, and what's settled comes last. */
 private val Standing.place: Int
     get() = when (this) {
-        is Standing.Picked -> 0
-        is Standing.InDraw -> 1
-        Standing.NotPicked -> 2
-        else -> 3
+        Standing.ResultReady -> 0
+        is Standing.Picked -> 1
+        is Standing.InDraw -> 2
+        Standing.NotPicked -> 3
+        else -> 4
     }

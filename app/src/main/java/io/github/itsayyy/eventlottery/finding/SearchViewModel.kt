@@ -45,7 +45,7 @@ class SearchViewModel(
 
     private val notClosed = tries.flatMapLatest {
         combine(publicEvents, myEntries, minutes) { events, entries, now ->
-            listed(events, entries).map { all -> all.filter { it.event.registrationAt(now) != Registration.Closed } }
+            listed(events, entries, now).map { all -> all.filter { it.event.registrationAt(now) != Registration.Closed } }
         }
     }
 

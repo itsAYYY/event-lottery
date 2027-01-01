@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.navigation.CreateEvent
 import io.github.itsayyy.eventlottery.navigation.EventPage
+import io.github.itsayyy.eventlottery.navigation.Result
 import io.github.itsayyy.eventlottery.navigation.WhatsOn
 import java.time.Clock
 
@@ -23,6 +24,7 @@ fun MineScreen(navController: NavController) {
         now = now,
         taps = MineTaps(
             onOpen = { navController.navigate(EventPage(it)) },
+            onTurnCard = { navController.navigate(Result(it)) },
             onCreate = { navController.navigate(CreateEvent) },
             onSeeWhatsOn = { navController.popBackStack(WhatsOn, inclusive = false) },
             onOnlyWaiting = model::showOnlyWaiting,

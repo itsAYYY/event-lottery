@@ -76,7 +76,7 @@ class WhatsOnViewModel(
     private val events = tries.flatMapLatest {
         signIn.whenSignedIn { me ->
             combine(publicEvents, myEntries, minutes) { events, entries, now ->
-                listed(events, entries, me).map { all -> all.filter { it.belongsAt(now) } }
+                listed(events, entries, now, me).map { all -> all.filter { it.belongsAt(now) } }
             }
         }
     }

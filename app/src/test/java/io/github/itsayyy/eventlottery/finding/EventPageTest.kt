@@ -49,7 +49,7 @@ class EventPageTest {
     private val closed = swim.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved())
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
 
     private var state by mutableStateOf(EventPageState())
     private val tapped = mutableListOf<PageTap>()
@@ -107,6 +107,32 @@ class EventPageTest {
         tap("Leave the draw")
         tap("Leave the draw")
         assertEquals(listOf(PageTap.Leave), tapped)
+    }
+
+    @Test
+    fun aWaitingResultGivesNothingAway() {
+        val event = drawn.copy(drawnFrom = 52, drawnNames = 14)
+        show(event, picked.copy(seenDrawAt = null))
+        compose.onNodeWithText("Your result is ready").assertIsDisplayed()
+        compose.onNodeWithText("52 names, 14 spots. Your card is waiting for you.").assertExists()
+        compose.onNodeWithContentDescription("Learn to swim, you're in the draw").assertIsDisplayed()
+        compose.onNodeWithText("Accept my spot").assertDoesNotExist()
+        tap("Turn your card")
+        assertEquals(listOf(PageTap.TurnCard), tapped)
+    }
+
+    @Test
+    fun aSpotForEveryoneIsStillASecret() {
+        show(drawn.copy(drawnFrom = 12, drawnNames = 12), picked.copy(seenDrawAt = null))
+        compose.onNodeWithText("12 names. Your card is waiting for you.").assertExists()
+    }
+
+    @Test
+    fun aResultCanBeTurnedOverWithoutAConnection() {
+        val details = EventDetails(drawn, Standing.ResultReady)
+        show(EventPageState(Live.Here(details, isOld = true)))
+        tap("Turn your card")
+        assertEquals(listOf(PageTap.TurnCard), tapped)
     }
 
     @Test

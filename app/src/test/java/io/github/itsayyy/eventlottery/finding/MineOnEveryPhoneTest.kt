@@ -40,6 +40,7 @@ class MineOnEveryPhoneTest(private val phone: Phone) {
 
     private val all = MyCards(
         joined = listOf(
+            card("Balcony garden", Standing.ResultReady),
             card("Film night", Standing.Picked(noon + Duration.ofDays(4))),
             card("Watercolour painting for complete beginners", Standing.InDraw(canComeBack = true)),
             card("River run", Standing.NotPicked),
@@ -63,7 +64,7 @@ class MineOnEveryPhoneTest(private val phone: Phone) {
         compose.setContent {
             EventLotteryTheme(dark) {
                 Box(Modifier.fillMaxSize()) {
-                    MinePage(state, noon, MineTaps({}, {}, {}, {}, {}), posterFor = { _, _ -> Live.Here(null) })
+                    MinePage(state, noon, MineTaps({}, {}, {}, {}, {}, {}), posterFor = { _, _ -> Live.Here(null) })
                     FloatingBar(Tab.Mine, {}, Modifier.align(Alignment.BottomCenter))
                 }
             }

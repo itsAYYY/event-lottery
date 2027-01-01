@@ -23,6 +23,8 @@ import java.time.Instant
 /** What Mine can ask for. The screen around it does the rest. */
 class MineTaps(
     val onOpen: (eventId: String) -> Unit,
+    /** For a result that's still face down. */
+    val onTurnCard: (eventId: String) -> Unit,
     val onCreate: () -> Unit,
     val onSeeWhatsOn: () -> Unit,
     val onOnlyWaiting: (Boolean) -> Unit,
@@ -95,7 +97,11 @@ private fun LazyListScope.allCards(cards: MyCards, now: Instant, grid: CardGrid,
 private fun LazyListScope.joinedCards(joined: List<EventDetails>, grid: CardGrid, posterFor: PosterFor, taps: MineTaps) =
     cardRows("joined", joined, grid) { details ->
         val status = CellStatus(joinedText(details.standing), CellStatus.Look.AboutTheDraw)
-        EventCell(details.event, grid.cellWidth, details.standing.foil, status, posterFor, taps.onOpen)
+        if (details.standing == Standing.ResultReady) {
+            FaceDownCell(details.event, grid.cellWidth, status, taps.onTurnCard)
+        } else {
+            EventCell(details.event, grid.cellWidth, details.standing.foil, status, posterFor, taps.onOpen)
+        }
     }
 
 /** Null is the place for a new event. An event can be in two sections for a moment, so the [section] is in the keys. */
@@ -106,6 +112,7 @@ private fun <T : EventDetails?> LazyListScope.cardRows(section: String, cards: L
 
 @Composable
 private fun joinedText(standing: Standing): String = when (standing) {
+    Standing.ResultReady -> stringResource(R.string.event_result_ready)
     is Standing.Picked -> stringResource(R.string.mine_answer_by, standing.answerBy.monthDayText().onOneLine())
     Standing.Going -> stringResource(R.string.event_going)
     Standing.NotPicked -> stringResource(R.string.event_still_in)
@@ -137,5 +144,5 @@ private fun earlierText(standing: Standing): Int = when (standing) {
     Standing.Going -> R.string.mine_had_a_spot
     Standing.NotPicked -> R.string.mine_not_picked
     is Standing.InDraw -> R.string.mine_never_drawn
-    is Standing.Picked, is Standing.Organizer, is Standing.NotIn -> R.string.mine_over
+    Standing.ResultReady, is Standing.Picked, is Standing.Organizer, is Standing.NotIn -> R.string.mine_over
 }

@@ -80,7 +80,7 @@ class WhatsOnScreenshots {
         EventLotteryTheme(dark) {
             key(shown.first) {
                 Box(Modifier.fillMaxSize()) {
-                    val taps = WhatsOnTaps({}, {}, {}, {}, {}, {}, {}, {})
+                    val taps = WhatsOnTaps({}, {}, {}, {}, {}, {}, {}, {}, {})
                     WhatsOnPage(shown.second, noon, taps, posterFor = { _, _ -> Live.Here(CardPicture.Poster(poster, background = Color.White)) }) { Slam.Grand }
                     if ("message" in shown.first) {
                         val messages = remember { BottomMessages().apply { show("Your unfinished event is gone.", "Undo") } }

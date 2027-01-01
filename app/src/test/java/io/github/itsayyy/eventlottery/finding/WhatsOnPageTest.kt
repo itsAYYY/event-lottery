@@ -47,6 +47,7 @@ class WhatsOnPageTest {
         onScan = { tapped += "scan" },
         onCreate = { tapped += "create" },
         onOpen = { tapped += "open $it" },
+        onTurnCard = { tapped += "turn $it" },
         onJoin = { tapped += "join ${it.id}" },
         onLeave = { tapped += "leave ${it.id}" },
         onThrowAway = { tapped += "throw away" },
@@ -66,6 +67,17 @@ class WhatsOnPageTest {
 
     /** The front card covers the middle of the ones next to it. */
     private fun tapTheRightEdgeOf(name: String) = card(name).performTouchInput { click(percentOffset(0.95f, 0.5f)) }
+
+    @Test
+    fun aSpotOnlyShowsOnceTheirCardIsTurned() {
+        show(listOf(garden.copy(outcome = Standing.ResultReady)))
+        compose.onNodeWithText("Your result is ready").assertIsDisplayed()
+        tap("Turn your card")
+        state = WhatsOnState(Live.Here(listOf(garden.copy(outcome = Standing.Picked(noon + Duration.ofDays(3))))))
+        compose.onNodeWithText("You got a spot").assertIsDisplayed()
+        tap("Answer")
+        assertEquals(listOf("turn Garden", "open Garden"), tapped)
+    }
 
     @Test
     fun theListOpensOnTheSoonestEventTheyHaveNotJoined() {
