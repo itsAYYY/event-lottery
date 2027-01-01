@@ -26,6 +26,7 @@ import io.github.itsayyy.eventlottery.navigation.InvitePeople
 import io.github.itsayyy.eventlottery.navigation.JoinMap
 import io.github.itsayyy.eventlottery.navigation.MyProfile
 import io.github.itsayyy.eventlottery.navigation.People
+import io.github.itsayyy.eventlottery.navigation.Result
 import io.github.itsayyy.eventlottery.navigation.SendMessage
 import io.github.itsayyy.eventlottery.navigation.TakeDown
 import io.github.itsayyy.eventlottery.navigation.WhatsOn
@@ -105,6 +106,7 @@ fun EventPageScreen(eventId: String, navController: NavController) {
                     PageTap.UndoDecline -> model.undoDecline()
                     PageTap.SeePeople -> navController.navigate(People(eventId))
                     PageTap.DrawNames -> navController.navigate(Draw(eventId))
+                    PageTap.TurnCard -> navController.navigate(Result(eventId))
                     PageTap.InvitePeople -> navController.navigate(InvitePeople(eventId))
                     PageTap.SeeWhatsOn -> navController.popBackStack(WhatsOn, inclusive = false)
                     PageTap.TryAgain -> model.tryAgain()

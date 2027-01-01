@@ -25,6 +25,7 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.navigation.CreateEvent
 import io.github.itsayyy.eventlottery.navigation.EventPage
 import io.github.itsayyy.eventlottery.navigation.MyProfile
+import io.github.itsayyy.eventlottery.navigation.Result
 import io.github.itsayyy.eventlottery.navigation.ScanCode
 import io.github.itsayyy.eventlottery.navigation.Search
 import io.github.itsayyy.eventlottery.navigation.WhatsOn
@@ -96,6 +97,7 @@ fun WhatsOnScreen(navController: NavController, model: WhatsOnViewModel = viewMo
                 onScan = { navController.navigate(ScanCode) },
                 onCreate = { navController.navigate(CreateEvent) },
                 onOpen = { navController.navigate(EventPage(it)) },
+                onTurnCard = { navController.navigate(Result(it)) },
                 onJoin = join,
                 onLeave = { event ->
                     leaving = event.id

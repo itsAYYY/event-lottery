@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.finding
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.FoilWord
@@ -45,6 +46,7 @@ enum class PageTap {
     Cancel,
     SeePeople,
     DrawNames,
+    TurnCard,
     InvitePeople,
     SeeWhatsOn,
     TryAgain,
@@ -53,7 +55,7 @@ enum class PageTap {
 /** What the card's foil says. Null for someone who isn't in the draw. */
 val Standing.foil: FoilWord?
     get() = when (this) {
-        is Standing.InDraw, Standing.NotPicked -> FoilWord.InDraw
+        is Standing.InDraw, Standing.ResultReady, Standing.NotPicked -> FoilWord.InDraw
         is Standing.Picked -> FoilWord.Picked
         Standing.Going -> FoilWord.Going
         else -> null
@@ -70,6 +72,13 @@ fun wordsFor(details: EventDetails, now: Instant, isOld: Boolean, isAsking: Bool
     val words = when (val standing = details.standing) {
         is Standing.NotIn -> notInWords(event, standing.registration, now, waiting, justLeft)
         is Standing.InDraw -> inDrawWords(event, standing.canComeBack, now, waiting, isAsking)
+        Standing.ResultReady -> PageWords(
+            headline = stringResource(R.string.event_drawn),
+            details = drawnDetails(event),
+            status = stringResource(R.string.event_result_ready),
+            isAboutTheDraw = true,
+            buttons = listOf(PageButton(R.string.button_turn_card, ButtonLook.Burgundy, PageTap.TurnCard)),
+        )
         Standing.NotPicked -> notPickedWords(isAsking)
         is Standing.Picked -> pickedWords(standing.answerBy, isAsking)
         Standing.Going -> goingWords(isAsking)
@@ -98,7 +107,8 @@ fun wordsFor(details: EventDetails, now: Instant, isOld: Boolean, isAsking: Bool
 /** Without a connection nothing can be saved, so the buttons go and the page says why. */
 @Composable
 private fun PageWords.whileOffline(standing: Standing): PageWords = when (standing) {
-    Standing.Removed -> this
+    // The phone already knows the result, so the card can be turned over without a connection.
+    Standing.Removed, Standing.ResultReady -> this
     else -> copy(
         details = stringResource(R.string.event_old_details),
         status = stringResource(
@@ -184,6 +194,17 @@ private fun inDrawWords(event: Event, canComeBack: Boolean, now: Instant, waitin
         isAboutTheDraw = true,
         buttons = listOf(if (now < closes) leave else askToLeave),
     )
+}
+
+/** Everyone who was in the draw reads the same. With a spot for everyone, the number of spots would give it away. */
+@Composable
+private fun drawnDetails(event: Event): String {
+    val names = pluralStringResource(R.plurals.names, event.drawnFrom, numberText(event.drawnFrom))
+    return if (event.drawnNames >= event.drawnFrom) {
+        stringResource(R.string.event_drawn_for_all, names)
+    } else {
+        stringResource(R.string.event_drawn_details, names, spotsText(event.drawnNames))
+    }
 }
 
 @Composable

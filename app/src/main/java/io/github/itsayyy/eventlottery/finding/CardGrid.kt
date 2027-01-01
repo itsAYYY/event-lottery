@@ -116,14 +116,26 @@ internal fun EventCell(
         }
         // The card already says its name to a screen reader.
         CellName(event.name, Modifier.clearAndSetSemantics {})
-        Text(
-            status.text,
-            color = if (status.look == CellStatus.Look.AboutTheDraw) Lottery.colors.burgundyText else Lottery.colors.quietText,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (status.look == CellStatus.Look.Quiet) null else FontWeight.Bold,
-        )
+        StatusLine(status)
     }
 }
+
+/** A result that nobody has turned over yet. Tapping it goes straight to turning it. */
+@Composable
+internal fun FaceDownCell(event: Event, width: Dp, status: CellStatus, onTurn: (eventId: String) -> Unit) =
+    Cell(width, stringResource(R.string.button_turn_card), onTap = { onTurn(event.id) }) { cardSize ->
+        CardBack(cardSize.width)
+        CellName(event.name)
+        StatusLine(status)
+    }
+
+@Composable
+private fun StatusLine(status: CellStatus) = Text(
+    status.text,
+    color = if (status.look == CellStatus.Look.AboutTheDraw) Lottery.colors.burgundyText else Lottery.colors.quietText,
+    style = MaterialTheme.typography.bodySmall,
+    fontWeight = if (status.look == CellStatus.Look.Quiet) null else FontWeight.Bold,
+)
 
 /** The place in the grid for an event of their own. */
 @Composable

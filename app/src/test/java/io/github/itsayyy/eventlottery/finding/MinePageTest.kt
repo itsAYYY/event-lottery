@@ -33,6 +33,7 @@ class MinePageTest {
     private val tapped = mutableListOf<String>()
     private val taps = MineTaps(
         onOpen = { tapped += "open $it" },
+        onTurnCard = { tapped += "turn $it" },
         onCreate = { tapped += "create" },
         onSeeWhatsOn = { tapped += "what's on" },
         onOnlyWaiting = { tapped += "only waiting $it" },
@@ -53,6 +54,14 @@ class MinePageTest {
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
 
     private fun words(text: String) = compose.onNodeWithText(text)
+
+    @Test
+    fun aResultNobodyTurnedOverIsFaceDownAndOpensTheResult() {
+        show(MyCards(joined = listOf(card("Swimming", Standing.ResultReady))))
+        words("Your result is ready").assertIsDisplayed()
+        tap("Swimming")
+        assertEquals(listOf("turn Swimming"), tapped)
+    }
 
     @Test
     fun everyJoinedCardSaysWhereSomeoneStands() {

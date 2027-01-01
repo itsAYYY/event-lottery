@@ -83,6 +83,8 @@ class WhatsOnTaps(
     /** Also continues an event that isn't finished. */
     val onCreate: () -> Unit,
     val onOpen: (eventId: String) -> Unit,
+    /** For a result that's still face down. */
+    val onTurnCard: (eventId: String) -> Unit,
     val onJoin: (Event) -> Unit,
     val onLeave: (Event) -> Unit,
     val onThrowAway: () -> Unit,
@@ -316,7 +318,7 @@ private fun HandCard(
     onSlamState: ((SlamState) -> Unit)?,
 ) {
     val light = rememberCardLight()
-    val slam = rememberSlamState(if (listed.isInDraw) FoilWord.InDraw else null, light, chooseSlam, beforeSlam = {})
+    val slam = rememberSlamState(listed.foil, light, chooseSlam, beforeSlam = {})
     if (onSlamState != null) SideEffect { onSlamState(slam) }
     val face = faceOf(listed.event, slam.foil, PosterSharpness.BigCard, posterFor)
     val turning = rememberTurning(isReady = face != null, hasWaited)
@@ -347,6 +349,7 @@ private fun Details(listed: ListedEvent, isOld: Boolean, state: WhatsOnState, no
                 )
                 Text(
                     when {
+                        listed.outcome != null -> outcomeText(listed.outcome)
                         listed.isInDraw -> stringResource(R.string.whats_on_in_draw, timeLeft)
                         listed.role == OrganizerRole.Owner -> stringResource(R.string.whats_on_yours, timeLeft)
                         listed.role == OrganizerRole.CoOrganizer -> stringResource(R.string.whats_on_helping, timeLeft)
@@ -372,15 +375,24 @@ private fun DetailsButton(listed: ListedEvent, state: WhatsOnState, taps: WhatsO
     val text = when {
         isWorking && state.action == Action.FindingPhone -> R.string.button_finding
         isWorking -> R.string.button_working
+        listed.outcome == Standing.ResultReady -> R.string.button_turn_card
+        listed.outcome is Standing.Picked -> R.string.whats_on_answer
+        listed.outcome != null -> R.string.whats_on_see_the_event
         listed.isInDraw -> R.string.button_leave
         listed.role != null -> R.string.whats_on_see_event
         else -> R.string.button_join
     }
     PageButton(
         text = stringResource(text),
-        look = if (listed.isInDraw || listed.role != null) ButtonLook.BlueOutline else ButtonLook.Blue,
+        look = when {
+            listed.outcome == Standing.ResultReady || listed.outcome is Standing.Picked -> ButtonLook.Burgundy
+            listed.isInDraw || listed.role != null -> ButtonLook.BlueOutline
+            else -> ButtonLook.Blue
+        },
         onClick = {
             when {
+                listed.outcome == Standing.ResultReady -> taps.onTurnCard(event.id)
+                listed.outcome != null -> taps.onOpen(event.id)
                 listed.isInDraw -> taps.onLeave(event)
                 listed.role != null -> taps.onOpen(event.id)
                 else -> taps.onJoin(event)
@@ -401,13 +413,27 @@ private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: P
     val event = listed.event
     val timeLeft = timeLeft(now, event.registrationClosesAt.toDate().toInstant()).text()
     val status = when {
+        listed.outcome != null -> CellStatus(outcomeText(listed.outcome), CellStatus.Look.AboutTheDraw)
         listed.isInDraw -> CellStatus(stringResource(R.string.event_in_draw), CellStatus.Look.AboutTheDraw)
         listed.role == OrganizerRole.Owner -> CellStatus(stringResource(R.string.event_yours), CellStatus.Look.Bold)
         listed.role == OrganizerRole.CoOrganizer -> CellStatus(stringResource(R.string.whats_on_co_organizer), CellStatus.Look.Bold)
         else -> CellStatus(stringResource(R.string.whats_on_spots_time, spotsText(event.spots), timeLeft.onOneLine()))
     }
-    EventCell(event, width, if (listed.isInDraw) FoilWord.InDraw else null, status, posterFor, onOpen)
+    EventCell(event, width, listed.foil, status, posterFor, onOpen)
 }
+
+@Composable
+private fun outcomeText(outcome: Standing): String = stringResource(
+    when (outcome) {
+        Standing.ResultReady -> R.string.event_result_ready
+        is Standing.Picked -> R.string.event_picked
+        Standing.Going -> R.string.event_going
+        is Standing.GaveUpSpot -> R.string.event_gave_up
+        Standing.DidNotAnswer -> R.string.event_late
+        Standing.CancelledByOrganizer -> R.string.event_cancelled
+        else -> R.string.event_still_in
+    },
+)
 
 /** Something to know about the whole list, and maybe what to do about it. */
 @Composable

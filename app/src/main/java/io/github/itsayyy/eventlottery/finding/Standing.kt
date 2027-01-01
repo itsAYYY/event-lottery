@@ -9,6 +9,7 @@ import io.github.itsayyy.eventlottery.data.answerDeadline
 import io.github.itsayyy.eventlottery.data.freeSpots
 import io.github.itsayyy.eventlottery.data.ownerLeft
 import io.github.itsayyy.eventlottery.data.registrationAt
+import io.github.itsayyy.eventlottery.draw.faceDownResult
 import java.time.Instant
 
 /** Where someone stands with an event. It decides what the event's page says and which buttons it has. */
@@ -25,6 +26,12 @@ sealed interface Standing {
 
     /** In the draw, and no names were drawn yet. [canComeBack] is whether they could join again after leaving. */
     data class InDraw(val canComeBack: Boolean) : Standing
+
+    /**
+     * Names were drawn, and this person's card is still face down. It's the same whether they were picked or not, so
+     * nothing outside the result itself can give it away.
+     */
+    data object ResultReady : Standing
 
     /** Names were drawn without theirs. They're still in, because there could be another round. */
     data object NotPicked : Standing
@@ -46,6 +53,7 @@ fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = wh
     removed -> Standing.Removed
     userId in organizerIds -> organizerStanding(userId)
     entry == null -> Standing.NotIn(registrationAt(now))
+    faceDownResult(entry, now) != null -> Standing.ResultReady
     else -> when (entry.status) {
         EntryStatus.WAITING ->
             if (drawnAt == null) Standing.InDraw(canComeBack = registrationAt(now) == Registration.Open) else Standing.NotPicked

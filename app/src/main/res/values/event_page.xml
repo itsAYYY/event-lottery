@@ -3,6 +3,7 @@
     <plurals name="days"><item quantity="one">%s day</item><item quantity="other">%s days</item></plurals>
     <plurals name="hours"><item quantity="one">%s hour</item><item quantity="other">%s hours</item></plurals>
     <plurals name="minutes"><item quantity="one">%s minute</item><item quantity="other">%s minutes</item></plurals>
+    <plurals name="names"><item quantity="one">%s name</item><item quantity="other">%s names</item></plurals>
     <plurals name="spots"><item quantity="one">%s spot</item><item quantity="other">%s spots</item></plurals>
     <!-- %1$s is a weekday like Monday, %2$s a day like Jan 11. -->
     <string name="weekly_from">%1$ss from %2$s</string>
@@ -38,6 +39,11 @@
     <string name="event_leave_for_good">Leave the draw? You can\'t join again, because joining has closed.</string>
     <string name="event_left_details">You\'re not in the draw any more.</string>
     <string name="event_left">You left the draw</string>
+    <string name="event_drawn">The names are drawn</string>
+    <!-- %1$s is like "52 names", %2$s is like "14 spots". -->
+    <string name="event_drawn_details">%1$s, %2$s. Your card is waiting for you.</string>
+    <string name="event_drawn_for_all">%s. Your card is waiting for you.</string>
+    <string name="event_result_ready">Your result is ready</string>
     <string name="event_picked">You got a spot</string>
     <string name="event_picked_details">If you don\'t answer in time, you lose it.</string>
     <string name="event_accept_by">Accept by %s</string>
@@ -95,6 +101,7 @@
     <string name="button_give_up">Give up my spot</string>
     <string name="button_give_it_up">Give it up</string>
     <string name="button_keep">Keep my spot</string>
+    <string name="button_turn_card">Turn your card</string>
     <string name="button_people">See who\'s waiting</string>
     <string name="button_see_people">See the people</string>
     <string name="button_draw">Draw the names</string>

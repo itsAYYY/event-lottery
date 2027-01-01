@@ -46,7 +46,7 @@ class EventPageScreenshots {
     private val closed = swim.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved(), takenSpots = 19)
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
 
     private fun save(name: String, state: EventPageState, dark: Boolean = false) = show(name, dark) {
         EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}, {}))
@@ -76,6 +76,9 @@ class EventPageScreenshots {
 
     @Test
     fun full() = save("event-full", swim.copy(waitingListLimit = 48, needsLocation = true))
+
+    @Test
+    fun resultReady() = save("event-result-ready", drawn.copy(drawnFrom = 52, drawnNames = 14), picked.copy(seenDrawAt = null))
 
     @Test
     fun picked() = save("event-picked", drawn, picked)

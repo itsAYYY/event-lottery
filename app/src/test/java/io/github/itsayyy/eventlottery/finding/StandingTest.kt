@@ -16,7 +16,7 @@ class StandingTest {
     private val closed = open.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved(), answerDays = 3)
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
     private val deadline = noon + Duration.ofDays(3)
 
     private fun Event.standingOfAna(entry: Entry?) = standingOf("ana", entry, noon)
@@ -47,6 +47,13 @@ class StandingTest {
 
     @Test
     fun someonePickedSeesHowLongTheyHave() = assertEquals(Standing.Picked(deadline), drawn.standingOfAna(picked))
+
+    @Test
+    fun aResultNobodyTurnedOverIsTheSameForEveryone() {
+        val joined = waiting.copy(joinedAt = (noon - Duration.ofDays(1)).saved())
+        assertEquals(Standing.ResultReady, drawn.standingOfAna(joined))
+        assertEquals(Standing.ResultReady, drawn.standingOfAna(joined.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())))
+    }
 
     @Test
     fun answeringWorksUntilTheLastMoment() {
