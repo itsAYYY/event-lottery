@@ -46,6 +46,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `waitingCount` | People in the draw right now |
 | `takenSpots` | People who were picked or accepted. Never more than `spots` |
 | `drawnAt` | When names were last drawn, or null. A replacement draw changes it too |
+| `drawnFrom`, `drawnNames` | How many names were in the latest draw, and how many of them were picked. The result says so, like "14 of 52". The other counts can't, because they change when people answer or leave |
 | `hasPoster` | Whether `posters/{event}` exists |
 | `removed` | Taken down. Events are never deleted, so the people who joined can still see what happened |
 | `createdAt` | When it was created |
@@ -148,7 +149,7 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Join | The new entry, and `waitingCount` + 1. Use a transaction, so two people can't take the last place |
 | Join by invite | The same, and the invite set to `ACCEPTED` |
 | Leave | Delete the entry, and `waitingCount` − 1 |
-| Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots` and `drawnAt`. Use a transaction |
+| Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots`, `drawnAt`, `drawnFrom` and `drawnNames`. Use a transaction |
 | Turn over a result | Only `seenDrawAt`, with `selectedAt` or the event's `drawnAt` |
 | Decline | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Take back a decline | The entry set to `SELECTED`, and `takenSpots` + 1 |
