@@ -8,9 +8,11 @@ import io.github.itsayyy.eventlottery.data.EntryStatus
 import io.github.itsayyy.eventlottery.finding.EntryRepository
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.finding.map
 import io.github.itsayyy.eventlottery.runForReal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -21,6 +23,16 @@ import org.robolectric.RobolectricTestRunner
 class PeopleRepositoryTest {
     @get:Rule
     val firebase = PretendFirebase()
+
+    private fun PeopleRepository.list(eventId: String, which: (EventPeople) -> List<Entry>) = everyone(eventId).map { it.map(which) }
+
+    private fun PeopleRepository.waiting(eventId: String) = list(eventId, EventPeople::waiting)
+
+    private fun PeopleRepository.selected(eventId: String) = list(eventId, EventPeople::selected)
+
+    private fun PeopleRepository.enrolled(eventId: String) = list(eventId, EventPeople::enrolled)
+
+    private fun PeopleRepository.cancelled(eventId: String) = list(eventId, EventPeople::cancelled)
 
     private suspend fun olgasPeople() = PeopleRepository(firebase.phoneOf("olga").database)
 

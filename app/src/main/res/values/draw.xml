@@ -1,0 +1,57 @@
+<!-- Everything the draw says. -->
+<resources>
+    <!-- While the event is still loading. -->
+    <string name="draw_title">The draw</string>
+    <string name="draw_message">Message</string>
+    <string name="draw_map">Map</string>
+    <!-- What a screen reader says for the table. -->
+    <string name="draw_table">Everyone who\'s waiting, as face-down cards</string>
+
+    <!-- %1$s is a number, %2$s is a number. -->
+    <string name="draw_so_far">%1$s of %2$s drawn</string>
+    <!-- %1$s is like "3 spots", %2$s is a number. -->
+    <string name="draw_opened_up">%1$s opened up, %2$s waiting</string>
+    <!-- %s is like "20 spots". -->
+    <string name="draw_all_taken">All %s are taken</string>
+    <string name="draw_shuffling">Shuffling the cards</string>
+    <!-- %s is like "3 days". -->
+    <string name="draw_time_to_answer">They have %s to answer.</string>
+
+    <!-- %s is a number. -->
+    <plurals name="draw_names"><item quantity="one">Draw %s name</item><item quantity="other">Draw %s names</item></plurals>
+    <plurals name="draw_more_names"><item quantity="one">Draw %s more name</item><item quantity="other">Draw %s more names</item></plurals>
+    <string name="draw_everyone">Give everyone a spot</string>
+    <string name="draw_skip">Skip ahead</string>
+    <string name="draw_see_picked">See who was picked</string>
+    <string name="draw_edit">Edit the event</string>
+    <string name="draw_tell_again">Send the alerts again</string>
+
+    <!-- %s is like "2 days". -->
+    <string name="draw_too_early">Joining closes in %s. You can draw the names after that.</string>
+    <!-- %s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="draw_not_open">Joining opens on %s. You can draw the names once it has closed.</string>
+    <string name="draw_no_spots">If someone declines or runs out of time, you can draw again.</string>
+    <string name="draw_nobody_why">Joining has closed. You could open it again by editing the event.</string>
+    <string name="draw_offline">You\'re offline. You can draw the names once you\'re connected.</string>
+    <string name="draw_failed">That didn\'t work, and nobody was picked.</string>
+    <string name="draw_failed_offline">That didn\'t work, and nobody was picked. Check your connection and try again.</string>
+    <string name="draw_not_told">The names are saved, but not everyone got their alert.</string>
+
+    <string name="draw_nobody_joined">Nobody joined</string>
+    <string name="draw_nobody_joined_details">So there are no names to draw.</string>
+    <string name="draw_nobody_left">Nobody is waiting</string>
+    <string name="draw_nobody_left_details">There are no more names to draw.</string>
+    <string name="draw_everyone_in">Everyone gets a spot.</string>
+
+    <!-- What admins read in the log. Phones only ever say that a result is ready. -->
+    <string name="draw_tell_chosen">You got a spot. Open the event to accept it.</string>
+    <string name="draw_tell_not_chosen">You weren\'t picked this time. You\'re still in the draw, because there could be another round.</string>
+
+    <string name="people_waiting">Waiting</string>
+    <string name="people_selected">Selected</string>
+    <string name="people_enrolled">Enrolled</string>
+    <string name="people_cancelled">Cancelled</string>
+    <string name="people_no_name">No name yet</string>
+    <!-- Goes into "Getting %s" and "We\'ll get %s as soon as you\'re connected". -->
+    <string name="people_list">the list</string>
+</resources>

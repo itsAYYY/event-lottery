@@ -13,7 +13,7 @@ import io.github.itsayyy.eventlottery.navigation.Result
 /** The draw, its result, and the lists of people. */
 fun NavGraphBuilder.drawScreens(navController: NavController) {
     composable<People> { Placeholder("People") }
-    composable<Draw> { Placeholder("The draw") }
+    composable<Draw> { DrawScreen(it.toRoute<Draw>().eventId, navController) }
     composable<Result> { ResultScreen(it.toRoute<Result>().eventId, navController) }
     composable<JoinMap> { Placeholder("Map") }
 }
