@@ -20,6 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsayyy.eventlottery.admin.adminScreens
 import io.github.itsayyy.eventlottery.alerts.alertScreens
+import io.github.itsayyy.eventlottery.alerts.rememberWaitingAlerts
 import io.github.itsayyy.eventlottery.draw.drawScreens
 import io.github.itsayyy.eventlottery.finding.findingScreens
 import io.github.itsayyy.eventlottery.organizing.organizingScreens
@@ -46,6 +47,7 @@ fun AppNavigation(
     val screen by navController.currentBackStackEntryAsState()
     val openTab = Tab.entries.find { screen?.destination?.hasRoute(it.route::class) == true }
 
+    val waitingAlerts by rememberWaitingAlerts()
     val messages = remember { BottomMessages() }
     BottomMessageTimer(messages)
     CompositionLocalProvider(LocalBottomMessages provides messages) {
@@ -75,7 +77,7 @@ fun AppNavigation(
                 onOpened()
             }
             if (openTab != null) {
-                FloatingBar(openTab, onSelect = { navController.openTab(it) }, Modifier.align(Alignment.BottomCenter))
+                FloatingBar(openTab, onSelect = { navController.openTab(it) }, Modifier.align(Alignment.BottomCenter), waitingAlerts)
             }
             if (isFirstOpenAsked && openTab == Tab.WhatsOn && screenToOpen == null) FirstOpenSheet(navController)
         }
