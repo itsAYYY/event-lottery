@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -183,7 +184,7 @@ private fun Foot(state: MessageState, count: Int, onSend: () -> Unit) {
             },
             ButtonLook.Blue,
             onSend,
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().alpha(if (count == 0) 0.5f else 1f),
             enabled = count > 0 && !state.isSending,
         )
     }

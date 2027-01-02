@@ -13,7 +13,7 @@
     <!-- Three parts of "Selected". %s is how many people. -->
     <string name="message_to_everyone">Everyone, %s</string>
     <string name="message_to_accepted">Said yes, %s</string>
-    <string name="message_to_not_answered">Haven\'t answered, %s</string>
+    <string name="message_to_not_answered">No answer, %s</string>
 
     <string name="message_text">Your message</string>
     <string name="message_example">We\'re meeting at the south gate.</string>
