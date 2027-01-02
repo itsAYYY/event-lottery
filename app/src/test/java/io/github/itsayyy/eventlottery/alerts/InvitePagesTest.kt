@@ -1,5 +1,8 @@
 package io.github.itsayyy.eventlottery.alerts
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -34,6 +37,7 @@ class InvitePagesTest {
     private val club = openEvent("club").copy(name = "Chess club", inviteOnly = true)
     private val hana = Person("hana", "Hana Jovic")
     private val happened = mutableListOf<String>()
+    private var typed by mutableStateOf("")
 
     private fun invite(name: String, status: InviteStatus, kind: InviteKind = InviteKind.WAITING_LIST) =
         Invite(userId = name.ifEmpty { "scanned" }, eventId = "club", name = name, kind = kind, status = status)
@@ -47,14 +51,17 @@ class InvitePagesTest {
     ) = compose.setContent {
         val taps = InviteTaps(
             onBack = { happened += "back" },
-            onType = { happened += "typed $it" },
+            onType = {
+                typed = it
+                happened += "typed $it"
+            },
             onFind = { happened += "find" },
             onInvite = { happened += "invite ${it.name}" },
             onShowCode = { happened += "code" },
             onTryAgain = { happened += "retry" },
         )
         val state = InviteState(Live.Here(EventInvites(event, invites.toList(), "olga")), search = search, busyWith = busyWith)
-        EventLotteryTheme { InvitePeoplePage(state, typed = "", now, taps) }
+        EventLotteryTheme { InvitePeoplePage(state, typed, now, taps) }
     }
 
     @Test

@@ -49,6 +49,8 @@ class InviteViewModelTest {
 
     private suspend fun InviteViewModel.find(text: String): SearchOutcome? {
         type(text)
+        // What was found before has to be gone, or this could be about that.
+        state.first { it.search == null }
         find()
         return state.first { it.search != null }.search
     }
