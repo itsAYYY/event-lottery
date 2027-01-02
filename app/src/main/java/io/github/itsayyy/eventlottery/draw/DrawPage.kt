@@ -65,6 +65,7 @@ import io.github.itsayyy.eventlottery.parts.NumberTabs
 import io.github.itsayyy.eventlottery.parts.Page
 import io.github.itsayyy.eventlottery.parts.PageSides
 import io.github.itsayyy.eventlottery.parts.PersonRow
+import io.github.itsayyy.eventlottery.parts.breakableEmail
 import io.github.itsayyy.eventlottery.theme.Lottery
 import kotlinx.coroutines.flow.first
 
@@ -218,7 +219,7 @@ private fun Lists(before: EventWithPeople, picked: List<String>, hasStarted: Boo
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = PageSides)) {
             items(shown.on(tab), key = { it.userId }) { entry ->
                 Column(Modifier.animateItem()) {
-                    PersonRow(nameOf(entry), listOf(entry.email).filter(String::isNotBlank))
+                    PersonRow(nameOf(entry), listOf(breakableEmail(entry.email)).filter(String::isNotBlank))
                     Line()
                 }
             }
