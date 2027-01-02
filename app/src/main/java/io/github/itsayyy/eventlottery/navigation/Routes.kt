@@ -3,7 +3,7 @@ package io.github.itsayyy.eventlottery.navigation
 import kotlinx.serialization.Serializable
 
 // Every screen in the app, grouped by the folder it lives in. They are all listed here so any screen
-// can open any other one, even while the other one is still being built.
+// can open any other one.
 
 // finding
 @Serializable data object WhatsOn
@@ -11,7 +11,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ScanCode
 @Serializable data class EventPage(val eventId: String)
 @Serializable data object Mine
-@Serializable data object HowTheLotteryWorks
+
+/** With an [eventId] it also shows that event's card and rough chances. */
+@Serializable data class HowTheLotteryWorks(val eventId: String = "")
 
 // organizing
 @Serializable data object CreateEvent

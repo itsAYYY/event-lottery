@@ -67,7 +67,7 @@ fun ProfileScreen(navController: NavController) {
                 model.setWantsAlerts(wants)
                 if (wants && !phoneAlerts.areAllowed) phoneAlerts.ask()
             },
-            onHowItWorks = { navController.navigate(HowTheLotteryWorks) },
+            onHowItWorks = { navController.navigate(HowTheLotteryWorks()) },
             onAdmin = { navController.navigate(Admin) },
             onDelete = { navController.navigate(DeleteProfile) },
         ),

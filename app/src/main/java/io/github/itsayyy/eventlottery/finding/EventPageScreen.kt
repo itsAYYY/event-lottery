@@ -84,7 +84,7 @@ fun EventPageScreen(eventId: String, navController: NavController, asksForCode: 
         taps = EventPageTaps(
             onBack = { navController.popBackStack() },
             onEdit = { navController.navigate(EditEvent(eventId)) },
-            onHowItWorks = { navController.navigate(HowTheLotteryWorks) },
+            onHowItWorks = { navController.navigate(HowTheLotteryWorks(eventId)) },
             onComments = { navController.navigate(Comments(eventId)) },
             onRun = { tap ->
                 when (tap) {

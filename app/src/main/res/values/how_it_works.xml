@@ -1,0 +1,27 @@
+<!-- Everything the page about the lottery says. Its title is event_how_it_works. -->
+<resources>
+    <!-- %1$s is like "48 waiting for 20 spots", %2$s is like "4 in 10". That's rounded, so it has to say about. -->
+    <string name="how_chances">%1$s. Drawn right now, about %2$s people would get one.</string>
+    <string name="how_one_in">%1$s in %2$s</string>
+    <string name="how_chances_everyone">%1$s. Drawn right now, everyone would get one.</string>
+
+    <string name="how_join">You join</string>
+    <string name="how_join_details">Your card goes in with everyone else\'s. It doesn\'t matter if you join first or last.</string>
+    <string name="how_closes">Joining closes</string>
+    <string name="how_closes_details">After that nobody can get in, and the organizer can draw the names.</string>
+    <string name="how_drawn">Names are drawn</string>
+    <string name="how_drawn_details">The app picks them at random, and everyone has the same chance. The organizer can\'t choose who gets picked.</string>
+    <string name="how_turn">You turn your card</string>
+    <string name="how_turn_details">An ace means you got a spot. An empty spade means not this time.</string>
+    <string name="how_answer">You answer in time</string>
+    <string name="how_answer_details">If you got a spot, say yes before the time runs out. The event\'s page says until when. After that it can go to someone else.</string>
+    <!-- %s is like "3 days". Every organizer chooses how long. -->
+    <string name="how_answer_details_days">If you got a spot, you have %s to say yes. The event\'s page says until when. After that it can go to someone else.</string>
+    <string name="how_again">It\'s not over</string>
+    <string name="how_again_details">If someone gives up their spot, the organizer can draw again. If you weren\'t picked, your card is still in.</string>
+
+    <!-- The event on the cards. It's only an example. -->
+    <string name="how_example">Learn to swim</string>
+    <string name="how_example_day">Mondays from Jan 11</string>
+    <string name="how_example_time">6:00 PM</string>
+</resources>
