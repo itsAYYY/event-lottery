@@ -65,7 +65,7 @@ class OrganizingOnEveryPhoneTest(private val phone: Phone) {
 
     private fun create(step: FormStep, form: EventForm = this.form, progress: Progress = Progress.Editing): @Composable () -> Unit {
         val filled = FormState(form, step, form.problems(noon, ZoneOffset.UTC), checked = Field.entries.toSet())
-        return { CreateEventPage(CreateEventState("chess", filled, wasKept = true, progress = progress), today, CreateEventTaps(formTaps, {}, {}, {})) }
+        return { CreateEventPage(CreateEventState("chess", filled, wasKept = true, progress = progress), today, CreateEventTaps(formTaps, {}, {}, {}, {})) }
     }
 
     @Test
@@ -103,7 +103,7 @@ class OrganizingOnEveryPhoneTest(private val phone: Phone) {
     private val event = form.toDraft(ZoneId.systemDefault()).toEvent("olga", "Olga").copy(id = "chess", waitingCount = 1340, takenSpots = 2)
     private val open = EditEventState.Open(event, FormState(form, FormStep.WhenAndWhere))
 
-    private fun edit(state: EditEventState): @Composable () -> Unit = { EditEventPage(state, today, EditEventTaps(formTaps, {}, {}, {})) }
+    private fun edit(state: EditEventState): @Composable () -> Unit = { EditEventPage(state, poster = null, today, EditEventTaps(formTaps, {}, {}, {}, {})) }
 
     private fun question(question: EditQuestion): @Composable () -> Unit = {
         val moved = open.copy(filled = FormState(form.copy(date = today.plusDays(300), time = LocalTime.NOON, place = "Library")))

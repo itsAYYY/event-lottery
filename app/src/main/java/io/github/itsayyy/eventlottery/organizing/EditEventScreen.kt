@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.R
+import io.github.itsayyy.eventlottery.navigation.AddPoster
 import io.github.itsayyy.eventlottery.parts.AskSheet
 import java.time.LocalDate
 
@@ -18,6 +19,7 @@ import java.time.LocalDate
 fun EditEventScreen(eventId: String, navController: NavController) {
     val model: EditEventViewModel = viewModel(factory = EditEventViewModel.factory(eventId))
     val state by model.state.collectAsStateWithLifecycle()
+    val poster by model.poster.collectAsStateWithLifecycle()
     val open = state as? EditEventState.Open
     val message = open?.filled?.form?.changeMessage().orEmpty()
     val context = LocalContext.current
@@ -34,6 +36,7 @@ fun EditEventScreen(eventId: String, navController: NavController) {
     BackHandler(enabled = open != null, onBack = goBack)
     EditEventPage(
         state = state,
+        poster = poster,
         today = LocalDate.now(),
         taps = EditEventTaps(
             form = FormTaps(
@@ -44,6 +47,7 @@ fun EditEventScreen(eventId: String, navController: NavController) {
                 onBack = goBack,
                 onJumped = model::jumped,
             ),
+            onPoster = { navController.navigate(AddPoster(eventId)) },
             onSave = model::save,
             onTellAgain = { model.tellAgain(message) },
             onTryAgain = model::load,

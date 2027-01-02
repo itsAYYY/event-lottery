@@ -276,7 +276,7 @@ internal fun StepButton(description: String, isMore: Boolean, color: Color, size
 
 /** The whole row turns it on and off, not only the switch. */
 @Composable
-internal fun SwitchRow(title: String, details: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, details: String?, isOn: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -288,7 +288,9 @@ internal fun SwitchRow(title: String, details: String, isOn: Boolean, onChange: 
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
-            Text(details, color = Lottery.colors.quietText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            if (details != null) {
+                Text(details, color = Lottery.colors.quietText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            }
         }
         SwitchDrawing(isOn)
     }

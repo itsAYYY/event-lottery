@@ -82,6 +82,7 @@ internal fun EventFormPage(
     title: String,
     eventId: String,
     filled: FormState,
+    poster: PlacedPoster?,
     today: LocalDate,
     taps: FormTaps,
     underStep: @Composable (FormStep) -> Unit = {},
@@ -105,7 +106,7 @@ internal fun EventFormPage(
             Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Table(height = statusBar + SMALL_TABLE)
                 Column(Modifier.fillMaxWidth().padding(top = statusBar + CARD_TOP)) {
-                    EventCard(filled.form.cardFace(eventId), SMALL_UNIT * CARD_WIDTH, Modifier.align(Alignment.CenterHorizontally))
+                    EventCard(filled.form.cardFace(eventId, poster), SMALL_UNIT * CARD_WIDTH, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(20.dp))
                     Steps(filled, today, places, taps, underStep)
                 }
@@ -118,10 +119,10 @@ internal fun EventFormPage(
 
 /** The card as far as it's filled in. The spade is already where it'll be once the event is out. */
 @Composable
-internal fun EventForm.cardFace(eventId: String) = CardFace(
+internal fun EventForm.cardFace(eventId: String, poster: PlacedPoster? = null) = CardFace(
     name = name.ifBlank { stringResource(R.string.create_unnamed) },
     spots = spots.toIntOrNull() ?: 0,
-    picture = CardPicture.Spade(
+    picture = poster?.onCard() ?: CardPicture.Spade(
         day = date?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.dayText().orEmpty(),
         time = time?.text().orEmpty(),
         position = SpadePosition.forEvent(eventId),

@@ -3,7 +3,10 @@ package io.github.itsayyy.eventlottery.organizing
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,6 +30,12 @@ fun CreateEventScreen(navController: NavController) {
         return
     }
 
+    var showsPoster by rememberSaveable { mutableStateOf(false) }
+    if (showsPoster) {
+        DraftPosterScreen(model, state.filled.form.cardFace(state.eventId), onLeave = { showsPoster = false })
+        return
+    }
+
     // On the first step, going back leaves. What was filled in is already kept on the phone.
     val goBack = { if (!model.back()) navController.popBackStack() }
     BackHandler(enabled = state.filled.step != FormStep.entries.first()) { goBack() }
@@ -43,6 +52,7 @@ fun CreateEventScreen(navController: NavController) {
                 onJumped = model::jumped,
             ),
             onCreate = model::create,
+            onPoster = { showsPoster = true },
             onStartOver = model::startOver,
             onOpenProfile = { navController.navigate(MyProfile) },
         ),
@@ -56,7 +66,7 @@ private fun Ready(state: CreateEventState, navController: NavController) {
     val form = state.filled.form
     val opensOn = form.opensOn?.takeIf { it > LocalDate.now() }
     EventReadyPage(
-        face = form.cardFace(state.eventId),
+        face = form.cardFace(state.eventId, state.poster),
         code = if (form.inviteOnly) inviteCodeFor(state.eventId) else ShownCode.Works(eventLink(state.eventId)),
         isPrivate = form.inviteOnly,
         opensAt = opensOn?.atStartOfDay(ZoneId.systemDefault())?.toInstant(),

@@ -50,7 +50,7 @@ class EditEventScreenshots {
     }
 
     private fun save(name: String, state: EditEventState, dark: Boolean = false) = save(name, dark) {
-        EditEventPage(state, today, EditEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {}))
+        EditEventPage(state, poster = null, today, EditEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {}, {}))
     }
 
     private fun save(name: String, question: EditQuestion, dark: Boolean = false) = save(name, dark) {

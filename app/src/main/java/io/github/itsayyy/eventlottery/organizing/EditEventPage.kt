@@ -27,18 +27,26 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Everything the edit page can ask for. */
-class EditEventTaps(val form: FormTaps, val onSave: () -> Unit, val onTellAgain: () -> Unit, val onTryAgain: () -> Unit)
+class EditEventTaps(
+    val form: FormTaps,
+    val onPoster: () -> Unit,
+    val onSave: () -> Unit,
+    val onTellAgain: () -> Unit,
+    val onTryAgain: () -> Unit,
+)
 
 /** The same four steps as creating an event, filled in with what's already out. */
 @Composable
-fun EditEventPage(state: EditEventState, today: LocalDate, taps: EditEventTaps) {
+fun EditEventPage(state: EditEventState, poster: PlacedPoster?, today: LocalDate, taps: EditEventTaps) {
     when (state) {
         is EditEventState.Open -> EventFormPage(
             title = stringResource(R.string.edit_title),
             eventId = state.event.id,
             filled = state.filled,
+            poster = poster,
             today = today,
             taps = taps.form,
+            underStep = { step -> if (step == FormStep.About) PosterButton(poster != null, taps.onPoster) },
             foot = { Foot(state, taps) },
         )
         else -> Page(stringResource(R.string.edit_title), taps.form.onBack) {

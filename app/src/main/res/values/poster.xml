@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_add_poster">Add a poster</string>
+    <string name="button_change_poster">Change the poster</string>
+
+    <string name="poster_title">Add a poster</string>
+    <string name="poster_yours">Your poster</string>
+    <string name="poster_none">Pick a picture from your phone. It becomes the front of the card.</string>
+    <string name="poster_kept">This is the card people will see. The whole poster is on the event\'s page.</string>
+    <string name="button_choose_picture">Choose a picture</string>
+    <string name="button_use_poster">Use this poster</string>
+    <string name="button_change_it">Change it</string>
+    <string name="button_remove_it">Remove it</string>
+
+    <string name="poster_zoom">Zoom</string>
+    <string name="poster_hint">Drag to move it. Zoom all the way out to fit the whole poster.</string>
+    <string name="poster_hint_corners">Drag to move it. Zoom all the way out and the corners cover nothing.</string>
+    <string name="poster_corners">Spots and spade in the corners</string>
+    <!-- For screen readers, which can't drag. -->
+    <string name="poster_on_card">Your poster on the card</string>
+    <string name="poster_move_left">Move the poster left</string>
+    <string name="poster_move_right">Move the poster right</string>
+    <string name="poster_move_up">Move the poster up</string>
+    <string name="poster_move_down">Move the poster down</string>
+
+    <!-- Fills in "Getting %s" and "%s won\'t load". -->
+    <string name="the_poster">the poster</string>
+    <string name="poster_opening">Opening your picture</string>
+    <string name="poster_opening_details">A big one can take a few seconds.</string>
+    <string name="poster_wont_open">That picture won\'t open</string>
+    <string name="poster_wont_open_details">It may not be a picture, or it\'s in the cloud and there\'s no connection.</string>
+    <string name="button_choose_another">Choose another one</string>
+    <string name="poster_gone">The event changed</string>
+    <string name="poster_gone_details">Its poster was removed while you were here. You can add another one.</string>
+    <string name="button_add_another">Add another one</string>
+
+    <string name="poster_not_saved">You\'re offline, so it isn\'t saved. The poster is still here.</string>
+    <string name="poster_not_removed">You\'re offline, so the poster is still there.</string>
+    <string name="poster_event_gone">This event was removed, so its poster can\'t change any more.</string>
+    <string name="poster_removed">The poster is removed.</string>
+    <string name="poster_remove">Remove the poster?</string>
+    <string name="poster_remove_details">The event gets its card with a spade back. This can\'t be undone.</string>
+    <string name="poster_use_first">Use this poster?</string>
+    <string name="poster_use_first_details">It isn\'t on the card yet.</string>
+    <string name="button_use_it">Use it</string>
+    <string name="button_leave_it_out">Leave it out</string>
+</resources>
