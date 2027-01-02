@@ -230,7 +230,11 @@ class PosterViewModel(
                 now.isNew || now.poster != kept?.poster -> _state.update { it.copy(question = PosterQuestion.UseItFirst) }
                 else -> showKept()
             }
-            else -> return false
+            else -> {
+                // They've read what happened, so the page doesn't say it again when they come back to it.
+                _state.update { it.copy(wasRemoved = false, whyNot = null) }
+                return false
+            }
         }
         return true
     }

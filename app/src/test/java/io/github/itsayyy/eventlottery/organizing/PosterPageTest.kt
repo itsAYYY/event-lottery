@@ -1,7 +1,9 @@
 package io.github.itsayyy.eventlottery.organizing
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.pinch
 import io.github.itsayyy.eventlottery.card.CardFace
 import io.github.itsayyy.eventlottery.card.CardPicture
 import io.github.itsayyy.eventlottery.card.SpadePosition
+import io.github.itsayyy.eventlottery.parts.BottomMessages
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -51,7 +55,12 @@ class PosterPageTest {
         onTryAgain = { happened += "again" },
     )
 
-    private fun show(state: PosterState) = compose.setContent { EventLotteryTheme { PosterPage(state, card, taps) } }
+    /** With messages of its own, so they don't show up in the pictures of other tests. */
+    private fun show(state: PosterState) = compose.setContent {
+        CompositionLocalProvider(LocalBottomMessages provides remember { BottomMessages() }) {
+            EventLotteryTheme { PosterPage(state, card, taps) }
+        }
+    }
 
     private val desk get() = compose.onNodeWithContentDescription("Your poster on the card")
 

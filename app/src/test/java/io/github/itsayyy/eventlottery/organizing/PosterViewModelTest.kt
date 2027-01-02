@@ -210,6 +210,10 @@ class PosterViewModelTest {
 
         assertTrue(model.until { it.wasRemoved }.stage is PosterStage.None)
         assertNull(keeper.poster)
+
+        // An unfinished event keeps this model, and its page can open again.
+        assertFalse(model.back())
+        assertFalse(model.state.value.wasRemoved)
     }
 
     @Test
