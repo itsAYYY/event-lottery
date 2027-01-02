@@ -1,0 +1,27 @@
+<!-- Everything scanning a QR code says. -->
+<resources>
+    <string name="scan_ask">Scan a code to open its event</string>
+    <string name="scan_ask_details">Your phone will ask if this app can use the camera. It only looks for QR codes, and doesn\'t save anything.</string>
+    <string name="scan_go_on">Go on</string>
+    <string name="scan_refused">The camera isn\'t allowed</string>
+    <string name="scan_refused_details">You can allow it in your phone\'s settings, or find the event with Search instead.</string>
+    <string name="scan_search">Search instead</string>
+    <string name="scan_wont_open">The camera won\'t open</string>
+    <string name="scan_wont_open_details">Another app may be using it. You can also find the event with Search.</string>
+
+    <!-- What a screen reader calls the window. -->
+    <string name="scan_camera">What the camera sees</string>
+    <string name="scan_look">Point it at the code</string>
+    <string name="scan_look_details">On a poster, or on the organizer\'s phone.</string>
+    <string name="scan_other">That code isn\'t from this app</string>
+    <string name="scan_other_details">Keep going, the camera is still looking.</string>
+    <string name="scan_checking">Checking the code</string>
+    <string name="scan_checking_details">This one is for a private event.</string>
+    <string name="scan_found">Found it</string>
+    <string name="scan_ran_out">That code ran out</string>
+    <string name="scan_ran_out_details">Codes for private events change every 10 minutes. Ask the organizer to show you a new one.</string>
+    <string name="scan_offline_details">Private events need a connection to let you in.</string>
+    <string name="scan_failed">That didn\'t work</string>
+    <string name="scan_failed_details">Try scanning it again.</string>
+    <string name="scan_again">Scan again</string>
+</resources>

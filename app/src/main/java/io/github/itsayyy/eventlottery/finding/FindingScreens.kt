@@ -18,7 +18,7 @@ import io.github.itsayyy.eventlottery.navigation.WhatsOn
 fun NavGraphBuilder.findingScreens(navController: NavController) {
     composable<WhatsOn> { WhatsOnScreen(navController) }
     composable<Search> { SearchScreen(navController) }
-    composable<ScanCode> { Placeholder("Scan a code") }
+    composable<ScanCode> { ScanScreen(navController) }
     composable<EventPage> { entry ->
         val asksForCode by entry.savedStateHandle.getStateFlow(ASKS_FOR_CODE, false).collectAsStateWithLifecycle()
         EventPageScreen(entry.toRoute<EventPage>().eventId, navController, asksForCode, onCodeShown = { entry.savedStateHandle[ASKS_FOR_CODE] = false })

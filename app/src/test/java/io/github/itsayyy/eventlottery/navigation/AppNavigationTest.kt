@@ -86,5 +86,7 @@ class AppNavigationTest {
         compose.onNodeWithText("Send a message").assertIsDisplayed()
         open(Search)
         compose.onNodeWithText("Search").assertIsDisplayed()
+        open(ScanCode)
+        compose.onNodeWithText("Scan a code to open its event").assertIsDisplayed()
     }
 }
