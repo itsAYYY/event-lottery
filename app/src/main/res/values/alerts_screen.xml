@@ -38,7 +38,7 @@
     <string name="alert_picked_soon_details">You got a spot in %1$s. Answer by %2$s, or you lose it.</string>
     <!-- %2$s is a day and %3$s a time. -->
     <string name="alert_going_details">%1$s, %2$s, %3$s</string>
-    <string name="alert_not_picked_details">%1$s. There could be a round 2.</string>
+    <string name="alert_not_picked_details">%1$s. There could be a round\u00A02.</string>
 
     <!-- %s is the owner's name. -->
     <string name="alert_invited">%s invited you</string>

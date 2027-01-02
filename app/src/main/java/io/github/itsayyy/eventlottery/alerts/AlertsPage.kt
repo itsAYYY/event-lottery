@@ -96,7 +96,7 @@ fun AlertsPage(
                 )
             }
         }
-        if (list != null) rows(list, state.doing, slidOut, { slidOut = it }, now, posterOf, taps)
+        if (list != null) rows(list, hasNotice = isOld || !isOnHere, state.doing, slidOut, { slidOut = it }, now, posterOf, taps)
     }
 }
 
@@ -114,6 +114,7 @@ private fun SettingsButton(onClick: () -> Unit) {
 
 private fun LazyListScope.rows(
     list: AlertsList,
+    hasNotice: Boolean,
     doing: Doing,
     slidOut: String?,
     onSlideOut: (String?) -> Unit,
@@ -155,23 +156,24 @@ private fun LazyListScope.rows(
         }
     }
     if (list.waiting.isNotEmpty()) {
-        item(key = "waiting") { Heading(R.string.alerts_waiting) }
+        item(key = "waiting") { Heading(R.string.alerts_waiting, isFirst = !hasNotice) }
         itemsIndexed(list.waiting, { _, row -> row.key }) { place, it -> row(it, place == list.waiting.lastIndex, false) }
     }
     if (list.suggestions.isNotEmpty()) {
-        item(key = "yours") { Heading(R.string.alerts_yours) }
+        item(key = "yours") { Heading(R.string.alerts_yours, isFirst = !hasNotice && list.waiting.isEmpty()) }
         itemsIndexed(list.suggestions, { _, row -> row.key }) { place, it -> row(it, place == list.suggestions.lastIndex, true) }
     }
     if (list.earlier.isNotEmpty()) {
-        item(key = "earlier") { Heading(R.string.alerts_earlier, onRemoveAll = { taps.onRemove(list.earlier) }) }
+        val isFirst = !hasNotice && list.waiting.isEmpty() && list.suggestions.isEmpty()
+        item(key = "earlier") { Heading(R.string.alerts_earlier, isFirst, onRemoveAll = { taps.onRemove(list.earlier) }) }
         itemsIndexed(list.earlier, { _, row -> row.key }) { place, it -> row(it, place == list.earlier.lastIndex, true) }
     }
 }
 
 @Composable
-private fun LazyItemScope.Heading(@StringRes text: Int, onRemoveAll: (() -> Unit)? = null) {
+private fun LazyItemScope.Heading(@StringRes text: Int, isFirst: Boolean, onRemoveAll: (() -> Unit)? = null) {
     Row(Modifier.animateItem().fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-        SectionTitle(stringResource(text), Modifier.weight(1f))
+        SectionTitle(stringResource(text), Modifier.weight(1f), isFirst)
         if (onRemoveAll != null) {
             Box(Modifier.clickable(role = Role.Button, onClick = onRemoveAll).heightIn(min = 48.dp).padding(start = 8.dp), Alignment.Center) {
                 Text(stringResource(R.string.alerts_remove_all), color = Lottery.colors.blueText, style = MaterialTheme.typography.labelLarge)

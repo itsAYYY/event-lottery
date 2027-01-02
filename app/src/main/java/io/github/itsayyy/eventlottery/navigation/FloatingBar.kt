@@ -43,10 +43,10 @@ import io.github.itsayyy.eventlottery.theme.Lottery
  * while there's a number next to Alerts.
  */
 enum class Tab(internal val route: Any, @StringRes internal val label: Int, internal val share: Float, internal val shareWithCount: Float) {
-    WhatsOn(io.github.itsayyy.eventlottery.navigation.WhatsOn, R.string.tab_whats_on, share = 1.25f, shareWithCount = 1.3f),
-    Mine(io.github.itsayyy.eventlottery.navigation.Mine, R.string.tab_mine, share = 1f, shareWithCount = 0.75f),
-    Alerts(io.github.itsayyy.eventlottery.navigation.Alerts, R.string.tab_alerts, share = 1f, shareWithCount = 1.25f),
-    Profile(MyProfile, R.string.tab_profile, share = 1f, shareWithCount = 0.9f),
+    WhatsOn(io.github.itsayyy.eventlottery.navigation.WhatsOn, R.string.tab_whats_on, share = 1.25f, shareWithCount = 1.25f),
+    Mine(io.github.itsayyy.eventlottery.navigation.Mine, R.string.tab_mine, share = 1f, shareWithCount = 0.72f),
+    Alerts(io.github.itsayyy.eventlottery.navigation.Alerts, R.string.tab_alerts, share = 1f, shareWithCount = 1.35f),
+    Profile(MyProfile, R.string.tab_profile, share = 1f, shareWithCount = 0.88f),
 }
 
 private object BarLook {
@@ -56,7 +56,7 @@ private object BarLook {
     val bottomMargin = 22.dp
     val widest = 480.dp
     val beforeCount = 6.dp
-    val insideCount = 7.dp
+    val insideCount = 6.dp
     const val MOST_GROWTH = 1.2f
     const val MOST_COUNTED = 9
 }
