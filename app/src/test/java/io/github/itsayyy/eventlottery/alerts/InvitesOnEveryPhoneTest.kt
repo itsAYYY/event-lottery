@@ -3,6 +3,7 @@ package io.github.itsayyy.eventlottery.alerts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.itsayyy.eventlottery.Phone
+import io.github.itsayyy.eventlottery.assertTextFits
 import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.Invite
@@ -30,6 +31,11 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
+    private fun checkToTheEnd(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+        compose.checkToTheEnd(phone, name, dark, content)
+        compose.assertTextFits()
+    }
+
     private val club = openEvent("club").copy(name = "Chess club", inviteOnly = true)
     private val hana = Person("hana", "Hana Jovic")
 
@@ -49,7 +55,7 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
         { InvitePeoplePage(state, typed, now, InviteTaps({}, {}, {}, {}, {}, {})) }
 
     @Test
-    fun beforeLookingForSomeone() = compose.checkToTheEnd(phone, "invite", content = page(here, typed = ""))
+    fun beforeLookingForSomeone() = checkToTheEnd("invite", content = page(here, typed = ""))
 
     @Test
     fun foundThem() = compose.check(phone, "invite-found", content = page(here.copy(search = SearchOutcome.OnePerson(hana))))
@@ -79,7 +85,7 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
     fun joiningHasClosed() = compose.check(phone, "invite-closed", content = page(here, now = noon + Duration.ofDays(3)))
 
     @Test
-    fun nobodyInvitedYet() = compose.checkToTheEnd(phone, "invite-first", content = page(InviteState(Live.Here(EventInvites(club, emptyList(), "olga"))), typed = ""))
+    fun nobodyInvitedYet() = checkToTheEnd("invite-first", content = page(InviteState(Live.Here(EventInvites(club, emptyList(), "olga"))), typed = ""))
 
     @Test
     fun aPublicEvent() =
@@ -100,14 +106,14 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
         { CoOrganizersPage(state, typed, CoOrganizerTaps({}, {}, {}, {}, {}, {})) }
 
     @Test
-    fun whoRunsIt() = compose.checkToTheEnd(phone, "co-organizers", content = coOrganizers(running, typed = ""))
+    fun whoRunsIt() = checkToTheEnd("co-organizers", content = coOrganizers(running, typed = ""))
 
     @Test
-    fun whoRunsItInDarkMode() = compose.checkToTheEnd(phone, "co-organizers-dark", dark = true, coOrganizers(running, typed = ""))
+    fun whoRunsItInDarkMode() = checkToTheEnd("co-organizers-dark", dark = true, coOrganizers(running, typed = ""))
 
     @Test
     fun foundSomeoneToAsk() =
-        compose.checkToTheEnd(phone, "co-organizers-found", content = coOrganizers(running.copy(search = SearchOutcome.OnePerson(hana))))
+        checkToTheEnd("co-organizers-found", content = coOrganizers(running.copy(search = SearchOutcome.OnePerson(hana))))
 
     @Test
     fun tenOrganizersAlready() {

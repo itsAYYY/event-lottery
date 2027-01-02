@@ -47,7 +47,8 @@
     <string name="co_organizers_ten">An event can have ten organizers, and this one has ten.</string>
     <string name="co_organizers_list">Who runs it</string>
     <string name="co_organizers_you">You, the owner</string>
-    <string name="co_organizer">Co-organizer</string>
+    <!-- A line may end after the hyphen. Next to a button, large text would otherwise break it in the middle. -->
+    <string name="co_organizer">Co-\u200Borganizer</string>
     <string name="co_organizers_not_yours">Only the owner can change this</string>
     <string name="co_organizers_not_yours_details">This event was removed, or someone else owns it.</string>
     <string name="button_ask_one">Ask</string>
