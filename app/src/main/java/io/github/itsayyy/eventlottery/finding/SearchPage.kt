@@ -4,9 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -102,7 +105,7 @@ private fun Found(listed: ListedEvent, now: Instant, posterFor: PosterFor, onOpe
                 color = Lottery.colors.quietText,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            StatusLine(listed.status(now), MaterialTheme.typography.bodyLarge)
+            StatusLine(listed.status(now, R.string.search_spots_left), MaterialTheme.typography.bodyLarge)
         }
         Line()
     }
@@ -173,6 +176,7 @@ private fun FilterChips(filters: Filters, onFilter: (Filters) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NothingFound(state: SearchState, onClear: () -> Unit) {
     val typed = state.typed.trim()
@@ -193,6 +197,8 @@ private fun NothingFound(state: SearchState, onClear: () -> Unit) {
             },
             stringResource(R.string.search_clear_all),
             onClear,
+            // The keyboard is usually open here, and takes half of a small phone.
+            cardWidth = if (WindowInsets.isImeVisible) null else 76.dp,
         )
     }
 }

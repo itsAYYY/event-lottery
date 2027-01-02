@@ -11,6 +11,8 @@
     <string name="search_days">Days you\'re free</string>
     <string name="search_has_room">Still has room</string>
 
+    <!-- %1$s is like "20 spots", %2$s is like "2 days". -->
+    <string name="search_spots_left">%1$s, %2$s left</string>
     <plurals name="search_count"><item quantity="one">%s event</item><item quantity="other">%s events</item></plurals>
 
     <string name="search_none">Nothing fits</string>

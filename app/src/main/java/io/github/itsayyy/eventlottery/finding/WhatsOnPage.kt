@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.finding
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -412,11 +413,11 @@ private fun Modifier.onlyWidth() = alpha(0f).clearAndSetSemantics {}.layout { me
 /** One card below the hand, with its name and how much time there is. */
 @Composable
 private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: PosterFor, onOpen: (String) -> Unit) =
-    EventCell(listed.event, width, listed.foil, listed.status(now), posterFor, onOpen)
+    EventCell(listed.event, width, listed.foil, listed.status(now, R.string.whats_on_spots_time), posterFor, onOpen)
 
-/** Where someone stands with an event in a list, or else whether they can join it. */
+/** Where someone stands with an event in a list, or else whether they can join it. [spotsAndTime] is for when they can. */
 @Composable
-internal fun ListedEvent.status(now: Instant): CellStatus = when {
+internal fun ListedEvent.status(now: Instant, @StringRes spotsAndTime: Int): CellStatus = when {
     outcome != null -> CellStatus(outcomeText(outcome), CellStatus.Look.AboutTheDraw)
     isInDraw -> CellStatus(stringResource(R.string.event_in_draw), CellStatus.Look.AboutTheDraw)
     role == OrganizerRole.Owner -> CellStatus(stringResource(R.string.event_yours), CellStatus.Look.Bold)
@@ -430,7 +431,7 @@ internal fun ListedEvent.status(now: Instant): CellStatus = when {
             }
             Registration.Open, Registration.Closed -> {
                 val timeLeft = timeLeft(now, event.registrationClosesAt.toDate().toInstant()).text()
-                stringResource(R.string.whats_on_spots_time, spotsText(event.spots), timeLeft.onOneLine())
+                stringResource(spotsAndTime, spotsText(event.spots), timeLeft.onOneLine())
             }
         },
     )

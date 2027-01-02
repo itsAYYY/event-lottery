@@ -68,7 +68,7 @@ class SearchPageTest {
             found("Chess").copy(isInDraw = true),
             found("Films").copy(role = OrganizerRole.Owner),
         )
-        listOf("20 spots, 1\u00A0day", "The waiting list is full", "Joining opens Wednesday", "In the draw", "Your event")
+        listOf("20 spots, 1\u00A0day left", "The waiting list is full", "Joining opens Wednesday", "In the draw", "Your event")
             .forEach { words(it).assertIsDisplayed() }
     }
 
