@@ -1,0 +1,25 @@
+<!-- Everything search says. -->
+<resources>
+    <string name="search_title">Search</string>
+    <!-- Goes into "Getting %s" and "We'll get %s as soon as you're connected". -->
+    <string name="search_what">the events</string>
+    <!-- What a screen reader calls the box. -->
+    <string name="search_label">Search events</string>
+    <string name="search_hint">Name, place or organizer</string>
+    <string name="search_clear">Clear</string>
+
+    <string name="search_days">Days you\'re free</string>
+    <string name="search_has_room">Still has room</string>
+
+    <plurals name="search_count"><item quantity="one">%s event</item><item quantity="other">%s events</item></plurals>
+
+    <string name="search_none">Nothing fits</string>
+    <!-- %s is what someone typed. -->
+    <string name="search_none_typed">No event matches \"%s\".</string>
+    <string name="search_none_both">No event matches \"%s\" with these filters.</string>
+    <string name="search_none_filters">No event fits these filters.</string>
+    <string name="search_clear_all">Clear everything</string>
+
+    <string name="search_empty">No events right now</string>
+    <string name="search_empty_details">New events show up here.</string>
+</resources>

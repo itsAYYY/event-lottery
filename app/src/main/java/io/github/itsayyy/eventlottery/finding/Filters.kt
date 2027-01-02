@@ -1,11 +1,14 @@
 package io.github.itsayyy.eventlottery.finding
 
 import io.github.itsayyy.eventlottery.data.Event
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.ZoneId
 
 /** What someone narrows the events down to. Choosing no [daysFree] means any day is fine. */
-data class Filters(val daysFree: Set<DayOfWeek> = emptySet(), val stillHasRoom: Boolean = false)
+data class Filters(val daysFree: Set<DayOfWeek> = emptySet(), val stillHasRoom: Boolean = false) : Serializable {
+    val areOn: Boolean get() = this != Filters()
+}
 
 /** The events that fit all of [filters], in the same order. [zone] is the phone's, so a day here is the day on the card. */
 fun List<ListedEvent>.fitting(filters: Filters, zone: ZoneId): List<ListedEvent> = filter { (event) ->

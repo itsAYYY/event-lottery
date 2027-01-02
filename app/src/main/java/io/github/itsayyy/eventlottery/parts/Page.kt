@@ -47,6 +47,7 @@ import io.github.itsayyy.eventlottery.finding.LineIcon
 import io.github.itsayyy.eventlottery.finding.Table
 import io.github.itsayyy.eventlottery.navigation.FloatingBarSpace
 import io.github.itsayyy.eventlottery.theme.Lottery
+import kotlin.math.max
 
 /** How far everything on a page stays from the sides of the screen. */
 val PageSides = 20.dp
@@ -59,6 +60,9 @@ private val UNDER_TITLE = 34.dp
 
 /** How far the [Page]'s hero sticks out under the blue. */
 private val HERO_OVERLAP = 36.dp
+
+/** How far the blue goes on under something that lies on it completely. */
+private val BLUE_UNDER_IT = 20.dp
 
 /**
  * The frame that most screens share: a blue top with a curved edge, the page under it, and maybe a [foot] with
@@ -79,18 +83,22 @@ fun Page(
     val scroll = rememberScrollState()
     Frame(title, onBack, action, foot, isScrolled = { scroll.value > 0 }) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            PageTop(hero)
+            PageTop(hero, sticksOut = HERO_OVERLAP)
             Column(Modifier.fillMaxWidth().padding(start = PageSides, end = PageSides, bottom = spaceAtTheEnd(onBack, foot)), content = content)
         }
     }
 }
 
-/** The same frame for a list that can be long. Only the rows on the screen are drawn. */
+/**
+ * The same frame for a list that can be long. Only the rows on the screen are drawn. [onBlue] lies on the blue under
+ * the title, like the box to search in.
+ */
 @Composable
 fun ListPage(
     title: String,
     onBack: (() -> Unit)? = null,
     action: @Composable () -> Unit = {},
+    onBlue: (@Composable () -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
     list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
@@ -101,7 +109,7 @@ fun ListPage(
             list,
             PaddingValues(start = PageSides, end = PageSides, bottom = spaceAtTheEnd(onBack, foot)),
         ) {
-            item(key = "top") { Box(Modifier.fromSideToSide()) { PageTop(hero = null) } }
+            item(key = "top") { Box(Modifier.fromSideToSide()) { PageTop(onBlue?.let { { InsideThePage(it) } }, sticksOut = -BLUE_UNDER_IT) } }
             content()
         }
     }
@@ -161,9 +169,9 @@ private fun TitleBar(title: String, onBack: (() -> Unit)?, action: @Composable (
     }
 }
 
-/** The blue and the room for the title, which scroll away with the page. */
+/** The blue and the room for the title, which scroll away with the page. [sticksOut] is how far [hero] goes past the blue. */
 @Composable
-private fun PageTop(hero: (@Composable () -> Unit)?) {
+private fun PageTop(hero: (@Composable () -> Unit)?, sticksOut: Dp) {
     val title = statusBarHeight() + ABOVE_TITLE + TITLE_BAR
     if (hero == null) {
         Column {
@@ -171,21 +179,25 @@ private fun PageTop(hero: (@Composable () -> Unit)?) {
             Spacer(Modifier.height(16.dp))
         }
     } else {
-        HeroOnTheBlue(title, hero)
+        HeroOnTheBlue(title, sticksOut, hero)
     }
 }
 
-/** Puts the hero under the title, and makes the blue end a little above the hero's own end. */
 @Composable
-private fun HeroOnTheBlue(title: Dp, hero: @Composable () -> Unit) {
+private fun InsideThePage(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().padding(horizontal = PageSides), propagateMinConstraints = true) { content() }
+
+/** Puts the hero under the title, and makes the blue end [sticksOut] above the hero's own end. */
+@Composable
+private fun HeroOnTheBlue(title: Dp, sticksOut: Dp, hero: @Composable () -> Unit) {
     Layout({
         Table(height = title)
         hero()
     }) { (table, card), constraints ->
         val picture = card.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val blue = title.roundToPx() + picture.height - HERO_OVERLAP.roundToPx()
+        val end = title.roundToPx() + picture.height
+        val blue = end - sticksOut.roundToPx()
         val top = table.measure(constraints.copy(minHeight = blue, maxHeight = blue))
-        layout(constraints.maxWidth, title.roundToPx() + picture.height + 16.dp.roundToPx()) {
+        layout(constraints.maxWidth, max(end, blue) + 16.dp.roundToPx()) {
             top.place(0, 0)
             picture.place((constraints.maxWidth - picture.width) / 2, title.roundToPx())
         }

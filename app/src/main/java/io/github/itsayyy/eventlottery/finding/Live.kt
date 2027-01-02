@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -76,6 +77,19 @@ fun <T> DocumentReference.live(read: (DocumentSnapshot) -> T): Flow<Live<T>> =
     snapshots(MetadataChanges.INCLUDE)
         .map { Answer(read(it), isEmpty = !it.exists(), isFromServer = !it.metadata.isFromCache) }
         .asLive()
+
+/**
+ * Leaves out the moment of loading when something was there already. A screen that comes back into view asks for
+ * everything again, and without this its list would disappear for a moment and lose its place.
+ */
+fun <T> Flow<Live<T>>.withoutLoadingAgain(): Flow<Live<T>> {
+    var wasHere = false
+    return filter { live ->
+        val isNews = live != Live.Loading || !wasHere
+        if (isNews) wasHere = live is Live.Here
+        isNews
+    }
+}
 
 /** One answer from Firestore, which first looks on the phone and then asks the server. */
 internal data class Answer<T>(val value: T, val isEmpty: Boolean, val isFromServer: Boolean)
