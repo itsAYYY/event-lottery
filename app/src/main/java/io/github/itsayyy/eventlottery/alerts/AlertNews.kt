@@ -208,7 +208,8 @@ private fun AboutEvent.result(me: String, now: Instant): News {
         is Standing.GaveUpSpot -> News.GaveUpSpot
         Standing.DidNotAnswer -> News.DidNotAnswer
         Standing.CancelledByOrganizer -> News.SpotTakenBack
-        is Standing.InDraw, is Standing.NotIn, Standing.Organizer, Standing.Removed -> News.NamesDrawn
+        // A card that is still face down was handled above.
+        is Standing.InDraw, is Standing.NotIn, is Standing.Organizer, Standing.ResultReady, Standing.Removed -> News.NamesDrawn
     }
 }
 
@@ -251,5 +252,5 @@ private fun AboutEvent.handover(me: String, now: Instant): News {
 /** Never more than they know themselves, so it stays "In draw" until they turn their card. */
 private fun AboutEvent.foil(me: String, now: Instant): FoilWord? {
     if (event == null || entry == null) return null
-    return if (event.faceDownResult(entry, now) != null) FoilWord.InDraw else event.standingOf(me, entry, now).foil
+    return event.standingOf(me, entry, now).foil
 }
