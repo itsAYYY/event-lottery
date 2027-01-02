@@ -43,12 +43,19 @@ import kotlinx.coroutines.launch
  * another screen sent its organizer here for the QR code.
  */
 @Composable
-fun EventPageScreen(eventId: String, navController: NavController, asksForCode: Boolean = false, onCodeShown: () -> Unit = {}) {
+fun EventPageScreen(
+    eventId: String,
+    navController: NavController,
+    asksForCode: Boolean = false,
+    onCodeShown: () -> Unit = {},
+    arrival: Arrival = Arrival(),
+) {
     val model: EventPageViewModel = viewModel(factory = EventPageViewModel.factory(eventId))
     val state by model.state.collectAsStateWithLifecycle()
     val clock = remember { Clock.systemUTC() }
     val now by remember { clock.minutes() }.collectAsStateWithLifecycle(clock.instant())
-    val event = (state.details as? Live.Here)?.value?.event
+    // Right after opening it, the list already knows enough to join.
+    val event = (state.details as? Live.Here)?.value?.event ?: arrival.opened?.details?.event
     val context = LocalContext.current
     val firstJoin = remember { FirstJoin(context) }
     val resources = LocalResources.current
@@ -81,6 +88,7 @@ fun EventPageScreen(eventId: String, navController: NavController, asksForCode: 
         },
         asksForCode = asksForCode,
         onCodeShown = onCodeShown,
+        arrival = arrival,
         taps = EventPageTaps(
             onBack = { navController.popBackStack() },
             onEdit = { navController.navigate(EditEvent(eventId)) },

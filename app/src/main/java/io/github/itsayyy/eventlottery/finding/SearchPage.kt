@@ -98,7 +98,7 @@ private fun Found(listed: ListedEvent, now: Instant, posterFor: PosterFor, onOpe
     // The list changes with every letter, so nothing turns over here. The spade waits for the poster instead.
     val face = faceOf(event, listed.foil, PosterSharpness.SmallCard, posterFor) ?: faceWithoutPoster(event, listed.foil)
     Column(Modifier.clickable(onClickLabel = stringResource(R.string.whats_on_open), role = Role.Button) { onOpen(event.id) }) {
-        EventRow(face) {
+        EventRow(face, cardModifier = Modifier.openable(listed.details(now), face)) {
             Text(event.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 stringResource(R.string.day_and_time, event.dayText(), event.timeText().onOneLine()),

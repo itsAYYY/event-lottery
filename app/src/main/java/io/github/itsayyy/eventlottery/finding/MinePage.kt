@@ -82,7 +82,7 @@ private fun LazyListScope.allCards(cards: MyCards, now: Instant, grid: CardGrid,
         if (details == null) {
             CreateCell(grid.cellWidth, taps.onCreate)
         } else {
-            EventCell(details.event, grid.cellWidth, foil = null, runningStatus(details, now), posterFor, taps.onOpen)
+            EventCell(details, grid.cellWidth, foil = null, runningStatus(details, now), posterFor, taps.onOpen)
         }
     }
     if (cards.earlier.isEmpty()) return
@@ -90,7 +90,7 @@ private fun LazyListScope.allCards(cards: MyCards, now: Instant, grid: CardGrid,
     cardRows("earlier", cards.earlier, grid) { details ->
         val status = CellStatus(stringResource(earlierText(details.standing)))
         val isGone = details.standing == Standing.Removed
-        EventCell(details.event, grid.cellWidth, foil = null, status, posterFor, taps.onOpen, isGone)
+        EventCell(details, grid.cellWidth, foil = null, status, posterFor, taps.onOpen, isGone)
     }
 }
 
@@ -100,7 +100,7 @@ private fun LazyListScope.joinedCards(joined: List<EventDetails>, grid: CardGrid
         if (details.standing == Standing.ResultReady) {
             FaceDownCell(details.event, grid.cellWidth, status, taps.onTurnCard)
         } else {
-            EventCell(details.event, grid.cellWidth, details.standing.foil, status, posterFor, taps.onOpen)
+            EventCell(details, grid.cellWidth, details.standing.foil, status, posterFor, taps.onOpen)
         }
     }
 

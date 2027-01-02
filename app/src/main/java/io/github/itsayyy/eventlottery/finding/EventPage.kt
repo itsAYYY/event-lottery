@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -77,6 +78,8 @@ import io.github.itsayyy.eventlottery.organizing.ShownCode
 import io.github.itsayyy.eventlottery.parts.BottomMessageArea
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -100,7 +103,7 @@ internal val SIDES = 20.dp
 /**
  * One event: its card, everything about it, and what this person can do right now. [inviteCode] is only asked for
  * while the organizer of a private event wants to show its QR code, because it makes a new one every time. With
- * [asksForCode] the card turns over to the code by itself.
+ * [asksForCode] the card turns over to the code by itself. [arrival] brings the page in from wherever it was opened.
  */
 @Composable
 fun EventPage(
@@ -111,12 +114,15 @@ fun EventPage(
     inviteCode: @Composable () -> ShownCode = { ShownCode.Making },
     asksForCode: Boolean = false,
     onCodeShown: () -> Unit = {},
+    arrival: Arrival = remember { Arrival() },
 ) {
     val scroll = rememberScrollState()
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val cardTop = statusBar + TOP_BAR + ABOVE_CARD
-    val details = (state.details as? Live.Here)?.value
-    val picture = details?.let { rememberPicture(it) }
+    // What the list knew, until the page knows more itself. A card whose poster wasn't there yet stays face down.
+    val known = remember { arrival.opened?.takeIf { it.isFresh && it.face != null }?.details }
+    val details = (state.details as? Live.Here)?.value ?: known.takeIf { state.details == Live.Loading }
+    val picture = details?.let { rememberPicture(it, arrival.opened?.face?.picture) }
     val isOld = (state.details as? Live.Here)?.isOld == true
 
     // Asking stops by itself once the answer is in, because then they stand somewhere else.
@@ -136,49 +142,60 @@ fun EventPage(
 
     val turning = rememberTurning(isReady = details != null && picture != null)
 
-    Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
-        Box(Modifier.weight(1f)) {
-            if (details != null && picture != null && words != null && turning.showsFront) {
-                val code = rememberEventCode(details, isOld, scroll, inviteCode)
-                LaunchedEffect(asksForCode, code != null) {
-                    if (asksForCode && code != null) {
-                        code.onShow()
-                        onCodeShown()
+    val paper = Lottery.colors.page
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().drawBehind { drawRect(paper, alpha = arrival.fade()) }) {
+            Box(Modifier.weight(1f)) {
+                if (details != null && picture != null && words != null && turning.showsFront) {
+                    val code = rememberEventCode(details, isOld, scroll, inviteCode)
+                    LaunchedEffect(asksForCode, code != null) {
+                        if (asksForCode && code != null) {
+                            code.onShow()
+                            onCodeShown()
+                        }
                     }
+                    OpenEvent(details, words, picture, code, scroll, cardTop, turning, arrival, chooseSlam, taps) { Comments(state.comments, now, taps.onComments) }
+                } else {
+                    FaceDown(state.details, isLoading = state.details == Live.Loading || details != null, cardTop, turning, arrival)
                 }
-                OpenEvent(details, words, picture, code, scroll, cardTop, turning, chooseSlam, taps) { Comments(state.comments, now, taps.onComments) }
-            } else {
-                FaceDown(state.details, isLoading = state.details == Live.Loading || details != null, cardTop, turning)
+                TopBar(
+                    name = details?.event?.name.orEmpty(),
+                    scroll = scroll,
+                    statusBar = statusBar,
+                    taps = taps,
+                    canEdit = details?.standing is Standing.Organizer && !isOld,
+                    modifier = Modifier.graphicsLayer { alpha = arrival.fadeOfWords() },
+                )
+                BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
             }
-            TopBar(
-                name = details?.event?.name.orEmpty(),
-                scroll = scroll,
-                statusBar = statusBar,
-                taps = taps,
-                canEdit = details?.standing is Standing.Organizer && !isOld,
-            )
-            BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
-        }
-        when {
-            words == null -> NoEventFoot(state.details, onButton)
-            turning.showsFront -> Box(Modifier.graphicsLayer { translationY = size.height * (1 - turning.arrived) }) {
-                EventFoot(words, state.action, onButton)
+            when {
+                words == null -> Box(Modifier.graphicsLayer { alpha = arrival.fadeOfWords() }) { NoEventFoot(state.details, onButton) }
+                turning.showsFront -> Box(
+                    Modifier.graphicsLayer {
+                        translationY = size.height * max(1 - turning.arrived, arrival.stillBelow())
+                        alpha = arrival.fadeOfWords()
+                    },
+                ) {
+                    EventFoot(words, state.action, onButton)
+                }
             }
         }
+        GrowingCard(arrival)
     }
 }
 
-/** The event's own drawing, or its poster once that's unpacked. Null until then. */
+/** The event's own drawing, or its poster once that's unpacked. Until then it's [fromList], or null without one. */
 @Composable
-private fun rememberPicture(details: EventDetails): CardPicture? {
+private fun rememberPicture(details: EventDetails, fromList: CardPicture?): CardPicture? {
     val event = details.event
     val drawn = CardPicture.Spade(event.dayText(), event.timeText(), SpadePosition.forEvent(event.id))
-    val poster = details.poster ?: return drawn
+    val poster = details.poster ?: return fromList.takeIf { event.hasPoster } ?: drawn
     val image by produceState<Result<ImageBitmap?>?>(null, poster) {
         value = withContext(Dispatchers.Default) { Result.success(poster.unpack()) }
     }
     // A picture that can't be read is no reason to hide the event.
-    return image?.let { unpacked -> unpacked.getOrNull()?.let { CardPicture.Poster(it) } ?: drawn }
+    val unpacked = image ?: return fromList
+    return unpacked.getOrNull()?.let { CardPicture.Poster(it) } ?: drawn
 }
 
 private fun Poster.unpack(): ImageBitmap? {
@@ -195,6 +212,7 @@ private fun OpenEvent(
     scroll: ScrollState,
     cardTop: Dp,
     turning: Turning,
+    arrival: Arrival,
     chooseSlam: (FoilWord) -> Slam,
     taps: EventPageTaps,
     comments: @Composable () -> Unit,
@@ -211,10 +229,10 @@ private fun OpenEvent(
         // The code is on a normal card, so a wide poster's card grows a little while it turns.
         val height = if (code == null) size.height else lerp(size.height, CARD_UNIT * CARD_HEIGHT, code.turned)
         Box(Modifier.fillMaxSize().verticalScroll(scroll).graphicsLayer { translationY = slam.shake.toPx() }) {
-            Table(height = cardTop + height - 44.dp)
+            Box(Modifier.graphicsLayer { alpha = arrival.fade() }) { Table(height = cardTop + height - 44.dp) }
             Column(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.height(cardTop))
-                val place = Modifier.align(Alignment.CenterHorizontally).turnedBy(turning)
+                val place = Modifier.align(Alignment.CenterHorizontally).arriving(arrival).turnedBy(turning)
                 val card = @Composable { modifier: Modifier ->
                     SlammingCard(slam, size, if (details.standing == Standing.Removed) modifier.grey() else modifier) {
                         when {
@@ -233,8 +251,8 @@ private fun OpenEvent(
                 }
                 if (code == null) card(place) else CardWithCode(code, event.name, height, place) { card(Modifier) }
                 val arriving = Modifier.graphicsLayer {
-                    alpha = turning.arrived
-                    translationY = 24.dp.toPx() * (1 - turning.arrived)
+                    alpha = min(turning.arrived, arrival.fadeOfWords())
+                    translationY = 24.dp.toPx() * (1 - turning.arrived) + 36.dp.toPx() * arrival.stillBelow()
                 }
                 Column(arriving.padding(start = SIDES, end = SIDES, top = 22.dp, bottom = 24.dp)) {
                     if (code != null) CodeNotice(code, onShare = { taps.onRun(RunTap.ShareCode) })
@@ -333,11 +351,11 @@ private const val SHOWN_COMMENTS = 2
 
 /** Clear while the card is in view. Once the page scrolls, it turns blue and the event's name comes in. */
 @Composable
-private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: EventPageTaps, canEdit: Boolean) {
+private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: EventPageTaps, canEdit: Boolean, modifier: Modifier) {
     val nameLeaves = with(LocalDensity.current) { (ABOVE_CARD + CARD_UNIT * CARD_HEIGHT).toPx() }
     val isScrolled = scroll.value > 0
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(if (isScrolled) Lottery.colors.blueArea else Color.Transparent)
             .padding(top = statusBar, start = SIDES - 10.dp, end = 8.dp)
@@ -369,7 +387,7 @@ private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: Event
 
 /** Nothing to show yet, or nothing at all, so the card stays face down. */
 @Composable
-private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: Dp, turning: Turning) {
+private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: Dp, turning: Turning, arrival: Arrival) {
     val (title, text) = when {
         isLoading -> R.string.event_loading to null
         details is Live.Failed && details.why == Problem.NotAllowed -> R.string.event_hidden to R.string.event_hidden_details
@@ -378,11 +396,12 @@ private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: 
     }
     val moves = isLoading && remember { ValueAnimator.areAnimatorsEnabled() }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Table(height = cardTop + CARD_UNIT * CARD_HEIGHT - 44.dp)
+        Box(Modifier.graphicsLayer { alpha = arrival.fade() }) { Table(height = cardTop + CARD_UNIT * CARD_HEIGHT - 44.dp) }
         Column(Modifier.fillMaxWidth().padding(top = cardTop)) {
-            val place = Modifier.align(Alignment.CenterHorizontally).turnedBy(turning)
+            val place = Modifier.align(Alignment.CenterHorizontally).arriving(arrival).turnedBy(turning)
             CardBack(CARD_UNIT * CARD_WIDTH, if (moves) place.waiting() else place)
-            Column(Modifier.padding(horizontal = SIDES, vertical = 22.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+            val fading = Modifier.graphicsLayer { alpha = arrival.fadeOfWords() }
+            Column(fading.padding(horizontal = SIDES, vertical = 22.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(stringResource(title), style = MaterialTheme.typography.displaySmall, lineHeight = 42.sp)
                 text?.let {
                     Text(stringResource(it), Modifier.padding(top = 8.dp), color = Lottery.colors.quietText, style = MaterialTheme.typography.bodyLarge)

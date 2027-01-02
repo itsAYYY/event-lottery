@@ -54,6 +54,7 @@ import io.github.itsayyy.eventlottery.organizing.InviteScan
 import io.github.itsayyy.eventlottery.parts.NothingHere
 import io.github.itsayyy.eventlottery.parts.Page
 import io.github.itsayyy.eventlottery.theme.Lottery
+import java.time.Instant
 
 enum class CameraAccess {
     /** The page explains what it's for before the phone asks. */
@@ -77,7 +78,7 @@ class ScanTaps(
 
 /** A window for the camera, with what's going on under it. [picture] is what the camera sees. */
 @Composable
-fun ScanPage(camera: CameraAccess, scanning: Scanning, taps: ScanTaps, picture: @Composable (Modifier) -> Unit) =
+fun ScanPage(camera: CameraAccess, scanning: Scanning, now: Instant, taps: ScanTaps, picture: @Composable (Modifier) -> Unit) =
     Page(stringResource(R.string.whats_on_scan), taps.onBack) {
         when (camera) {
             CameraAccess.NotAsked ->
@@ -93,7 +94,7 @@ fun ScanPage(camera: CameraAccess, scanning: Scanning, taps: ScanTaps, picture: 
             }
             CameraAccess.Open, CameraAccess.WillNotOpen -> {
                 val words = if (camera == CameraAccess.WillNotOpen) wontOpen else scanning.words
-                CameraWindow(scanning, isOff = words.button != null, taps.onOpen, picture)
+                CameraWindow(scanning, now, isOff = words.button != null, taps.onOpen, picture)
                 Words(words, onButton = if (camera == CameraAccess.WillNotOpen) taps.onSearch else taps.onScanAgain)
             }
         }
@@ -119,7 +120,7 @@ private val Scanning.words: ScanWords
     }
 
 @Composable
-private fun CameraWindow(scanning: Scanning, isOff: Boolean, onOpen: (String) -> Unit, picture: @Composable (Modifier) -> Unit) {
+private fun CameraWindow(scanning: Scanning, now: Instant, isOff: Boolean, onOpen: (String) -> Unit, picture: @Composable (Modifier) -> Unit) {
     val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val isFound = scanning is Scanning.Found || scanning is Scanning.Ready
     val haptics = LocalHapticFeedback.current
@@ -149,13 +150,13 @@ private fun CameraWindow(scanning: Scanning, isOff: Boolean, onOpen: (String) ->
                 }
                 .cornerMarks(Lottery.colors.onArea, strength = { 1 - dimmed }),
         )
-        if (scanning is Scanning.Ready) TheirCard(scanning, onOpen)
+        if (scanning is Scanning.Ready) TheirCard(scanning, now, onOpen)
     }
 }
 
 /** The event's card, turning over between the marks before its page opens. */
 @Composable
-private fun TheirCard(ready: Scanning.Ready, onOpen: (String) -> Unit) {
+private fun TheirCard(ready: Scanning.Ready, now: Instant, onOpen: (String) -> Unit) {
     val turn = remember { Animatable(-90f) }
     LaunchedEffect(Unit) {
         if (ready.card != null && ValueAnimator.areAnimatorsEnabled()) turn.animateTo(0f, tween(260, easing = Settling)) else turn.snapTo(0f)
@@ -167,7 +168,7 @@ private fun TheirCard(ready: Scanning.Ready, onOpen: (String) -> Unit) {
     EventCard(
         face,
         MARKS * 0.9f / CARD_HEIGHT * CARD_WIDTH,
-        Modifier.graphicsLayer {
+        Modifier.openable(card.listed.details(now), face).graphicsLayer {
             rotationY = turn.value
             cameraDistance = farAway()
         },

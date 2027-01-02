@@ -37,7 +37,7 @@ class ScanPageTest {
 
     private fun show(camera: CameraAccess, first: Scanning = Scanning.Looking) {
         scanning = first
-        compose.setContent { EventLotteryTheme { ScanPage(camera, scanning, taps, picture = { Box(it) }) } }
+        compose.setContent { EventLotteryTheme { ScanPage(camera, scanning, noon, taps, picture = { Box(it) }) } }
     }
 
     private fun words(text: String) = compose.onNodeWithText(text)

@@ -124,13 +124,14 @@ fun Notice(text: String, modifier: Modifier = Modifier, button: String? = null, 
 fun EventRow(
     face: CardFace,
     modifier: Modifier = Modifier,
+    cardModifier: Modifier = Modifier,
     isGone: Boolean = false,
     end: (@Composable () -> Unit)? = null,
     words: @Composable () -> Unit,
 ) {
     WithEnd(end, underneathFrom = CARD_WIDTH + CARD_GAP, modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            Box(Modifier.clearAndSetSemantics {}) { EventCard(face, CARD_WIDTH, if (isGone) Modifier.grey() else Modifier) }
+            Box(cardModifier.clearAndSetSemantics {}) { EventCard(face, CARD_WIDTH, if (isGone) Modifier.grey() else Modifier) }
             Column(Modifier.weight(1f, fill = false)) { words() }
         }
     }

@@ -31,7 +31,7 @@ class ScanOnEveryPhoneTest(private val phone: Phone) {
 
     private fun show(name: String, scanning: Scanning = Scanning.Looking, camera: CameraAccess = CameraAccess.Open, dark: Boolean = false) =
         compose.checkToTheEnd(phone, "scan-$name", dark) {
-            ScanPage(camera, scanning, ScanTaps({}, {}, {}, {}, {}, {}), picture = { modifier ->
+            ScanPage(camera, scanning, noon, ScanTaps({}, {}, {}, {}, {}, {}), picture = { modifier ->
                 Box(modifier.background(Color(0xFF6B5F52)), Alignment.Center) {
                     CodeCard("Learn to swim", codeSquares(eventLink("swim")), 6.dp, Modifier.rotate(-4f))
                 }

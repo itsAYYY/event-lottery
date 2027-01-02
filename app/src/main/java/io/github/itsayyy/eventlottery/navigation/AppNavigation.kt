@@ -23,6 +23,8 @@ import io.github.itsayyy.eventlottery.alerts.OfferAlerts
 import io.github.itsayyy.eventlottery.alerts.alertScreens
 import io.github.itsayyy.eventlottery.alerts.rememberWaitingAlerts
 import io.github.itsayyy.eventlottery.draw.drawScreens
+import io.github.itsayyy.eventlottery.finding.LocalOpenableCards
+import io.github.itsayyy.eventlottery.finding.OpenableCards
 import io.github.itsayyy.eventlottery.finding.findingScreens
 import io.github.itsayyy.eventlottery.organizing.organizingScreens
 import io.github.itsayyy.eventlottery.parts.BottomMessageTimer
@@ -52,7 +54,8 @@ fun AppNavigation(
     val messages = remember { BottomMessages() }
     BottomMessageTimer(messages)
     OfferAlerts(messages)
-    CompositionLocalProvider(LocalBottomMessages provides messages) {
+    val cards = remember { OpenableCards() }
+    CompositionLocalProvider(LocalBottomMessages provides messages, LocalOpenableCards provides cards) {
         Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController,

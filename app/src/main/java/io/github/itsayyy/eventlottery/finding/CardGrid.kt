@@ -99,7 +99,7 @@ internal data class CellStatus(val text: String, val look: Look = Look.Quiet) {
 /** An event's small card in the grid, with its name and [status]. [isGone] is for one that was removed. */
 @Composable
 internal fun EventCell(
-    event: Event,
+    details: EventDetails,
     width: Dp,
     foil: FoilWord?,
     status: CellStatus,
@@ -107,10 +107,11 @@ internal fun EventCell(
     onOpen: (eventId: String) -> Unit,
     isGone: Boolean = false,
 ) {
+    val event = details.event
     val face = faceOf(event, foil, PosterSharpness.SmallCard, posterFor)
     val turning = rememberTurning(isReady = face != null)
     Cell(width, stringResource(R.string.whats_on_open), onTap = { onOpen(event.id) }) { cardSize ->
-        val place = Modifier.turnedBy(turning)
+        val place = Modifier.openable(details, face).turnedBy(turning)
         Box(if (isGone) place.grey() else place) {
             if (face != null && turning.showsFront) {
                 EventCard(face, cardSize.width)

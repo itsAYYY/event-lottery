@@ -97,9 +97,19 @@ class WhatsOnTaps(
 /** The six that close soonest are in the hand, and the rest are below. */
 private const val HAND_SIZE = 6
 
-/** Events to join: a hand of cards to swipe through, and more of them below. */
+/**
+ * Events to join: a hand of cards to swipe through, and more of them below. [flownOff] goes to 1 while the front card's
+ * own page opens, and the cards next to it fly away.
+ */
 @Composable
-fun WhatsOnPage(state: WhatsOnState, now: Instant, taps: WhatsOnTaps, posterFor: PosterFor, chooseSlam: (FoilWord) -> Slam = { Slam.Big }) {
+fun WhatsOnPage(
+    state: WhatsOnState,
+    now: Instant,
+    taps: WhatsOnTaps,
+    posterFor: PosterFor,
+    chooseSlam: (FoilWord) -> Slam = { Slam.Big },
+    flownOff: () -> Float = { 0f },
+) {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // Nobody can tell a list that loads this fast from one that was already there.
     var hasWaited by remember { mutableStateOf(false) }
@@ -111,7 +121,7 @@ fun WhatsOnPage(state: WhatsOnState, now: Instant, taps: WhatsOnTaps, posterFor:
     Box(Modifier.fillMaxSize().background(Lottery.colors.page)) {
         when {
             events is Live.Here && events.value.isNotEmpty() ->
-                EventList(events.value, isOld = events.isOld, state, now, statusBar, hasWaited, taps, posterFor, chooseSlam)
+                EventList(events.value, isOld = events.isOld, state, now, statusBar, hasWaited, taps, posterFor, chooseSlam, flownOff)
             events == Live.Loading -> Moment(statusBar, taps, R.string.whats_on_loading, details = null, button = null) {
                 if (hasWaited) FaceDownHand(isMoving = true)
             }
@@ -152,7 +162,9 @@ private fun EventList(
     taps: WhatsOnTaps,
     posterFor: PosterFor,
     chooseSlam: (FoilWord) -> Slam,
+    flownOff: () -> Float,
 ) {
+    val cards = LocalOpenableCards.current
     val hand = events.take(HAND_SIZE)
     // Remembered by event, because the others move up when one closes.
     var frontId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -183,8 +195,16 @@ private fun EventList(
                     screenHeight = screenHeight,
                     topBar = { TopBar(statusBar, taps) },
                     hand = {
-                        Hand(hand.map { it.event.id }, front, onFront = { frontId = hand[it].event.id }, onOpen = { taps.onOpen(hand[it].event.id) }, slam) { index, size ->
-                            HandCard(hand[index], size, hasWaited, posterFor, chooseSlam, onSlamState = if (index == front) { { slam = it } } else null)
+                        Hand(
+                            hand.map { it.event.id },
+                            front,
+                            onFront = { frontId = hand[it].event.id },
+                            onOpen = { taps.onOpen(hand[it].event.id) },
+                            slam,
+                            // A card from the grid below leaves the hand where it is.
+                            flownOff = { if (cards.isAway(hand[front].event.id)) flownOff() else 0f },
+                        ) { index, size ->
+                            HandCard(hand[index], now, size, hasWaited, posterFor, chooseSlam, onSlamState = if (index == front) { { slam = it } } else null)
                         }
                     },
                     details = { Box(arriving) { Details(hand[front], isOld, state, now, taps) } },
@@ -314,6 +334,7 @@ private val NewCardIcon = pathOf(
 @Composable
 private fun HandCard(
     listed: ListedEvent,
+    now: Instant,
     size: DpSize,
     hasWaited: Boolean,
     posterFor: PosterFor,
@@ -325,7 +346,7 @@ private fun HandCard(
     if (onSlamState != null) SideEffect { onSlamState(slam) }
     val face = faceOf(listed.event, slam.foil, PosterSharpness.BigCard, posterFor)
     val turning = rememberTurning(isReady = face != null, hasWaited)
-    SlammingCard(slam, size, Modifier.turnedBy(turning)) {
+    SlammingCard(slam, size, Modifier.openable(listed.details(now), face, inPlace = onSlamState != null).turnedBy(turning)) {
         if (face != null && turning.showsFront) {
             EventCard(face, size.width, light = light)
         } else {
@@ -413,7 +434,7 @@ private fun Modifier.onlyWidth() = alpha(0f).clearAndSetSemantics {}.layout { me
 /** One card below the hand, with its name and how much time there is. */
 @Composable
 private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: PosterFor, onOpen: (String) -> Unit) =
-    EventCell(listed.event, width, listed.foil, listed.status(now, R.string.whats_on_spots_time), posterFor, onOpen)
+    EventCell(listed.details(now), width, listed.foil, listed.status(now, R.string.whats_on_spots_time), posterFor, onOpen)
 
 /** Where someone stands with an event in a list, or else whether they can join it. [spotsAndTime] is for when they can. */
 @Composable

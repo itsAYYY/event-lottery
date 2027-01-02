@@ -77,7 +77,7 @@ class EventPageViewModel(
     private val tries = MutableStateFlow(1)
     private val actions = DrawActions(viewModelScope, changes.findPhone)
 
-    private val details = tries.flatMapLatest { signIn.whenSignedIn(::followEvent) }
+    private val details = tries.flatMapLatest { signIn.whenSignedIn(::followEvent) }.withoutLoadingAgain()
     private val followedComments = tries.flatMapLatest { signIn.whenSignedIn { comments } }
 
     val state: StateFlow<EventPageState> =
