@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.itsayyy.eventlottery.admin.adminScreens
+import io.github.itsayyy.eventlottery.alerts.OfferAlerts
 import io.github.itsayyy.eventlottery.alerts.alertScreens
 import io.github.itsayyy.eventlottery.alerts.rememberWaitingAlerts
 import io.github.itsayyy.eventlottery.draw.drawScreens
@@ -50,6 +51,7 @@ fun AppNavigation(
     val waitingAlerts by rememberWaitingAlerts()
     val messages = remember { BottomMessages() }
     BottomMessageTimer(messages)
+    OfferAlerts(messages)
     CompositionLocalProvider(LocalBottomMessages provides messages) {
         Box(Modifier.fillMaxSize()) {
             NavHost(
