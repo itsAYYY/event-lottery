@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,10 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -138,10 +140,10 @@ fun PosterPage(state: PosterState, card: CardFace, taps: PosterTaps, onUsed: () 
         Box {
             // They keep their room once the poster is on the event, so the card doesn't change its size.
             if (onCard != null) Controls(onCard, hasLargeText, taps, Modifier.shownWhen(!isKept))
-            if (onCard == null || isKept) Hint(if (isKept) R.string.poster_kept else R.string.poster_none)
+            if (onCard == null || isKept) Hint(if (isKept) R.string.poster_kept else R.string.poster_none, Modifier.padding(horizontal = PageSides))
             BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
         }
-        Foot(state, onCard, taps)
+        Foot(state, onCard, hasLargeText, taps)
     }
 }
 
@@ -226,7 +228,7 @@ private fun Desk(
         onUsed()
     }
 
-    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds(), Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxWidth(), Alignment.Center) {
         val unit = minOf((maxWidth - 48.dp) / CARD_WIDTH, (maxHeight - 32.dp) / CARD_HEIGHT, BIGGEST_UNIT)
         val movable = if (canMove) Modifier.movable(with(LocalDensity.current) { unit.toPx() }, onMoving = { isMoving = it }, taps.onMove) else Modifier
         val around = if (canMove && onCard != null) Modifier.posterAround(onCard, unit) else Modifier
@@ -272,19 +274,21 @@ private fun Modifier.movable(unit: Float, onMoving: (Boolean) -> Unit, onMove: (
     }
 }
 
-/** What falls outside of the card, so people see what they're cutting off. */
+/** What falls outside of the card, so people see what they're cutting off. It stays clear of the slider and the title. */
 private fun Modifier.posterAround(onCard: PosterStage.OnCard, unit: Dp) = drawBehind {
     val image = onCard.image
     val place = onCard.poster.placement.rectFor(image.width.toFloat(), image.height.toFloat(), onCard.poster.corners)
     val pictureLeft = (size.width - PICTURE_WIDTH * unit.toPx()) / 2
     val pictureTop = (size.height - PICTURE_HEIGHT * unit.toPx()) / 2
-    drawImage(
-        image = image,
-        dstOffset = IntOffset((pictureLeft + place.left * unit.toPx()).roundToInt(), (pictureTop + place.top * unit.toPx()).roundToInt()),
-        dstSize = IntSize((place.width * unit.toPx()).roundToInt(), (place.height * unit.toPx()).roundToInt()),
-        alpha = 0.26f,
-        filterQuality = FilterQuality.Medium,
-    )
+    clipRect {
+        drawImage(
+            image = image,
+            dstOffset = IntOffset((pictureLeft + place.left * unit.toPx()).roundToInt(), (pictureTop + place.top * unit.toPx()).roundToInt()),
+            dstSize = IntSize((place.width * unit.toPx()).roundToInt(), (place.height * unit.toPx()).roundToInt()),
+            alpha = 0.26f,
+            filterQuality = FilterQuality.Medium,
+        )
+    }
 }
 
 /** Up, a little too far down, and in its place. [progress] goes from 0 to 1. */
@@ -331,9 +335,9 @@ private fun Controls(onCard: PosterStage.OnCard, hasLargeText: Boolean, taps: Po
 }
 
 @Composable
-private fun Hint(text: Int) = Text(
+private fun Hint(text: Int, modifier: Modifier = Modifier) = Text(
     stringResource(text),
-    Modifier.fillMaxWidth().padding(horizontal = PageSides, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
     color = Lottery.colors.quietText,
     style = MaterialTheme.typography.bodyLarge,
     textAlign = TextAlign.Center,
@@ -343,31 +347,36 @@ private fun Hint(text: Int) = Text(
 private fun Modifier.shownWhen(isShown: Boolean) = if (isShown) this else alpha(0f).clearAndSetSemantics {}
 
 @Composable
-private fun Foot(state: PosterState, onCard: PosterStage.OnCard?, taps: PosterTaps) {
+private fun Foot(state: PosterState, onCard: PosterStage.OnCard?, hasLargeText: Boolean, taps: PosterTaps) {
     val choose = stringResource(R.string.button_choose_picture)
-    Column(Modifier.navigationBarsPadding().padding(start = PageSides, end = PageSides, top = 12.dp, bottom = 20.dp)) {
+    Box(Modifier.navigationBarsPadding().padding(start = PageSides, end = PageSides, top = 12.dp, bottom = 20.dp)) {
         if (onCard == null) {
             PageButton(choose, ButtonLook.Blue, taps.onChoose, Modifier.fillMaxWidth().heightIn(min = 56.dp))
-            return@Column
+            return@Box
         }
-        ButtonPair(
-            other = { PageButton(choose, ButtonLook.BlueOutline, taps.onChoose, Modifier.heightIn(min = 56.dp), enabled = !state.isBusy) },
-            main = {
-                val text = when {
-                    state.isBusy -> R.string.button_saving
-                    onCard.isKept -> R.string.button_change_it
-                    state.whyNot != null -> R.string.button_try_again
-                    else -> R.string.button_use_poster
-                }
-                PageButton(
-                    text = stringResource(text),
-                    look = ButtonLook.Blue,
-                    onClick = if (onCard.isKept) taps.onChange else taps.onUse,
-                    modifier = Modifier.heightIn(min = 56.dp),
-                    enabled = !state.isBusy,
-                )
-            },
-        )
+        val text = when {
+            state.isBusy -> R.string.button_saving
+            onCard.isKept -> R.string.button_change_it
+            state.whyNot != null -> R.string.button_try_again
+            else -> R.string.button_use_poster
+        }
+        val other = @Composable { modifier: Modifier ->
+            PageButton(choose, ButtonLook.BlueOutline, taps.onChoose, modifier.heightIn(min = 56.dp), enabled = !state.isBusy)
+        }
+        val main = @Composable { modifier: Modifier ->
+            val onClick = if (onCard.isKept) taps.onChange else taps.onUse
+            PageButton(stringResource(text), ButtonLook.Blue, onClick, modifier.heightIn(min = 56.dp), enabled = !state.isBusy)
+        }
+        if (hasLargeText) {
+            ButtonPair(other = { other(Modifier) }, main = { main(Modifier) })
+        } else {
+            // Always next to each other, also when the words need two lines. Under each other they would take room
+            // from the card, and it would change its size when the words change.
+            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
+                other(Modifier.weight(1f).fillMaxHeight())
+                main(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
     }
 }
 

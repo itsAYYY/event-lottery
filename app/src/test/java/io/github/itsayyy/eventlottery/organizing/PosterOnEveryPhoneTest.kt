@@ -6,6 +6,8 @@ import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +21,8 @@ import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.parts.AskContent
+import io.github.itsayyy.eventlottery.parts.BottomMessages
+import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import io.github.itsayyy.eventlottery.theme.Lottery
 import org.junit.Rule
 import org.junit.Test
@@ -55,8 +59,12 @@ class PosterOnEveryPhoneTest(private val phone: Phone) {
     private val tall = poster(850, 1100)
     private val wide = poster(1600, 900)
 
-    private fun page(state: PosterState): @Composable () -> Unit =
-        { PosterPage(state, card, PosterTaps({}, {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {})) }
+    /** Each with messages of its own, so what one test says doesn't show up in the pictures of the next. */
+    private fun page(state: PosterState): @Composable () -> Unit = {
+        CompositionLocalProvider(LocalBottomMessages provides remember { BottomMessages() }) {
+            PosterPage(state, card, PosterTaps({}, {}, { _, _, _ -> }, {}, {}, {}, {}, {}, {}))
+        }
+    }
 
     private fun page(stage: PosterStage) = page(PosterState(stage))
 
