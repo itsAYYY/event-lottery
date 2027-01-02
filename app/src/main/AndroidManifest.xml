@@ -15,6 +15,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EventLottery">
 
+        <!-- Empty until someone adds a key to local.properties. The README says how. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${mapsKey}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
