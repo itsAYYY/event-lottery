@@ -49,14 +49,7 @@
     <string name="hand_over_done">%s runs it now</string>
     <string name="hand_over_done_details">You\'re a co-organizer of %s now, and you can stop whenever you want.</string>
     <string name="done_here">Done</string>
-    <string name="no_name_yet">No name yet</string>
 
-    <string name="button_stop_helping">Stop co-organizing</string>
-    <string name="stop_helping_title">Stop co-organizing?</string>
-    <string name="stop_helping_details">You can\'t run this event any more. The owner can ask you again later.</string>
-    <string name="button_stop">Stop</string>
-    <string name="button_keep_helping">Keep helping</string>
-    <string name="stop_helping_done">You\'re not a co-organizer any more.</string>
     <string name="stop_helping_failed">You\'re offline, so you\'re still a co-organizer.</string>
 
     <!-- The alerts. %1$s is the owner, %2$s the event and %3$s like "1 day". -->

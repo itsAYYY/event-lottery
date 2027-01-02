@@ -1,9 +1,6 @@
 package io.github.itsayyy.eventlottery.organizing
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.google.firebase.Timestamp
 import io.github.itsayyy.eventlottery.Phone
@@ -13,8 +10,6 @@ import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
-import io.github.itsayyy.eventlottery.parts.AskContent
-import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Duration
 import java.time.Instant
 import org.junit.Rule
@@ -44,7 +39,7 @@ class RunningAnEventOnEveryPhoneTest(private val phone: Phone) {
     )
     private val priya = Person("priya", "Priya Raman")
     private val tomas = Person("tomas", "Tomas Herrera")
-    private val grace = Person("grace", "Grace Hollis")
+    private val grace = Person("grace", "Grace Hollis-Montgomery")
     private val choosing = HandOverStage.Choosing(
         people = listOf(priya, tomas, grace, Person("scanned", "")),
         chosen = listOf(tomas, priya),
@@ -90,11 +85,6 @@ class RunningAnEventOnEveryPhoneTest(private val phone: Phone) {
 
     @Test
     fun tooLate() = compose.checkToTheEnd(phone, "hand-over-late", content = handOver(HandOverStage.TooLate(hasStarted = true)))
-
-    @Test
-    fun beforeStopping() = compose.check(phone, "hand-over-stop-helping") {
-        Box(Modifier.background(Lottery.colors.raised)) { AskContent(stopHelpingQuestion(), {}, {}, {}) }
-    }
 
     private val sure = TakeDownState(event = Live.Here(event), me = "maya", people = 26)
     private val alert = "Supper club isn't happening any more. Sorry about that."

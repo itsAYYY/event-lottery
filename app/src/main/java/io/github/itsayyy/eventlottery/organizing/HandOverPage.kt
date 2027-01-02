@@ -50,12 +50,12 @@ import io.github.itsayyy.eventlottery.finding.dayAndTimeText
 import io.github.itsayyy.eventlottery.finding.numberText
 import io.github.itsayyy.eventlottery.finding.text
 import io.github.itsayyy.eventlottery.finding.timeLeft
-import io.github.itsayyy.eventlottery.parts.Ask
 import io.github.itsayyy.eventlottery.parts.NotHereYet
 import io.github.itsayyy.eventlottery.parts.NothingHere
 import io.github.itsayyy.eventlottery.parts.Notice
 import io.github.itsayyy.eventlottery.parts.Page
 import io.github.itsayyy.eventlottery.parts.SectionTitle
+import io.github.itsayyy.eventlottery.parts.breakableName
 import io.github.itsayyy.eventlottery.theme.LightColors
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
@@ -115,7 +115,7 @@ fun HandOverPage(state: HandOverState, now: Instant, taps: HandOverTaps) {
                     button = stringResource(R.string.done_here),
                     onButton = taps.onBack,
                 )
-                QuietLink(stringResource(R.string.button_stop_helping), taps.onStopHelping)
+                QuietLink(stringResource(R.string.run_stop), taps.onStopHelping)
             }
             is HandOverStage.Asking -> Asking(stage, eventName)
             is HandOverStage.Choosing -> Choosing(stage, eventName, now, taps)
@@ -186,7 +186,7 @@ private fun AskedRow(number: Int?, name: String, details: String?, modifier: Mod
     ) {
         TurnCard(number, isOn)
         Column {
-            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(breakableName(name), style = MaterialTheme.typography.titleMedium)
             if (details != null) Text(details, color = Lottery.colors.quietText, style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -275,7 +275,7 @@ internal fun QuietLink(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun nameOf(person: Person): String = person.name.ifBlank { stringResource(R.string.no_name_yet) }
+private fun nameOf(person: Person): String = person.name.ifBlank { stringResource(R.string.people_no_name) }
 
 /** Like "Maya" for "Maya Papadopoulos". Only for a sentence that's better short. */
 internal fun firstName(name: String): String = name.trim().substringBefore(' ')
@@ -288,15 +288,6 @@ private fun hoursText(hours: Int): String =
     } else {
         pluralStringResource(R.plurals.hours, hours, numberText(hours))
     }
-
-@Composable
-internal fun stopHelpingQuestion() = Ask(
-    title = stringResource(R.string.stop_helping_title),
-    details = stringResource(R.string.stop_helping_details),
-    yes = stringResource(R.string.button_stop),
-    no = stringResource(R.string.button_keep_helping),
-    look = ButtonLook.Dark,
-)
 
 /** What the alert says to whoever is asked. When their time runs out is different for each of them, so it says how long. */
 @Composable

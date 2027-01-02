@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.finding.minutes
+import io.github.itsayyy.eventlottery.finding.stopHelpingQuestion
 import io.github.itsayyy.eventlottery.navigation.CoOrganizers
 import io.github.itsayyy.eventlottery.parts.AskSheet
 import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
@@ -61,7 +62,7 @@ private fun ShowNote(note: HandOverNote?, model: HandOverViewModel, onLeave: () 
         HandOverNote.NoTimeForMore -> R.string.hand_over_no_time_for_more
         HandOverNote.NobodyIsAsked -> R.string.hand_over_stopped
         HandOverNote.StillAsked -> R.string.hand_over_not_stopped
-        HandOverNote.NotHelpingAnymore -> R.string.stop_helping_done
+        HandOverNote.NotHelpingAnymore -> R.string.run_stopped
         HandOverNote.StillHelping -> R.string.stop_helping_failed
     }?.let { stringResource(it) }
     LaunchedEffect(note) {
