@@ -4,6 +4,8 @@ agp = "9.0.1"
 kotlin = "2.3.21"
 # The newest Compose that builds with Android SDK 36. From 1.12 on it needs SDK 37.
 composeBom = "2026.06.01"
+# The newest one for SDK 36, for the same reason.
+camera = "1.6.2"
 activity = "1.13.0"
 coroutines = "1.10.2"
 credentials = "1.5.0"
@@ -23,6 +25,9 @@ zxing = "3.5.4"
 [libraries]
 maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "mapsCompose" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

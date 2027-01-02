@@ -49,7 +49,7 @@ class CardPosters(
         }
 }
 
-private fun Poster.unpackedFor(sharpness: PosterSharpness): CardPicture.Poster? {
+internal fun Poster.unpackedFor(sharpness: PosterSharpness): CardPicture.Poster? {
     val file = image.toBytes()
     val shape = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(file, 0, file.size, shape)

@@ -1,17 +1,22 @@
 package io.github.itsayyy.eventlottery.finding
 
+import io.github.itsayyy.eventlottery.data.Entry
+import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.ScannedInvite
 import io.github.itsayyy.eventlottery.organizing.InviteScan
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -47,7 +52,7 @@ class ScanViewModelTest {
         assertEquals(Scanning.Checking, model.scanning.value)
         result.complete(InviteScan.Invited)
         runCurrent()
-        assertEquals(Scanning.Found("swim"), model.scanning.value)
+        assertEquals(Scanning.Ready("swim", card = null), model.scanning.value)
         assertEquals(listOf(swimInvite), scanned)
     }
 
@@ -56,7 +61,7 @@ class ScanViewModelTest {
         val model = modelWhere(InviteScan.CanAlreadySee)
         model.saw(swimCode)
         runCurrent()
-        assertEquals(Scanning.Found("swim"), model.scanning.value)
+        assertEquals(Scanning.Ready("swim", card = null), model.scanning.value)
     }
 
     @Test
@@ -107,5 +112,40 @@ class ScanViewModelTest {
         model.saw(swimCode)
         model.lookAgain()
         assertEquals(Scanning.Checking, model.scanning.value)
+    }
+
+    private val swimCard = ScannedCard(ListedEvent(openEvent("swim"), isInDraw = false))
+
+    @Test
+    fun theCardComesWithTheEvent() = runTest {
+        val model = ScanViewModel(cardOf = { swimCard }) { error("A public event needs no invite") }
+        model.saw(Scan.EventCode("swim"))
+        runCurrent()
+        assertEquals(Scanning.Ready("swim", swimCard), model.scanning.value)
+    }
+
+    @Test
+    fun aCardThatTakesTooLongDoesNotHoldThePageUp() = runTest {
+        val model = ScanViewModel(cardOf = { CompletableDeferred<ScannedCard>().await() }) { error("A public event needs no invite") }
+        model.saw(Scan.EventCode("swim"))
+        advanceTimeBy(900)
+        assertEquals(Scanning.Found("swim"), model.scanning.value)
+        advanceTimeBy(200)
+        assertEquals(Scanning.Ready("swim", card = null), model.scanning.value)
+    }
+
+    private suspend fun cardOf(event: Live<Event?>, entry: Live<Entry?> = Live.Here(null)) =
+        scannedCard(flowOf(Live.Loading, event), flowOf(Live.Loading, entry), flowOf(Live.Loading), me = "ana", now = noon)
+
+    @Test
+    fun theCardKnowsWhoIsInTheDraw() = runTest {
+        assertEquals(swimCard, cardOf(Live.Here(openEvent("swim"))))
+        assertEquals(true, cardOf(Live.Here(openEvent("swim")), Live.Here(Entry("ana", "swim")))?.listed?.isInDraw)
+    }
+
+    @Test
+    fun anEventThatCannotBeSeenHasNoCard() = runTest {
+        assertNull(cardOf(Live.Failed(Problem.NotAllowed)))
+        assertNull(cardOf(Live.Here(null)))
     }
 }
