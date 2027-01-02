@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -50,6 +48,7 @@ import io.github.itsayyy.eventlottery.finding.dayAndTimeText
 import io.github.itsayyy.eventlottery.finding.numberText
 import io.github.itsayyy.eventlottery.finding.text
 import io.github.itsayyy.eventlottery.finding.timeLeft
+import io.github.itsayyy.eventlottery.parts.ChoiceChip
 import io.github.itsayyy.eventlottery.parts.NotHereYet
 import io.github.itsayyy.eventlottery.parts.NothingHere
 import io.github.itsayyy.eventlottery.parts.Notice
@@ -150,7 +149,7 @@ private fun Choosing(stage: HandOverStage.Choosing, eventName: String, now: Inst
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        stage.hoursThatFit.forEach { hours -> TimeChip(hoursText(hours), hours == stage.hoursEach) { taps.onHours(hours) } }
+        stage.hoursThatFit.forEach { hours -> ChoiceChip(hoursText(hours), hours == stage.hoursEach) { taps.onHours(hours) } }
     }
     val total = if (stage.chosen.isEmpty()) {
         ""
@@ -208,24 +207,6 @@ private fun TurnCard(number: Int?, isOn: Boolean) {
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = with(LocalDensity.current) { 26.dp.toSp() }),
             )
         }
-    }
-}
-
-@Composable
-private fun TimeChip(text: String, isChosen: Boolean, onChoose: () -> Unit) {
-    val colors = Lottery.colors
-    val shape = Lottery.shapes.field
-    Box(
-        Modifier
-            .clip(shape)
-            .background(if (isChosen) colors.blueButton else colors.raised)
-            .then(if (isChosen) Modifier else Modifier.border(1.dp, colors.quietText, shape))
-            .selectable(isChosen, role = Role.RadioButton, onClick = onChoose)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 18.dp),
-        Alignment.Center,
-    ) {
-        Text(text, color = if (isChosen) colors.onBlueButton else colors.text, style = MaterialTheme.typography.labelLarge)
     }
 }
 

@@ -53,7 +53,7 @@ class PeoplePageTest {
     private val tapped = mutableListOf<String>()
     private val taps = PeopleTaps(
         onBack = { tapped += "back" },
-        onMessage = { tapped += "message" },
+        onMessage = { tapped += "message $it" },
         onMap = { tapped += "map" },
         onDraw = { tapped += "draw" },
         onTakeBack = { tapped += "take back ${it.name}" },
@@ -96,6 +96,15 @@ class PeoplePageTest {
         show(stateOf())
         state = stateOf(people = everyone.copy(selected = emptyList()))
         words("People show up here once their name is drawn, until they answer.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aMessageIsForTheListThatIsOpen() {
+        show(stateOf())
+        tap("Message")
+        open("Cancelled")
+        tap("Message")
+        assertEquals(listOf("message Selected", "message Cancelled"), tapped)
     }
 
     @Test

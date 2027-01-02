@@ -108,7 +108,7 @@ fun AlertsScreen(navController: NavController) {
                     RowTap.TakeOver -> model.takeOver(row)
                     RowTap.RefuseEvent -> model.refuseEvent(row)
                     RowTap.DrawNames -> navController.navigate(Draw(row.eventId))
-                    RowTap.Write -> navController.navigate(SendMessage(row.eventId))
+                    RowTap.Write -> navController.navigate(SendMessage(row.eventId, row.news.messageTo?.name.orEmpty()))
                 }
             },
             onRemove = model::remove,
@@ -157,6 +157,14 @@ fun AlertsScreen(navController: NavController) {
 
     NoteAtBottom(state.doing.note, onUndo = model::undoRemove, onGone = model::forget)
 }
+
+/** Who a suggestion to write something is about. */
+internal val News.messageTo: MessageTo?
+    get() = when ((this as? News.Suggestion)?.nudge) {
+        is Nudge.Tomorrow -> MessageTo.Accepted
+        is Nudge.NotAnswered -> MessageTo.NotAnswered
+        is Nudge.DrawNames, null -> null
+    }
 
 /** Passes a note on to the message at the bottom, and tells when it's gone. Undo is gone with it. */
 @Composable

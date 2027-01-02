@@ -31,7 +31,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object Alerts
 @Serializable data class InvitePeople(val eventId: String)
 @Serializable data class CoOrganizers(val eventId: String)
-@Serializable data class SendMessage(val eventId: String)
+
+/** [to] is the name of a `MessageTo`. Without one, it starts with a list that has people in it. */
+@Serializable data class SendMessage(val eventId: String, val to: String = "")
 
 // profile
 @Serializable data object MyProfile

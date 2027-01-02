@@ -1,0 +1,37 @@
+<!-- Sending a message to some of the people in an event. -->
+<resources>
+    <string name="message_who">Who gets it</string>
+    <string name="message_waiting">Waiting</string>
+    <plurals name="message_waiting_details"><item quantity="one">%s person still in the draw</item><item quantity="other">%s people still in the draw</item></plurals>
+    <string name="message_waiting_none">Nobody is waiting</string>
+    <string name="message_selected">Selected</string>
+    <plurals name="message_selected_details"><item quantity="one">%s person who was picked and has a spot</item><item quantity="other">%s people who were picked and have a spot</item></plurals>
+    <string name="message_selected_none">Nobody has a spot right now</string>
+    <string name="message_cancelled">Cancelled</string>
+    <plurals name="message_cancelled_details"><item quantity="one">%s person who gave up or lost their spot</item><item quantity="other">%s people who gave up or lost their spot</item></plurals>
+    <string name="message_cancelled_none">Nobody gave up or lost their spot</string>
+    <!-- Three parts of "Selected". %s is how many people. -->
+    <string name="message_to_everyone">Everyone, %s</string>
+    <string name="message_to_accepted">Said yes, %s</string>
+    <string name="message_to_not_answered">No answer, %s</string>
+
+    <string name="message_text">Your message</string>
+    <string name="message_example">We\'re meeting at the south gate.</string>
+    <string name="message_empty">Write something first.</string>
+    <plurals name="button_send_to"><item quantity="one">Send to %s person</item><item quantity="other">Send to %s people</item></plurals>
+    <string name="button_send_to_nobody">Nobody to send it to</string>
+    <string name="button_sending">Sending…</string>
+    <string name="message_offline">You\'re offline, so nothing was sent. What you wrote is still here.</string>
+    <string name="message_failed">That didn\'t work, so nothing was sent. Try again in a moment.</string>
+    <string name="message_nobody">Everyone just left this list, so nothing was sent.</string>
+
+    <plurals name="message_sent"><item quantity="one">Sent to %s person</item><item quantity="other">Sent to %s people</item></plurals>
+    <string name="message_sent_details">They can read it under Alerts.</string>
+    <string name="message_on_its_way">It\'s on its way</string>
+    <string name="message_on_its_way_details">The connection dropped halfway. Your phone sends the rest by itself once you\'re connected.</string>
+
+    <string name="message_leave_title">Leave without sending it?</string>
+    <string name="message_leave_details">What you wrote is gone after this.</string>
+    <string name="message_leave_yes">Throw it away</string>
+    <string name="message_leave_no">Keep writing</string>
+</resources>

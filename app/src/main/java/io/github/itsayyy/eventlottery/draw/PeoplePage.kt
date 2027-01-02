@@ -43,9 +43,10 @@ import io.github.itsayyy.eventlottery.parts.breakableEmail
 import io.github.itsayyy.eventlottery.theme.Lottery
 
 /** What the lists of people can ask for. The screen around them does the rest. */
-class PeopleTaps(
+internal class PeopleTaps(
     val onBack: () -> Unit,
-    val onMessage: () -> Unit,
+    /** To the people in the list that's open. */
+    val onMessage: (PeopleTab) -> Unit,
     val onMap: () -> Unit,
     val onDraw: () -> Unit,
     val onTakeBack: (Entry) -> Unit,
@@ -72,7 +73,7 @@ internal fun PeoplePage(state: PeopleState, taps: PeopleTaps) {
         taps.onBack,
         action = {
             if (everything != null && !isTextLarge) {
-                TopLink(stringResource(R.string.draw_message), taps.onMessage)
+                TopLink(stringResource(R.string.draw_message), onClick = { taps.onMessage(tab) })
                 if (hasMap) TopLink(stringResource(R.string.draw_map), taps.onMap)
             }
         },
@@ -82,7 +83,7 @@ internal fun PeoplePage(state: PeopleState, taps: PeopleTaps) {
             // Next to the title there's no room for them.
             item(key = "links") {
                 Row {
-                    PageLink(stringResource(R.string.draw_message), taps.onMessage)
+                    PageLink(stringResource(R.string.draw_message), onClick = { taps.onMessage(tab) })
                     Spacer(Modifier.width(24.dp))
                     if (hasMap) PageLink(stringResource(R.string.draw_map), taps.onMap)
                 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,5 +33,24 @@ fun Chip(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Mod
         Alignment.Center,
     ) {
         Text(text, color = if (isOn) colors.onBlueButton else colors.text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** One of a few small choices. Put them in something with `Modifier.selectableGroup()`. The chosen one is blue. */
+@Composable
+fun ChoiceChip(text: String, isChosen: Boolean, onChoose: () -> Unit) {
+    val colors = Lottery.colors
+    val shape = Lottery.shapes.field
+    Box(
+        Modifier
+            .clip(shape)
+            .background(if (isChosen) colors.blueButton else colors.raised)
+            .then(if (isChosen) Modifier else Modifier.border(1.dp, colors.quietText, shape))
+            .selectable(isChosen, role = Role.RadioButton, onClick = onChoose)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 18.dp),
+        Alignment.Center,
+    ) {
+        Text(text, color = if (isChosen) colors.onBlueButton else colors.text, style = MaterialTheme.typography.labelLarge)
     }
 }
