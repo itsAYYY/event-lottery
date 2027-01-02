@@ -93,6 +93,11 @@ class PartsOnEveryPhoneTest(private val phone: Phone) {
         compose.assertTextFits()
     }
 
+    @Test
+    fun aLongDoubleName() = check("long-name") {
+        Page("People", onBack = {}) { PersonRow("Maximiliana Papadopoulos-Montgomery", listOf("max@example.com")) { Remove() } }
+    }
+
     @Composable
     private fun Remove() = PageButton("Remove", ButtonLook.BlueOutline, {})
 

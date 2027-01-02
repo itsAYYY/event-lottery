@@ -145,7 +145,7 @@ fun PersonRow(
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonCard(name, 38.dp)
             Column(Modifier.weight(1f, fill = false)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(breakableName(name), style = MaterialTheme.typography.titleMedium)
                 details.forEach { Text(it, color = Lottery.colors.quietText, style = MaterialTheme.typography.bodySmall) }
                 if (important != null) {
                     Text(important, color = Lottery.colors.burgundyText, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
