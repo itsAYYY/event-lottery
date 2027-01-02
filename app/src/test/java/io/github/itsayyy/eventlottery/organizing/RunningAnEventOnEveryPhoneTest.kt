@@ -1,7 +1,16 @@
 package io.github.itsayyy.eventlottery.organizing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.google.firebase.Timestamp
 import io.github.itsayyy.eventlottery.Phone
 import io.github.itsayyy.eventlottery.alerts.Person
@@ -10,6 +19,8 @@ import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.saveScreenshot
+import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import java.time.Duration
 import java.time.Instant
 import org.junit.Rule
@@ -100,6 +111,16 @@ class RunningAnEventOnEveryPhoneTest(private val phone: Phone) {
 
     @Test
     fun withoutWords() = compose.checkToTheEnd(phone, "take-down-empty", content = takeDown(sure.copy(saysNothing = true), text = ""))
+
+    @Test
+    fun tappingWithoutWordsScrollsToWhatIsMissing() {
+        var state by mutableStateOf(sure)
+        val taps = TakeDownTaps({}, {}, { state = state.copy(saysNothing = true) }, {}, {}, {})
+        compose.setContent { EventLotteryTheme { TakeDownPage(state, text = "", taps) } }
+        compose.onNode(hasText("Take it down") and hasClickAction()).performClick()
+        compose.onNodeWithText("Say something, even if it's short.").assertIsDisplayed()
+        compose.onRoot().saveScreenshot("$phone-take-down-without-words")
+    }
 
     @Test
     fun withoutAConnection() = compose.check(phone, "take-down-offline", content = takeDown(sure.copy(people = null, whyNot = Problem.NoConnection)))
