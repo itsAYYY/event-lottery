@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -57,40 +58,53 @@ fun PersonCard(name: String, width: Dp, modifier: Modifier = Modifier, isBig: Bo
     val paper = Lottery.colors.cardFace
     val measurer = rememberTextMeasurer()
     val unit = width / WIDTH
-    val corner = if (isBig) 5f else 9f
     Spacer(
         modifier
             .size(width, unit * HEIGHT)
             // Shadows are measured in the units of an event's card, which is 25.4 of them wide.
-            .cardShadow(width / 25.4f, RoundedCornerShape(unit * corner), joined = false)
+            .cardShadow(width / 25.4f, RoundedCornerShape(unit * cornerOf(isBig)), joined = false)
             .drawWithCache {
-                val scale = size.width / WIDTH
-                val spade = spadePath()
-                val initials = initialsOf(name)
-                val style = TextStyle(Burgundy, fontFamily = TitleFont)
-                val letters = measurer.fit(initials, style, if (isBig) 33f else 37f, WIDTH - 14, scale)
-                val first = name.trim().substringBefore(' ')
-                val firstStyle = TextStyle(Ink, fontFamily = ReadingFont, fontWeight = FontWeight.Bold)
-                val firstName = measurer.fit(first, firstStyle, 10.5f, WIDTH - 12, scale)
-                val bigSpade = spade.spadeAt(15f, if (isBig) 27f else 29f, 40f).scaled(scale)
-                val topSpade = spade.spadeAt(5f, 7f, 10f).scaled(scale)
-                onDrawBehind {
-                    drawRoundRect(paper, cornerRadius = CornerRadius(corner * scale))
-                    paintRing(rimWidth(scale), inside = true, radius = corner * scale, color = Color(0x593C280F))
-                    if (initials.isEmpty()) {
-                        drawPath(bigSpade, Burgundy)
-                    } else {
-                        drawText(letters, topLeft = Offset(size.width / 2 - letters.size.width / 2f, middleOf(isBig) * scale - letters.size.height / 2f))
-                    }
-                    if (isBig) {
-                        drawText(firstName, topLeft = Offset(size.width / 2 - firstName.size.width / 2f, 71f * scale - firstName.size.height / 2f))
-                        drawPath(topSpade, Burgundy)
-                        rotate(180f) { drawPath(topSpade, Burgundy) }
-                    }
-                }
+                val painter = PersonCardPainter(name, isBig, paper, measurer, unit = size.width / WIDTH)
+                onDrawBehind { with(painter) { paint() } }
             },
     )
 }
+
+/**
+ * Draws someone's card on a canvas that's 70 by 98 units, with [unit] pixels for each. The draw uses it to paint each
+ * card once, because there can be more than a hundred on its table.
+ */
+internal class PersonCardPainter(name: String, private val isBig: Boolean, private val paper: Color, measurer: TextMeasurer, private val unit: Float) {
+    private val corner = cornerOf(isBig) * unit
+    private val initials = initialsOf(name)
+    private val letters = measurer.fit(initials, TextStyle(Burgundy, fontFamily = TitleFont), if (isBig) 33f else 37f, WIDTH - 14, unit)
+    private val firstName = measurer.fit(
+        name.trim().substringBefore(' '),
+        TextStyle(Ink, fontFamily = ReadingFont, fontWeight = FontWeight.Bold),
+        10.5f,
+        WIDTH - 12,
+        unit,
+    )
+    private val bigSpade = spadePath().spadeAt(15f, if (isBig) 27f else 29f, 40f).scaled(unit)
+    private val topSpade = spadePath().spadeAt(5f, 7f, 10f).scaled(unit)
+
+    fun DrawScope.paint() {
+        drawRoundRect(paper, cornerRadius = CornerRadius(corner))
+        paintRing(rimWidth(unit), inside = true, radius = corner, color = Color(0x593C280F))
+        if (initials.isEmpty()) {
+            drawPath(bigSpade, Burgundy)
+        } else {
+            drawText(letters, topLeft = Offset(size.width / 2 - letters.size.width / 2f, middleOf(isBig) * unit - letters.size.height / 2f))
+        }
+        if (isBig) {
+            drawText(firstName, topLeft = Offset(size.width / 2 - firstName.size.width / 2f, 71f * unit - firstName.size.height / 2f))
+            drawPath(topSpade, Burgundy)
+            rotate(180f) { drawPath(topSpade, Burgundy) }
+        }
+    }
+}
+
+private fun cornerOf(isBig: Boolean) = if (isBig) 5f else 9f
 
 private const val WIDTH = 70f
 private const val HEIGHT = 98f
@@ -131,7 +145,7 @@ fun PersonRow(
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonCard(name, 38.dp)
             Column(Modifier.weight(1f, fill = false)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(breakableName(name), style = MaterialTheme.typography.titleMedium)
                 details.forEach { Text(it, color = Lottery.colors.quietText, style = MaterialTheme.typography.bodySmall) }
                 if (important != null) {
                     Text(important, color = Lottery.colors.burgundyText, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)

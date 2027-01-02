@@ -1,0 +1,19 @@
+<!-- Everything the map of where people joined says. -->
+<resources>
+    <!-- Goes into "Getting %s" and "%s won\'t load". -->
+    <string name="map_the_map">the map</string>
+    <string name="map_offline">The map needs a connection.</string>
+    <!-- %1$s is a number, %2$s is the event\'s name. -->
+    <plurals name="map_joined">
+        <item quantity="one">%1$s person joined %2$s with their location. It\'s roughly where they were at that moment.</item>
+        <item quantity="other">%1$s people joined %2$s with their location. It\'s roughly where they were at that moment.</item>
+    </plurals>
+    <string name="map_tap">Tap a spade to see who joined there.</string>
+    <!-- %s is a number. -->
+    <string name="map_together">%s people joined around here</string>
+
+    <string name="map_nobody">Nobody on the map yet</string>
+    <string name="map_nobody_details">People show up here once they join with their location.</string>
+    <string name="map_not_asked">This event doesn\'t ask</string>
+    <string name="map_not_asked_details">Locations are off for it, so there\'s nothing to show. You can turn them on for whoever joins from now on.</string>
+</resources>

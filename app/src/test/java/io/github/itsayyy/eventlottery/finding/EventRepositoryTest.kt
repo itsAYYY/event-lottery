@@ -54,6 +54,17 @@ class EventRepositoryTest {
     }
 
     @Test
+    fun someoneFindsEveryEventTheyRunAlsoPrivateAndRemovedOnes() = runForReal {
+        fun startingIn(id: String, days: Long) = openEvent(id, now).copy(startsAt = (now + Duration.ofDays(days)).saved())
+        firebase.given("events/own", startingIn("own", 1).copy(ownerId = "ana", organizerIds = listOf("ana"), inviteOnly = true))
+        firebase.given("events/helping", startingIn("helping", 2).copy(organizerIds = listOf("olga", "ana")))
+        firebase.given("events/removed", startingIn("removed", 3).copy(ownerId = "ana", organizerIds = listOf("ana"), removed = true))
+        firebase.given("events/other", startingIn("other", 4))
+        val events = EventRepository(firebase.phoneOf("ana").database).eventsRunBy("ana").firstAnswer()
+        assertEquals(listOf("removed", "helping", "own"), events.map(Event::id))
+    }
+
+    @Test
     fun noEventsAtAllIsAnEmptyListNotAProblem() = runForReal {
         assertEquals(emptyList<Event>(), EventRepository(firebase.phoneOf("ana").database).publicEvents().firstAnswer())
     }

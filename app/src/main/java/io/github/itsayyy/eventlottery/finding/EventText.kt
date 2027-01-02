@@ -34,6 +34,9 @@ fun Instant.timeText(zone: ZoneId = ZoneId.systemDefault()): String = time.forma
 /** Like "Monday, Jan 4". */
 fun Instant.dayText(zone: ZoneId = ZoneId.systemDefault()): String = longDay.format(atZone(zone))
 
+/** Like "Jan 4". */
+fun Instant.monthDayText(zone: ZoneId = ZoneId.systemDefault()): String = shortDay.format(atZone(zone))
+
 /** Like "Monday" when that can only mean the next one, and "Jan 20" after that. */
 fun Instant.shortDayText(now: Instant, zone: ZoneId = ZoneId.systemDefault()): String {
     val daysAway = Duration.between(now.atZone(zone).toLocalDate().atStartOfDay(), atZone(zone).toLocalDate().atStartOfDay()).toDays()
@@ -76,5 +79,8 @@ fun Event.dayText(): String {
     val local = start.atZone(ZoneId.systemDefault())
     return stringResource(R.string.weekly_from, weekday.format(local), shortDay.format(local))
 }
+
+/** Keeps something short together, like "7:00 PM", so a line never ends in the middle of it. */
+fun String.onOneLine(): String = replace(' ', '\u00A0')
 
 fun Event.timeText(): String = startsAt.toDate().toInstant().timeText()
