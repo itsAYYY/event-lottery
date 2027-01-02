@@ -3,6 +3,7 @@ package io.github.itsayyy.eventlottery.alerts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.itsayyy.eventlottery.Phone
+import io.github.itsayyy.eventlottery.assertTextFits
 import io.github.itsayyy.eventlottery.check
 import io.github.itsayyy.eventlottery.checkToTheEnd
 import io.github.itsayyy.eventlottery.data.Invite
@@ -12,6 +13,7 @@ import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.noon
 import io.github.itsayyy.eventlottery.finding.openEvent
+import io.github.itsayyy.eventlottery.parts.AskContent
 import java.time.Duration
 import java.time.Instant
 import org.junit.Rule
@@ -20,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 
-/** Inviting people on a small phone, a big one, and with very large text. */
+/** Inviting people and co-organizers on a small phone, a big one, and with very large text. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class InvitesOnEveryPhoneTest(private val phone: Phone) {
     @get:Rule(order = 0)
@@ -28,6 +30,11 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
 
     @get:Rule(order = 1)
     val compose = createComposeRule()
+
+    private fun checkToTheEnd(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+        compose.checkToTheEnd(phone, name, dark, content)
+        compose.assertTextFits()
+    }
 
     private val club = openEvent("club").copy(name = "Chess club", inviteOnly = true)
     private val hana = Person("hana", "Hana Jovic")
@@ -48,7 +55,7 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
         { InvitePeoplePage(state, typed, now, InviteTaps({}, {}, {}, {}, {}, {})) }
 
     @Test
-    fun beforeLookingForSomeone() = compose.checkToTheEnd(phone, "invite", content = page(here, typed = ""))
+    fun beforeLookingForSomeone() = checkToTheEnd("invite", content = page(here, typed = ""))
 
     @Test
     fun foundThem() = compose.check(phone, "invite-found", content = page(here.copy(search = SearchOutcome.OnePerson(hana))))
@@ -78,7 +85,7 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
     fun joiningHasClosed() = compose.check(phone, "invite-closed", content = page(here, now = noon + Duration.ofDays(3)))
 
     @Test
-    fun nobodyInvitedYet() = compose.checkToTheEnd(phone, "invite-first", content = page(InviteState(Live.Here(EventInvites(club, emptyList(), "olga"))), typed = ""))
+    fun nobodyInvitedYet() = checkToTheEnd("invite-first", content = page(InviteState(Live.Here(EventInvites(club, emptyList(), "olga"))), typed = ""))
 
     @Test
     fun aPublicEvent() =
@@ -86,6 +93,46 @@ class InvitesOnEveryPhoneTest(private val phone: Phone) {
 
     @Test
     fun itWillNotLoad() = compose.check(phone, "invite-failed", content = page(InviteState(Live.Failed(Problem.NoConnection))))
+
+    private val supper = openEvent("supper").copy(name = "Supper club", ownerId = "maya", ownerName = "Maya Papadopoulos", organizerIds = listOf("maya", "priya", "nameless"))
+    private val helpers = listOf(
+        invite("Priya Raman", InviteStatus.ACCEPTED, InviteKind.CO_ORGANIZER).copy(userId = "priya"),
+        invite("Tomas Herrera", InviteStatus.PENDING, InviteKind.CO_ORGANIZER),
+        invite("Grace Hollis-Montgomery", InviteStatus.DECLINED, InviteKind.CO_ORGANIZER),
+    )
+    private val running = InviteState(Live.Here(EventInvites(supper, helpers, "maya")))
+
+    private fun coOrganizers(state: InviteState, typed: String = "Hana Jovic"): @Composable () -> Unit =
+        { CoOrganizersPage(state, typed, CoOrganizerTaps({}, {}, {}, {}, {}, {})) }
+
+    @Test
+    fun whoRunsIt() = checkToTheEnd("co-organizers", content = coOrganizers(running, typed = ""))
+
+    @Test
+    fun whoRunsItInDarkMode() = checkToTheEnd("co-organizers-dark", dark = true, coOrganizers(running, typed = ""))
+
+    @Test
+    fun foundSomeoneToAsk() =
+        checkToTheEnd("co-organizers-found", content = coOrganizers(running.copy(search = SearchOutcome.OnePerson(hana))))
+
+    @Test
+    fun tenOrganizersAlready() {
+        val full = supper.copy(organizerIds = listOf("maya") + List(9) { "helper$it" })
+        compose.check(phone, "co-organizers-ten", content = coOrganizers(InviteState(Live.Here(EventInvites(full, emptyList(), "maya")))))
+    }
+
+    @Test
+    fun someoneElseOwnsIt() = compose.check(phone, "co-organizers-not-yours", content = coOrganizers(InviteState(Live.Here(null))))
+
+    @Test
+    fun beforeRemovingSomeone() = compose.check(phone, "co-organizers-remove") {
+        AskContent(TakingOff(Person("grace", "Grace Hollis-Montgomery"), wasAsked = false).words(), {}, {}, {})
+    }
+
+    @Test
+    fun beforeTakingBackAQuestion() = compose.check(phone, "co-organizers-take-back") {
+        AskContent(TakingOff(Person("tomas", "Tomas Herrera"), wasAsked = true).words(), {}, {}, {})
+    }
 
     companion object {
         @JvmStatic

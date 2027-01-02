@@ -16,6 +16,8 @@
     <!-- %s is a first name. -->
     <string name="button_ask">Ask %s</string>
     <string name="button_ask_first">Ask %s first</string>
+    <!-- Goes into the two above, for someone without a name. -->
+    <string name="ask_them">them</string>
     <string name="button_choose_someone">Choose someone first</string>
     <string name="button_asking">Asking…</string>
     <string name="hand_over_three">Three is the most. Tap one to take it off.</string>

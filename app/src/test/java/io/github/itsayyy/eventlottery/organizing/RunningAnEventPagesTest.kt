@@ -73,6 +73,12 @@ class RunningAnEventPagesTest {
     }
 
     @Test
+    fun someoneWithoutANameIsNotCalledNo() {
+        show(choosing(Person("scanned", "")))
+        compose.onNodeWithText("Ask them").assertExists()
+    }
+
+    @Test
     fun withNobodyChosenThereIsNothingToAsk() {
         show(choosing())
         compose.onNodeWithText("Choose someone first").assertIsNotEnabled()
