@@ -24,6 +24,7 @@ class AlertCheckWorker(context: Context, parameters: WorkerParameters) : Corouti
             dependencies.account,
             CheckMemory(applicationContext),
             PhoneNotifications(applicationContext),
+            NudgeRepository(dependencies.database, dependencies.account, RemovedNudges(applicationContext)),
         )
         attempt { handovers.run() }
         attempt { alerts.run() }

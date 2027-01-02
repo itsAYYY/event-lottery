@@ -21,6 +21,11 @@ class CheckMemory(context: Context) {
 
     fun rememberReminded(userId: String, spots: Set<String>) = notes.edit { putStringSet("reminded:$userId", spots) }
 
+    /** The nudges this phone already showed, as long as they're still true. */
+    fun nudgedOf(userId: String): Set<String> = notes.getStringSet("nudged:$userId", null).orEmpty()
+
+    fun rememberNudged(userId: String, nudges: Set<String>) = notes.edit { putStringSet("nudged:$userId", nudges) }
+
     /** The events whose draw this person wasn't picked in, with the time to look at each one again. */
     fun unpickedOf(userId: String): Map<String, Instant> =
         notes.getStringSet("unpicked:$userId", null).orEmpty().associate { saved ->

@@ -1,0 +1,100 @@
+<!-- Everything the list of alerts says. alerts.xml is for the phone's own notifications. -->
+<resources>
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_settings">Settings</string>
+    <string name="alerts_waiting">Waiting for you</string>
+    <string name="alerts_yours">Your events</string>
+    <string name="alerts_earlier">Earlier</string>
+    <string name="alerts_remove_all">Remove all</string>
+    <string name="alerts_removed">Earlier alerts removed.</string>
+    <string name="alert_removed">Alert removed.</string>
+    <string name="alert_remove">Remove</string>
+    <string name="alert_let_go">Let go to remove</string>
+    <!-- For screen readers, instead of the blue dot. -->
+    <string name="alert_new">New</string>
+    <string name="alert_open_event">Open the event</string>
+
+    <!-- Goes into "Getting %s" and "%s won't load". -->
+    <string name="alerts_your">your alerts</string>
+    <string name="alerts_none">Nothing yet</string>
+    <string name="alerts_none_details">Join a draw, and you\'ll hear here when the names are drawn.</string>
+    <string name="alerts_offline">You\'re offline. New alerts show up once you\'re connected.</string>
+
+    <string name="alerts_off">Alerts are off on this phone.</string>
+    <string name="alerts_turn_on">Turn on</string>
+    <string name="alerts_now_on">Alerts are on. We\'ll tell you when names are drawn.</string>
+    <string name="alerts_now_off">Alerts are off. Results still show up in the app.</string>
+    <string name="alerts_offer">Want an alert when names are drawn?</string>
+    <string name="alerts_sheet_title">Alerts on this phone</string>
+    <string name="alerts_sheet_details">Everything still shows up here in the app, even when this is off.</string>
+    <string name="alerts_switch">Send alerts to this phone</string>
+    <string name="alerts_switch_details">Results, invites, reminders and news about your events. They can take 15 minutes or more to arrive.</string>
+    <string name="button_done">Done</string>
+
+    <!-- %1$s is the event's name, here and below, unless it says otherwise. -->
+    <string name="alert_ready">Your result is ready</string>
+    <!-- %2$s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="alert_picked_details">%1$s. Answer by %2$s.</string>
+    <string name="alert_picked_soon_details">You got a spot in %1$s. Answer by %2$s, or you lose it.</string>
+    <!-- %2$s is a day and %3$s a time. -->
+    <string name="alert_going_details">%1$s, %2$s, %3$s</string>
+    <string name="alert_not_picked_details">%1$s. There could be a round\u00A02.</string>
+
+    <!-- %s is the owner's name. -->
+    <string name="alert_invited">%s invited you</string>
+    <string name="alert_invited_by_co_organizer">You\'re invited</string>
+    <!-- %2$s is like "48 waiting for 20 spots". -->
+    <string name="alert_invited_details">%1$s is a private event. %2$s.</string>
+    <string name="alert_in_draw">You\'re in the draw</string>
+    <string name="alert_said_no">You said no</string>
+    <string name="alert_said_no_to_helping">Being a co-organizer of %s</string>
+    <string name="alert_invite_over">This invite isn\'t open any more.</string>
+    <string name="alert_invite_over_title">This invite isn\'t open any more</string>
+
+    <string name="alert_help">Become a co-organizer?</string>
+    <!-- %1$s is the owner's name, %2$s the event's, and %3$s one of the four below. -->
+    <string name="alert_help_details">%1$s wants you to help run %2$s, like drawing the names. %3$s</string>
+    <string name="alert_help_not_in">Co-organizers can\'t join the draw.</string>
+    <string name="alert_help_leaves">Saying yes takes you out of the draw.</string>
+    <string name="alert_help_gives_up">Saying yes gives up your spot.</string>
+    <!-- For everyone who hasn't turned their card, picked or not. So it has to be true for both. -->
+    <string name="alert_help_unseen">This takes you out of the draw. If you got a spot, you give it up too.</string>
+    <string name="alert_helping">You\'re a co-organizer now</string>
+    <string name="alert_helping_details">You help run %s.</string>
+    <string name="alert_too_many_organizers">This event has all the co-organizers it can have.</string>
+
+    <string name="alert_over">Take over %s?</string>
+    <!-- %1$s is the owner's name, %2$s is like "Monday, Jan 4 at 9:00 AM". -->
+    <string name="alert_over_details">You\'re a co-organizer. %1$s wants you to be the owner. Answer by %2$s.</string>
+    <string name="alert_over_details_offline">You\'re a co-organizer. %1$s wants you to be the owner.</string>
+    <string name="alert_owner">It\'s your event now</string>
+    <string name="alert_owner_details">You\'re the owner of %s.</string>
+    <string name="alert_not_owner">You didn\'t take it over</string>
+    <string name="alert_not_owner_details">You\'re still a co-organizer of %s.</string>
+    <string name="alert_nobody">Nobody took over %s</string>
+    <string name="alert_event_removed">%s was removed</string>
+    <string name="alert_event_removed_details">You don\'t have to do anything.</string>
+
+    <string name="button_answer">Answer</string>
+    <string name="button_no_thanks">No thanks</string>
+    <string name="button_co_organize">Co-organize</string>
+    <string name="button_take_over">Take it over</string>
+    <string name="button_write">Send a message</string>
+    <string name="button_go_back">Go back</string>
+    <string name="button_say_no">Say no</string>
+
+    <string name="leave_title">Leave the draw to co-organize?</string>
+    <string name="leave_details">You\'d help run %s: see who joined, draw the names and send messages. Co-organizers can\'t be in the draw, so you\'d leave it.</string>
+    <string name="leave_unseen_details">You\'d help run %s: see who joined, draw the names and send messages. This takes you out of the draw. If you got a spot, you give it up too.</string>
+    <string name="leave_yes">Leave and co-organize</string>
+    <string name="give_up_title">Give up your spot to co-organize?</string>
+    <string name="give_up_details">You\'d help run %s: see who joined, draw the names and send messages. Co-organizers can\'t have a spot, so someone else can get yours.</string>
+    <string name="give_up_yes">Give it up and co-organize</string>
+    <string name="refuse_title">Say no to taking it over?</string>
+    <string name="refuse_details">You can\'t change your answer after this. You\'re still a co-organizer of %s.</string>
+
+    <!-- When an answer didn't work. -->
+    <string name="alert_offline_answer">You\'re offline. Try again once you\'re connected.</string>
+    <string name="alert_not_open">Joining isn\'t open yet.</string>
+    <string name="alert_needs_profile">Add your name to your profile first.</string>
+</resources>

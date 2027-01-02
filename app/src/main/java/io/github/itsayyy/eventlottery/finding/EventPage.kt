@@ -73,6 +73,7 @@ import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.ownerLeft
 import io.github.itsayyy.eventlottery.organizing.ShownCode
+import io.github.itsayyy.eventlottery.parts.BottomMessageArea
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +147,7 @@ fun EventPage(
                 taps = taps,
                 canEdit = details?.standing is Standing.Organizer && !isOld,
             )
+            BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
         }
         when {
             words == null -> NoEventFoot(state.details, onButton)
