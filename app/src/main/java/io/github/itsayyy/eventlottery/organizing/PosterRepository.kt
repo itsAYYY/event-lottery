@@ -9,7 +9,7 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Poster
 
 /** A poster and how the organizer placed it on the card. It starts filling the card, with the corners off. */
-class PlacedPoster(
+data class PlacedPoster(
     val picture: PosterPicture,
     val placement: PosterPlacement = PosterPlacement(),
     val corners: Boolean = false,

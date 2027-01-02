@@ -17,7 +17,7 @@ fun NavGraphBuilder.organizingScreens(navController: NavController) {
     composable<CreateEvent> { CreateEventScreen(navController) }
     composable<EditEvent> { screen -> EditEventScreen(screen.toRoute<EditEvent>().eventId, navController) }
     composable<AddPoster> { Placeholder("Add a poster") }
-    composable<Comments> { Placeholder("Comments") }
-    composable<HandOver> { Placeholder("Hand it over") }
-    composable<TakeDown> { Placeholder("Take it down") }
+    composable<Comments> { screen -> CommentsScreen(screen.toRoute<Comments>().eventId, navController) }
+    composable<HandOver> { screen -> HandOverScreen(screen.toRoute<HandOver>().eventId, navController) }
+    composable<TakeDown> { screen -> TakeDownScreen(screen.toRoute<TakeDown>().eventId, navController) }
 }

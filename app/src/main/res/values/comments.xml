@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fills in "Getting %s" and "%s won\'t load". -->
+    <string name="the_comments">the comments</string>
+    <string name="comments_old">You\'re offline. These were saved earlier.</string>
+    <string name="comments_empty_title">No comments yet</string>
+    <string name="comments_empty">Ask the first question. The organizer can answer here.</string>
+    <string name="comments_empty_organizer">When someone asks something, you can answer here.</string>
+
+    <!-- Shown instead of the person's own name. -->
+    <string name="comment_you">You</string>
+    <string name="comment_organizer">Organizer</string>
+    <string name="button_delete">Delete</string>
+    <string name="comment_delete_yours">Delete your comment</string>
+    <!-- %s is a person's name. -->
+    <string name="comment_delete_theirs">Delete %s\'s comment</string>
+    <string name="comment_deleted">Comment deleted.</string>
+    <string name="comment_delete_offline">You\'re offline, so the comment is still there.</string>
+    <string name="comment_delete_failed">Something went wrong, so the comment is still there.</string>
+    <!-- %s is a person's name. -->
+    <string name="comment_delete_title">Delete %s\'s comment?</string>
+    <string name="comment_delete_details">It\'s gone for everyone, and this can\'t be undone.</string>
+    <string name="button_delete_it">Delete it</string>
+    <string name="button_keep_it">Keep it</string>
+
+    <string name="comment_hint">Ask or say something</string>
+    <string name="comment_hint_organizer">Answer or tell people something</string>
+    <string name="button_post">Post</string>
+    <string name="button_posting">Posting…</string>
+    <!-- Letters that are used, and how many there can be. -->
+    <string name="comment_length">%1$s of %2$s letters</string>
+    <plurals name="comment_too_long">
+        <item quantity="one">%s letter too many</item>
+        <item quantity="other">%s letters too many</item>
+    </plurals>
+    <string name="comment_post_offline">You\'re offline, so it isn\'t posted yet. Try again once you\'re connected.</string>
+    <string name="comment_post_removed">This event was removed, so nobody can comment on it any more.</string>
+    <string name="comment_name_title">What should people call you?</string>
+    <string name="comment_name_details">Your name goes next to your comment. Add it in your profile first. What you wrote stays here.</string>
+    <string name="button_add_name">Add my name</string>
+</resources>
