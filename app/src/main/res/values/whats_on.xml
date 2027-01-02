@@ -1,0 +1,43 @@
+<!-- Everything the events list says. -->
+<resources>
+    <string name="whats_on_title">What\'s on</string>
+    <string name="whats_on_search">Search and filter</string>
+    <string name="whats_on_scan">Scan a QR code</string>
+    <string name="whats_on_create">Create an event</string>
+
+    <!-- %1$s is like "20 spots", %2$s is a number. -->
+    <string name="whats_on_spots_waiting">%1$s, %2$s waiting</string>
+    <!-- %1$s is like "20 spots", %2$s is like "2 days". -->
+    <string name="whats_on_spots_time">%1$s, %2$s</string>
+    <!-- %s is like "2 days left". -->
+    <string name="whats_on_in_draw">In the draw, %s</string>
+    <string name="whats_on_yours">Your event, %s</string>
+    <string name="whats_on_helping">Co-organizer, %s</string>
+    <string name="whats_on_co_organizer">Co-organizer</string>
+    <string name="whats_on_see_event">See your event</string>
+    <string name="whats_on_answer">Answer</string>
+    <string name="whats_on_see_the_event">See the event</string>
+    <string name="whats_on_more">More events</string>
+    <string name="whats_on_open">Open the event</string>
+    <string name="whats_on_to_front">Bring to the front</string>
+
+    <string name="whats_on_loading">Getting the events</string>
+    <string name="whats_on_failed">The events won\'t load</string>
+    <string name="whats_on_failed_details">Something went wrong. Try again in a moment.</string>
+    <string name="whats_on_offline">You\'re offline</string>
+    <string name="whats_on_offline_details">We\'ll get the events as soon as you\'re connected.</string>
+    <string name="whats_on_empty">Nothing to join right now</string>
+    <string name="whats_on_empty_details">New events show up here. You could also make the first one.</string>
+    <string name="whats_on_old">You\'re offline. This list was saved earlier.</string>
+
+    <string name="unfinished_event">Your event isn\'t out yet. We kept it.</string>
+    <string name="unfinished_finish">Finish it</string>
+    <string name="unfinished_throw_away">Throw it away</string>
+    <string name="unfinished_gone">Your unfinished event is gone.</string>
+
+    <string name="whats_on_left">You left the draw.</string>
+    <string name="whats_on_just_filled">The waiting list just filled up.</string>
+    <string name="whats_on_just_closed">Joining just closed.</string>
+    <string name="whats_on_just_removed">This event was just removed.</string>
+    <string name="whats_on_already_picked">Names were just drawn. Open the event to see more.</string>
+</resources>

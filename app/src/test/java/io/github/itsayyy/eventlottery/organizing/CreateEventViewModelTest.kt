@@ -122,7 +122,7 @@ class CreateEventViewModelTest {
         val first = phone.model()
         first.fillIn()
         first.setPoster(sunset)
-        waitFor { File(folder.root, "event-draft-olga.webp").exists() && "#E8502A" in draft.readText() }
+        waitFor { File(folder.root, "event-draft-olga.webp").exists() && draft.exists() && "#E8502A" in draft.readText() }
 
         val again = phone.model()
         assertEquals(true, again.state.first { it.wasKept }.poster?.corners)

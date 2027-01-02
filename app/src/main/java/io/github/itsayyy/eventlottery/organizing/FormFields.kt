@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -116,6 +117,7 @@ internal fun TextInput(
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
     hides: Boolean = false,
+    whenDone: KeyboardActions = KeyboardActions.Default,
 ) {
     Column(Modifier.fillMaxWidth()) {
         FieldLabel(label, hint)
@@ -132,6 +134,7 @@ internal fun TextInput(
             visualTransformation = if (hides) PasswordVisualTransformation() else VisualTransformation.None,
             isError = mistake != null,
             keyboardOptions = keyboard,
+            keyboardActions = whenDone,
             singleLine = mostLines == 1,
             minLines = lines,
             maxLines = mostLines,

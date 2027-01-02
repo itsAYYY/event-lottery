@@ -30,6 +30,9 @@ data class Event(
     val waitingCount: Int = 0,
     val takenSpots: Int = 0,
     val drawnAt: Timestamp? = null,
+    /** How many names were in the latest draw, and how many of them were picked. */
+    val drawnFrom: Int = 0,
+    val drawnNames: Int = 0,
     val hasPoster: Boolean = false,
     val removed: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,

@@ -7,6 +7,8 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Registration
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StandingTest {
@@ -14,7 +16,7 @@ class StandingTest {
     private val closed = open.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved(), answerDays = 3)
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
     private val deadline = noon + Duration.ofDays(3)
 
     private fun Event.standingOfAna(entry: Entry?) = standingOf("ana", entry, noon)
@@ -47,6 +49,13 @@ class StandingTest {
     fun someonePickedSeesHowLongTheyHave() = assertEquals(Standing.Picked(deadline), drawn.standingOfAna(picked))
 
     @Test
+    fun aResultNobodyTurnedOverIsTheSameForEveryone() {
+        val joined = waiting.copy(joinedAt = (noon - Duration.ofDays(1)).saved())
+        assertEquals(Standing.ResultReady, drawn.standingOfAna(joined))
+        assertEquals(Standing.ResultReady, drawn.standingOfAna(joined.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())))
+    }
+
+    @Test
     fun answeringWorksUntilTheLastMoment() {
         assertEquals(Standing.Picked(deadline), drawn.standingOf("ana", picked, deadline))
         assertEquals(Standing.DidNotAnswer, drawn.standingOf("ana", picked, deadline.plusMillis(1)))
@@ -74,7 +83,17 @@ class StandingTest {
     }
 
     @Test
-    fun organizersNeverSeeJoin() = assertEquals(Standing.Organizer, open.standingOf("olga", null, noon))
+    fun organizersNeverSeeJoin() =
+        assertEquals(Standing.Organizer(OrganizerRole.Owner, canTakeDown = true), open.standingOf("olga", null, noon))
+
+    @Test
+    fun onlyTheLastCoOrganizerCanTakeDownAnEventWhoseOwnerLeft() {
+        fun canCarl(vararg organizers: String) =
+            (open.copy(organizerIds = organizers.toList()).standingOf("carl", null, noon) as Standing.Organizer).canTakeDown
+        assertFalse(canCarl("olga", "carl"))
+        assertFalse(canCarl("carl", "dana"))
+        assertTrue(canCarl("carl"))
+    }
 
     @Test
     fun aRemovedEventIsRemovedForEveryone() {

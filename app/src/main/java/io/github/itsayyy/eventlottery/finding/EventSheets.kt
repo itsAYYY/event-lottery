@@ -164,7 +164,7 @@ private fun MapDrawing() {
     }
 }
 
-private fun pathOf(drawing: String): Path = PathParser().parsePathString(drawing).toPath()
+internal fun pathOf(drawing: String): Path = PathParser().parsePathString(drawing).toPath()
 
 private val River = pathOf("M-10 98C60 70 96 124 170 96S300 40 384 66")
 private val Streets = pathOf("M-6 34H378M70 -6V138M150 -6L132 138M250 -6L268 138M330 -6V138M-6 74L378 118")

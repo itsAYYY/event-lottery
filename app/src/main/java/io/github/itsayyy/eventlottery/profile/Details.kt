@@ -15,7 +15,7 @@ fun Details.problems(): Set<DetailProblem> {
     return buildSet {
         if (saved.name.isEmpty()) add(DetailProblem.NameMissing)
         if (saved.name.length > LONGEST_NAME) add(DetailProblem.NameTooLong)
-        if (saved.email.length > LONGEST_EMAIL || !EMAIL.matches(saved.email)) add(DetailProblem.EmailInvalid)
+        if (!canBeEmail(email)) add(DetailProblem.EmailInvalid)
         // Something without a single digit would otherwise be saved as "no phone number".
         if (phone.isNotBlank() && saved.phone?.let(PHONE::matches) != true) add(DetailProblem.PhoneInvalid)
     }
@@ -28,6 +28,8 @@ private const val LONGEST_NAME = 80
 private const val LONGEST_EMAIL = 254
 
 /** Only catches typing mistakes. Whether an address works shows when something is sent to it. */
+internal fun canBeEmail(typed: String): Boolean = cleanEmail(typed).let { it.length <= LONGEST_EMAIL && EMAIL.matches(it) }
+
 private val EMAIL = Regex("[^@ ]+@[^@ ]+[.][^@ ]+")
 
 /** The longest number in the world has 15 digits. */

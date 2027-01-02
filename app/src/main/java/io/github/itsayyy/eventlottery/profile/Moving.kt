@@ -39,6 +39,14 @@ data class Moving(
 
 /** A spot that's given up by logging in. Someone else can be drawn for it. */
 data class LostSpot(val eventId: String, val eventName: String, val why: Why) {
+    /** For drawing its card. Two of them are the same without it, because how many people wait changes all the time. */
+    var event: Event = Event(id = eventId, name = eventName)
+        private set
+
+    internal constructor(event: Event, why: Why) : this(event.id, event.name, why) {
+        this.event = event
+    }
+
     enum class Why {
         /** The phone was picked and hasn't answered. If they accept it before logging in, they keep it. */
         NotAnswered,
@@ -155,5 +163,5 @@ private fun EventMove.lostSpot(now: Instant): LostSpot? {
         accounts?.status == EntryStatus.ENROLLED -> LostSpot.Why.AlreadyGoing
         else -> LostSpot.Why.NotAnswered
     }
-    return LostSpot(event.id, event.name, why)
+    return LostSpot(event, why)
 }

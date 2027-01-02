@@ -422,7 +422,7 @@ service cloud.firestore {
           'name', 'description', 'place', 'startsAt', 'endsAt', 'repeatsWeekly', 'priceCents',
           'ownerId', 'ownerName', 'organizerIds', 'inviteOnly', 'verifiedOnly',
           'registrationOpensAt', 'registrationClosesAt', 'spots', 'waitingListLimit', 'needsLocation', 'answerDays', 'waitingCount', 'takenSpots',
-          'drawnAt', 'hasPoster', 'removed', 'createdAt'
+          'drawnAt', 'drawnFrom', 'drawnNames', 'hasPoster', 'removed', 'createdAt'
         ];
       }
 
@@ -494,7 +494,7 @@ service cloud.firestore {
           && after.createdAt == before.createdAt
           && organizersStayFair()
           && after.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
-          && (after.drawnAt == before.drawnAt || drawsNow(before, after))
+          && (after.drawnAt == before.drawnAt ? sameDraw(before, after) : drawsNow(before, after))
           // People who were drawn have already been told how long they have.
           && (before.drawnAt == null || after.answerDays == before.answerDays);
       }
@@ -504,7 +504,14 @@ service cloud.firestore {
       function drawsNow(before, after) {
         return after.drawnAt == request.time
           && after.takenSpots > before.takenSpots
-          && after.waitingCount < before.waitingCount;
+          && after.waitingCount < before.waitingCount
+          // Everyone who was in the draw gets to see these two, so they have to be true.
+          && after.drawnFrom == before.waitingCount
+          && after.drawnNames == after.takenSpots - before.takenSpots;
+      }
+
+      function sameDraw(before, after) {
+        return after.drawnFrom == before.drawnFrom && after.drawnNames == before.drawnNames;
       }
 
       // Co-organizers can stop helping. The owner has to hand the event over first, and when the owner has left,
@@ -668,6 +675,8 @@ service cloud.firestore {
         && request.resource.data.waitingCount == 0
         && request.resource.data.takenSpots == 0
         && request.resource.data.drawnAt == null
+        && request.resource.data.drawnFrom == 0
+        && request.resource.data.drawnNames == 0
         && request.resource.data.removed == false
         && request.resource.data.hasPoster == existsAfter(/databases/$(database)/documents/posters/$(eventId))
         && request.resource.data.createdAt == request.time;

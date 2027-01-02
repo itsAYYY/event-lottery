@@ -7,6 +7,7 @@ import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.draw.AnswerResult
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.profile.SignIn
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -28,8 +29,11 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class EventPageViewModelTest {
     private val swim = openEvent()
     private val notIn = MutableStateFlow<Live<Entry?>>(Live.Here(null))
@@ -50,9 +54,12 @@ class EventPageViewModelTest {
         leave: suspend () -> LeaveResult = { error("Nobody taps leave in this test") },
         answer: suspend () -> AnswerResult = { error("Nobody answers in this test") },
         findPhone: suspend () -> GeoPoint? = { error("Nobody asked where the phone is") },
+        stopHelping: suspend () -> Saving = { error("Nobody stops helping in this test") },
+        signIn: MutableStateFlow<SignIn> = MutableStateFlow(SignIn.Done("ana")),
     ): EventPageViewModel {
-        val changes = EventPageChanges(join, leave, answer, answer, answer, findPhone, sendConfirmation = {})
-        val model = EventPageViewModel(event, entry, poster, comments, flowOf(SignIn.Done("ana")), clockFrom(noon).minutes(), changes)
+        val signInAgain = { signIn.value = SignIn.Done("ana") }
+        val changes = EventPageChanges(join, leave, answer, answer, answer, findPhone, sendConfirmation = {}, stopHelping, signInAgain)
+        val model = EventPageViewModel(event, entry, poster, comments, signIn, clockFrom(noon).minutes(), changes)
         backgroundScope.launch { model.state.collect {} }
         runCurrent()
         return model
@@ -206,5 +213,49 @@ class EventPageViewModelTest {
         val model = page(comments = flowOf(Live.Failed(Problem.SomethingElse)))
         assertEquals(Live.Failed(Problem.SomethingElse), model.state.value.comments)
         assertEquals(Standing.NotIn(Registration.Open), model.standing)
+    }
+
+    @Test
+    fun aPhoneThatNeverHadAConnectionSaysSoAndCanTryAgain() = runTest {
+        val signIn = MutableStateFlow<SignIn>(SignIn.Working)
+        val model = page(signIn = signIn)
+        assertEquals(Live.Loading, model.state.value.details)
+        signIn.value = SignIn.Failed(SignIn.Reason.NoConnection)
+        runCurrent()
+        assertEquals(Live.Failed(Problem.NoConnection), model.state.value.details)
+        model.tryAgain()
+        runCurrent()
+        assertEquals(Standing.NotIn(Registration.Open), model.standing)
+    }
+
+    @Test
+    fun aPageOpenedAfterSigningInFailedSaysSo() = runTest {
+        val model = page(signIn = MutableStateFlow(SignIn.Failed(SignIn.Reason.NoConnection)))
+        assertEquals(Live.Failed(Problem.NoConnection), model.state.value.details)
+    }
+
+    @Test
+    fun thePageFollowsWhoeverLogsIn() = runTest {
+        val signIn = MutableStateFlow<SignIn>(SignIn.Done("ana"))
+        val model = page(signIn = signIn)
+        signIn.value = SignIn.Done("olga")
+        runCurrent()
+        assertEquals(Standing.Organizer(OrganizerRole.Owner, canTakeDown = true), model.standing)
+    }
+
+    @Test
+    fun aCoOrganizerWhoStopsIsDoneHere() = runTest {
+        val model = page(stopHelping = { Saving.Done })
+        model.stopHelping()
+        runCurrent()
+        assertEquals(Action.StoppedHelping, model.state.value.action)
+    }
+
+    @Test
+    fun stoppingThatDidNotWorkSaysWhy() = runTest {
+        val model = page(stopHelping = { Saving.Failed(Saving.Reason.NoConnection) })
+        model.stopHelping()
+        runCurrent()
+        assertEquals(Action.CouldNotStopHelping(Saving.Reason.NoConnection), model.state.value.action)
     }
 }

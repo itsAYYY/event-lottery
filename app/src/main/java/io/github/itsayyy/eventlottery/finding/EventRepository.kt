@@ -23,6 +23,9 @@ class EventRepository(private val database: Database, private val clock: Clock =
         emitAll(notClosedYet.live { it.toObjects<Event>() })
     }
 
+    /** The events [userId] owns or helps with, also private, finished and removed ones. */
+    fun eventsRunBy(userId: String): Flow<Live<List<Event>>> = database.eventsOrganizedBy(userId).live { it.toObjects<Event>() }
+
     /** One event, with the number of people waiting kept up to date. Null when no event has this ID. */
     fun event(eventId: String): Flow<Live<Event?>> = database.events.document(eventId).live { it.toObject<Event>() }
 

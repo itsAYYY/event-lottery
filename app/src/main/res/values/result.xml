@@ -1,0 +1,55 @@
+<!-- Everything the result says. -->
+<resources>
+    <!-- While the cards are in the air. %1$s is like "52 names", %2$s is like "14 spots". -->
+    <string name="result_opening_size">%1$s.\n%2$s.</string>
+    <!-- When there's a spot for everyone. %s is like "12 names". -->
+    <string name="result_opening_all">%s.\nOne is yours.</string>
+    <string name="result_opening_alone">%s.\nIt\'s yours.</string>
+    <string name="result_opening">The names\nare drawn.</string>
+    <string name="result_your_card">Here\'s\nyour card.</string>
+
+    <string name="result_hold">Press and hold it</string>
+    <string name="result_holding">Keep holding</string>
+    <string name="result_still_holding">Don\'t let go</string>
+    <string name="result_tap">Tap to turn it over</string>
+    <!-- What a screen reader says: first while the cards fly, and then for the card. -->
+    <string name="result_skip">Skip ahead</string>
+    <string name="result_turn">Turn over your card</string>
+
+    <string name="result_won_first">You got</string>
+    <string name="result_won_second">a spot.</string>
+    <string name="result_lost">Not this time.</string>
+    <string name="result_lost_second">But it\'s not over yet.</string>
+    <string name="result_stamp">You\'re going</string>
+
+    <!-- %1$s and %2$s are numbers, %3$s is like "Friday, Jan 8 at 5:00 PM". -->
+    <string name="result_picked">You were one of %1$s drawn from %2$s. Accept by %3$s.</string>
+    <string name="result_picked_alone">Yours was the one name drawn from %1$s. Accept by %2$s.</string>
+    <string name="result_picked_all">Everyone who joined got a spot. Accept by %s.</string>
+    <string name="result_accept_by">Accept by %s.</string>
+    <string name="result_later">Decide later</string>
+    <string name="result_offline">You\'re offline, so that didn\'t go through. The spot is still yours until %s.</string>
+    <string name="result_going">You\'re going. If something comes up, you can give your spot back on the event\'s page.</string>
+    <string name="result_gave_up">You gave up your spot.</string>
+
+    <!-- %1$s and %2$s are numbers, %3$s is like "Friday, Jan 8". -->
+    <plurals name="result_others_picked">
+        <item quantity="one">%1$s of %2$s people was picked, and they have until %3$s to accept.</item>
+        <item quantity="other">%1$s of %2$s people were picked, and they have until %3$s to accept.</item>
+    </plurals>
+    <plurals name="result_others_picked_again">
+        <item quantity="one">%1$s of %2$s people was picked this time, and they have until %3$s to accept.</item>
+        <item quantity="other">%1$s of %2$s people were picked this time, and they have until %3$s to accept.</item>
+    </plurals>
+    <!-- %s is the next one, in bold. -->
+    <string name="result_round_two">If a spot opens up, there could be a round 2, and %s</string>
+    <string name="result_another_round">If a spot opens up, there could be another round, and %s</string>
+    <string name="result_still_in">your name will be in it.</string>
+    <string name="result_left">You left the draw, so you won\'t be in another round if there is one.</string>
+    <string name="result_changed">Something changed since this draw. The event\'s page has the latest.</string>
+    <string name="result_drawn_again">Names were drawn again while you were here, so you have a new card.</string>
+
+    <!-- Goes into "Getting %s" and "We\'ll get %s as soon as you\'re connected". -->
+    <string name="result_this">your result</string>
+    <string name="result_title">Your result</string>
+</resources>
