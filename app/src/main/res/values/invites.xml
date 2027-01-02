@@ -1,0 +1,45 @@
+<!-- Inviting people to a private event, and asking someone to be a co-organizer. -->
+<resources>
+    <string name="invite_who">Their full name, email or phone</string>
+    <string name="invite_who_details">Type all of it. That way nobody can look through everyone\'s details.</string>
+    <string name="invite_find">Find them</string>
+    <string name="invite_finding">Looking…</string>
+    <string name="invite_nothing_typed">Type a name, an email or a phone number.</string>
+    <string name="invite_nobody">Nobody has exactly that name, email or phone. Check the spelling, or try another one.</string>
+    <string name="invite_same_name">More than one person has this name. Type their email or phone instead, so the right one gets it.</string>
+    <string name="invite_same_email">More than one person uses this email. Type their phone or full name instead, so the right one gets it.</string>
+    <string name="invite_same_phone">More than one person uses this phone number. Type their email or full name instead, so the right one gets it.</string>
+    <string name="invite_offline">You\'re offline. Try again once you\'re connected.</string>
+
+    <string name="button_invite_one">Invite</string>
+    <string name="button_ask_again">Ask again</string>
+    <!-- %s is a first name, here and below. -->
+    <string name="invite_done">%s is invited.</string>
+    <!-- %2$s is one of the reasons below. -->
+    <string name="invite_not_done">%1$s wasn\'t invited. %2$s</string>
+
+    <!-- Why an invite didn't go through. They're also right under the person's name. -->
+    <string name="invite_already">They have an invite, and they haven\'t answered it yet.</string>
+    <string name="invite_in_draw">They\'re in the draw already.</string>
+    <string name="invite_organizer">They help run this event, so they can\'t be in its draw.</string>
+    <string name="invite_closed">Joining has closed, so nobody can use an invite any more.</string>
+    <string name="invite_not_private">This event is public now, so nobody needs an invite.</string>
+    <string name="invite_event_gone">This event was removed.</string>
+    <string name="invite_not_yours">You don\'t run this event any more.</string>
+
+    <string name="invite_code">Show the QR code instead</string>
+    <string name="invite_code_details">Whoever scans it gets an invite. It changes every 10 minutes.</string>
+    <string name="invite_list">Invited</string>
+    <string name="invite_list_none">Nobody yet. You\'ll see here what people said.</string>
+    <!-- Instead of a name, for someone who scanned the event's QR code before they filled in their profile. -->
+    <string name="invite_scanned">Scanned the code</string>
+    <string name="invite_waiting">Hasn\'t answered yet</string>
+    <string name="invite_yes">Said yes</string>
+    <string name="invite_no">Said no</string>
+
+    <string name="invite_public">Everyone can join this one</string>
+    <string name="invite_public_details">It\'s a public event, so nobody needs an invite. You can show or share its QR code.</string>
+
+    <!-- What the alert says. %s is the event's name. -->
+    <string name="invite_text">You can join the draw for %s.</string>
+</resources>

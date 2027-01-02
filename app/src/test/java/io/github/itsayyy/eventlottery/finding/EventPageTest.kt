@@ -273,6 +273,17 @@ class EventPageTest {
     }
 
     @Test
+    fun comingFromInvitingPeopleTheCardTurnsOverByItself() {
+        val mine = EventPageState(Live.Here(EventDetails(swim, swim.standingOf("olga", null, noon))))
+        var timesShown = 0
+        compose.setContent {
+            EventLotteryTheme { EventPage(mine, noon, EventPageTaps({}, {}, {}, {}, {}, {}), asksForCode = true, onCodeShown = { timesShown++ }) }
+        }
+        codeOnTheCard().assertIsDisplayed()
+        assertEquals(1, timesShown)
+    }
+
+    @Test
     fun aPrivateCodeIsOnlyMadeWhenSomeoneWantsToSeeIt() {
         showToOrganizer(swim.copy(inviteOnly = true))
         assertFalse(wasAskedForACode)

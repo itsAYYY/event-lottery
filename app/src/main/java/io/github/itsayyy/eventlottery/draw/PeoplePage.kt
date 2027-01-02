@@ -133,6 +133,7 @@ private fun LazyListScope.peopleRows(
                 nameOf(entry),
                 listOf(breakableEmail(entry.email)).filter(String::isNotBlank),
                 important = everything.newsAbout(entry, tab),
+                cardName = entry.name,
                 end = if (tab == PeopleTab.Selected && canChange) {
                     { TakeBackButton(entry, takingBack, onTakeBack) }
                 } else {

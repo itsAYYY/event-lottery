@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -98,7 +99,8 @@ internal val SIDES = 20.dp
 
 /**
  * One event: its card, everything about it, and what this person can do right now. [inviteCode] is only asked for
- * while the organizer of a private event wants to show its QR code, because it makes a new one every time.
+ * while the organizer of a private event wants to show its QR code, because it makes a new one every time. With
+ * [asksForCode] the card turns over to the code by itself.
  */
 @Composable
 fun EventPage(
@@ -107,6 +109,8 @@ fun EventPage(
     taps: EventPageTaps,
     chooseSlam: (FoilWord) -> Slam = { Slam.Big },
     inviteCode: @Composable () -> ShownCode = { ShownCode.Making },
+    asksForCode: Boolean = false,
+    onCodeShown: () -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -136,6 +140,12 @@ fun EventPage(
         Box(Modifier.weight(1f)) {
             if (details != null && picture != null && words != null && turning.showsFront) {
                 val code = rememberEventCode(details, isOld, scroll, inviteCode)
+                LaunchedEffect(asksForCode, code != null) {
+                    if (asksForCode && code != null) {
+                        code.onShow()
+                        onCodeShown()
+                    }
+                }
                 OpenEvent(details, words, picture, code, scroll, cardTop, turning, chooseSlam, taps) { Comments(state.comments, now, taps.onComments) }
             } else {
                 FaceDown(state.details, isLoading = state.details == Live.Loading || details != null, cardTop, turning)

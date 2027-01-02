@@ -38,9 +38,12 @@ import io.github.itsayyy.eventlottery.parts.LocalBottomMessages
 import java.time.Clock
 import kotlinx.coroutines.launch
 
-/** Connects the event page to its data, to the phone's permissions and to the other screens. */
+/**
+ * Connects the event page to its data, to the phone's permissions and to the other screens. [asksForCode] is whether
+ * another screen sent its organizer here for the QR code.
+ */
 @Composable
-fun EventPageScreen(eventId: String, navController: NavController) {
+fun EventPageScreen(eventId: String, navController: NavController, asksForCode: Boolean = false, onCodeShown: () -> Unit = {}) {
     val model: EventPageViewModel = viewModel(factory = EventPageViewModel.factory(eventId))
     val state by model.state.collectAsStateWithLifecycle()
     val clock = remember { Clock.systemUTC() }
@@ -76,6 +79,8 @@ fun EventPageScreen(eventId: String, navController: NavController) {
             val codes: InviteCodeViewModel = viewModel(factory = InviteCodeViewModel.factory(eventId))
             codes.code.collectAsStateWithLifecycle().value
         },
+        asksForCode = asksForCode,
+        onCodeShown = onCodeShown,
         taps = EventPageTaps(
             onBack = { navController.popBackStack() },
             onEdit = { navController.navigate(EditEvent(eventId)) },
