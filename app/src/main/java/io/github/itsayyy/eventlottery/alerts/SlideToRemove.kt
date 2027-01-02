@@ -76,6 +76,7 @@ internal fun SlideToRemove(isOpen: Boolean, onOpenChange: (Boolean) -> Unit, onR
     val slide = remember { Animatable(0f) }
     var width by remember { mutableIntStateOf(0) }
     var isSliding by remember { mutableStateOf(false) }
+    val isButtonOut by remember { derivedStateOf { slide.value < 0 } }
     val isFar by remember(goneAt) { derivedStateOf { isSliding && slide.value < -goneAt } }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -113,7 +114,7 @@ internal fun SlideToRemove(isOpen: Boolean, onOpenChange: (Boolean) -> Unit, onR
             ),
     ) {
         Box(Modifier.graphicsLayer { translationX = slide.value }) { content() }
-        Box(
+        if (isButtonOut) Box(
             Modifier
                 .matchParentSize()
                 .clearAndSetSemantics {}
