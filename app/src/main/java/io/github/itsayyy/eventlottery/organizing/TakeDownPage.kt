@@ -11,11 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,17 +68,29 @@ class TakeDownTaps(
 fun TakeDownPage(state: TakeDownState, text: String, taps: TakeDownTaps) {
     val event = (state.event as? Live.Here)?.value?.takeIf { state.canTakeDown || state.isDown }
     val back = if (state.isDown) taps.onDone else taps.onBack
+    val alertPlace = remember { BringIntoViewRequester() }
+    var triesWithoutWords by remember { mutableIntStateOf(0) }
+    LaunchedEffect(triesWithoutWords) {
+        if (triesWithoutWords == 0) return@LaunchedEffect
+        // The mistake under the box has to be there first. On a small phone both can be below the button.
+        withFrameNanos { }
+        alertPlace.bringIntoView()
+    }
+    val onTakeDown = {
+        if (text.isBlank()) triesWithoutWords++
+        taps.onTakeDown()
+    }
     Page(
         title = stringResource(R.string.take_down_title),
         onBack = back,
         hero = event?.let { { Hero(it, state) } },
-        foot = if (event != null && !state.isDown) ({ Foot(state, taps) }) else null,
+        foot = if (event != null && !state.isDown) ({ Foot(state, onTakeDown) }) else null,
     ) {
         when {
             state.event !is Live.Here -> NotHereYet(state.event, stringResource(R.string.the_event), taps.onTryAgain)
             event == null -> NothingHere(stringResource(R.string.edit_not_yours), stringResource(R.string.edit_not_yours_details))
             state.isDown -> ItIsDown(event, state.told, taps.onDone)
-            else -> BeforeItIsDown(event, state, text, taps)
+            else -> BeforeItIsDown(event, state, text, alertPlace, taps)
         }
     }
 }
@@ -95,7 +114,7 @@ private fun Hero(event: Event, state: TakeDownState) {
 }
 
 @Composable
-private fun ColumnScope.BeforeItIsDown(event: Event, state: TakeDownState, text: String, taps: TakeDownTaps) {
+private fun ColumnScope.BeforeItIsDown(event: Event, state: TakeDownState, text: String, alertPlace: BringIntoViewRequester, taps: TakeDownTaps) {
     Title(stringResource(R.string.take_down_warning))
     val people = state.people
     val whoHears = when (people) {
@@ -111,17 +130,19 @@ private fun ColumnScope.BeforeItIsDown(event: Event, state: TakeDownState, text:
     )
     if (people != 0) {
         Spacer(Modifier.height(22.dp))
-        TextInput(
-            label = stringResource(R.string.take_down_text),
-            value = text,
-            onChange = taps.onType,
-            onLeave = {},
-            example = "",
-            mistake = if (state.saysNothing) stringResource(R.string.take_down_empty) else null,
-            lines = 3,
-            mostLines = 8,
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
-        )
+        Column(Modifier.bringIntoViewRequester(alertPlace)) {
+            TextInput(
+                label = stringResource(R.string.take_down_text),
+                value = text,
+                onChange = taps.onType,
+                onLeave = {},
+                example = "",
+                mistake = if (state.saysNothing) stringResource(R.string.take_down_empty) else null,
+                lines = 3,
+                mostLines = 8,
+                keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
+            )
+        }
     }
     if (state.canHandOver) QuietLink(stringResource(R.string.button_hand_over_instead), taps.onHandOver)
 }
@@ -153,7 +174,7 @@ private fun Title(text: String) = Text(
 )
 
 @Composable
-private fun Foot(state: TakeDownState, taps: TakeDownTaps) {
+private fun Foot(state: TakeDownState, onTakeDown: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (state.whyNot != null) {
             val isOffline = state.whyNot == Problem.NoConnection
@@ -166,7 +187,7 @@ private fun Foot(state: TakeDownState, taps: TakeDownTaps) {
         PageButton(
             text = stringResource(if (state.isBusy) R.string.button_taking_down else R.string.button_take_down),
             look = ButtonLook.Dark,
-            onClick = taps.onTakeDown,
+            onClick = onTakeDown,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isBusy,
         )
