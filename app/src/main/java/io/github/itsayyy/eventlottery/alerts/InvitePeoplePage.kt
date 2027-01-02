@@ -102,6 +102,7 @@ private fun LazyListScope.invited(invites: List<Invite>, busyWith: String?, canA
             PersonRow(
                 invite.name.ifBlank { stringResource(R.string.invite_scanned) },
                 listOf(stringResource(invite.status.words)),
+                cardName = invite.name,
                 end = if (isAskable) {
                     {
                         PersonButton(R.string.button_ask_again, ButtonLook.BlueOutline, isWorking = busyWith == invite.userId, isBusy = busyWith != null) {
