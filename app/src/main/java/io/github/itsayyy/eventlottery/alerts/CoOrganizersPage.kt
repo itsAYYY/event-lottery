@@ -100,6 +100,7 @@ private fun HelperRow(helper: Helper, busyWith: String?, taps: CoOrganizerTaps) 
     PersonRow(
         person.name.ifBlank { stringResource(R.string.people_no_name) },
         listOf(stringResource(words)),
+        cardName = person.name,
         end = {
             PersonButton(button, ButtonLook.BlueOutline, isWorking = busyWith == person.userId, isBusy = busyWith != null, onClick = onClick)
         },
