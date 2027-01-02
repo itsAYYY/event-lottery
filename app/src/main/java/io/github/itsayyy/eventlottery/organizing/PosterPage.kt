@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -122,7 +124,7 @@ fun PosterPage(state: PosterState, card: CardFace, taps: PosterTaps, onUsed: () 
     Column(Modifier.fillMaxSize().background(Lottery.colors.page).statusBarsPadding()) {
         TitleBar(stringResource(if (isKept) R.string.poster_yours else R.string.poster_title), taps.onBack) {
             if (isKept) {
-                TextButton(taps.onRemove, enabled = !state.isBusy) {
+                TextButton(taps.onRemove, enabled = !state.isBusy, contentPadding = PaddingValues(horizontal = 12.dp)) {
                     Text(stringResource(R.string.button_remove_it), color = Lottery.colors.blueText, style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -141,7 +143,8 @@ fun PosterPage(state: PosterState, card: CardFace, taps: PosterTaps, onUsed: () 
             // They keep their room once the poster is on the event, so the card doesn't change its size.
             if (onCard != null) Controls(onCard, hasLargeText, taps, Modifier.shownWhen(!isKept))
             if (onCard == null || isKept) Hint(if (isKept) R.string.poster_kept else R.string.poster_none, Modifier.padding(horizontal = PageSides))
-            BottomMessageArea(Modifier.align(Alignment.BottomCenter), isAboveFoot = true)
+            // Takes no room of its own, so the card stays where it is when a message comes up.
+            Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom, unbounded = true)) { BottomMessageArea(isAboveFoot = true) }
         }
         Foot(state, onCard, hasLargeText, taps)
     }
@@ -154,7 +157,7 @@ private fun TitleBar(title: String, onBack: () -> Unit, end: @Composable () -> U
     // The same as on every other page: titles are big already, so they only grow a little with the phone's text size.
     val growth = LocalDensity.current.fontScale.let { minOf(it, 1.25f) / it }
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp, start = PageSides - 10.dp, end = PageSides - 10.dp).height(48.dp),
+        Modifier.fillMaxWidth().padding(top = 4.dp, start = PageSides - 10.dp, end = PageSides - 10.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LineIcon(stringResource(R.string.back), onBack, Modifier.padding(end = 6.dp), BackArrow, ink = Lottery.colors.text)

@@ -120,8 +120,10 @@ class PosterPageTest {
         compose.setContent { EventLotteryTheme { PosterPage(state, card, taps, onUsed = { timesDone++ }) } }
         compose.waitForIdle()
         assertEquals(0, timesDone)
-        state = PosterState(placing.copy(isKept = true), timesUsed = 1)
+        compose.runOnIdle { state = PosterState(placing.copy(isKept = true), timesUsed = 1) }
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
         assertEquals(1, timesDone)
     }
 
