@@ -1,7 +1,9 @@
 package io.github.itsayyy.eventlottery.finding
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.profile.SignIn
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -10,6 +12,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -23,9 +26,14 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class SearchViewModelTest {
+    private var signInsAgain = 0
+
     @Before
     fun useTheTestsOwnTime() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -33,9 +41,22 @@ class SearchViewModelTest {
     fun stopUsingIt() = Dispatchers.resetMain()
 
     /** The screen's ViewModel, with somebody looking at the screen. */
-    private fun TestScope.search(events: Flow<Live<List<Event>>>, zone: ZoneId = ZoneOffset.UTC): SearchViewModel {
-        val myEntries = flowOf(Live.Here(listOf(Entry("ana", "swim"))))
-        val model = SearchViewModel(events, myEntries, clockFrom(noon).minutes(), zone)
+    private fun TestScope.search(
+        events: Flow<Live<List<Event>>>,
+        zone: ZoneId = ZoneOffset.UTC,
+        signIn: Flow<SignIn> = flowOf(SignIn.Done("ana")),
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): SearchViewModel {
+        val model = SearchViewModel(
+            publicEvents = events,
+            myEntries = flowOf(Live.Here(listOf(Entry("ana", "swim")))),
+            minutes = clockFrom(noon).minutes(),
+            signIn = signIn,
+            signInAgain = { signInsAgain++ },
+            zone = zone,
+            poster = { flowOf(Live.Here(null)) },
+            saved = saved,
+        )
         backgroundScope.launch { model.results.collect {} }
         runCurrent()
         return model
@@ -63,6 +84,49 @@ class SearchViewModelTest {
     @Test
     fun eventsSomeoneJoinedAreMarked() = runTest {
         assertEquals(listOf(ListedEvent(openEvent("swim"), isInDraw = true)), search(flowOf(Live.Here(listOf(openEvent("swim"))))).found())
+    }
+
+    @Test
+    fun someonesOwnEventsAreMarked() = runTest {
+        val found = search(flowOf(Live.Here(listOf(openEvent("chess").copy(ownerId = "ana")))), signIn = flowOf(SignIn.Done("ana"))).found()
+        assertEquals(listOf(OrganizerRole.Owner), found.map { it.role })
+    }
+
+    @Test
+    fun clearingBringsEverythingBack() = runTest {
+        val full = openEvent("full").copy(waitingListLimit = 5, waitingCount = 5)
+        val model = search(flowOf(Live.Here(listOf(full, openEvent("swim")))))
+        model.type("tennis")
+        model.filterBy(Filters(stillHasRoom = true))
+        model.clear()
+        runCurrent()
+        assertEquals("", model.typed.value)
+        assertEquals(Filters(), model.filters.value)
+        assertEquals(listOf("full", "swim"), model.found().map { it.event.id })
+    }
+
+    @Test
+    fun whatSomeoneTypedAndChoseSurvivesWhenThePhoneClosesTheApp() = runTest {
+        val saved = SavedStateHandle()
+        search(flowOf(Live.Here(emptyList())), saved = saved).run {
+            type("chess")
+            filterBy(Filters(daysFree = setOf(DayOfWeek.FRIDAY)))
+        }
+        val model = search(flowOf(Live.Here(emptyList())), saved = SavedStateHandle(saved.keys().associateWith { saved[it] }))
+        assertEquals("chess", model.typed.value)
+        assertEquals(Filters(daysFree = setOf(DayOfWeek.FRIDAY)), model.filters.value)
+    }
+
+    @Test
+    fun withoutAnIdForThePhoneItSaysWhyAndTriesAgain() = runTest {
+        val signIn = MutableStateFlow<SignIn>(SignIn.Failed(SignIn.Reason.NoConnection))
+        val model = search(flowOf(Live.Here(listOf(openEvent("swim")))), signIn = signIn)
+        assertEquals(Live.Failed(Problem.NoConnection), model.results.value)
+        model.tryAgain()
+        assertEquals(1, signInsAgain)
+        signIn.value = SignIn.Done("ana")
+        runCurrent()
+        assertEquals(listOf("swim"), model.found().map { it.event.id })
     }
 
     @Test

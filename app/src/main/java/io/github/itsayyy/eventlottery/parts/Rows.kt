@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -115,7 +116,10 @@ fun Notice(text: String, modifier: Modifier = Modifier, button: String? = null, 
     }
 }
 
-/** An event in a list: its small card, and whatever goes next to it. A removed event's card [isGone] and grey. */
+/**
+ * An event in a list: its small card, and whatever goes next to it. A removed event's card [isGone] and grey. Screen
+ * readers skip the card, so say what's on it next to it.
+ */
 @Composable
 fun EventRow(
     face: CardFace,
@@ -126,7 +130,7 @@ fun EventRow(
 ) {
     WithEnd(end, underneathFrom = CARD_WIDTH + CARD_GAP, modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            EventCard(face, CARD_WIDTH, if (isGone) Modifier.grey() else Modifier)
+            Box(Modifier.clearAndSetSemantics {}) { EventCard(face, CARD_WIDTH, if (isGone) Modifier.grey() else Modifier) }
             Column(Modifier.weight(1f, fill = false)) { words() }
         }
     }

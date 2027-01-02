@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.finding
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -71,6 +72,8 @@ import io.github.itsayyy.eventlottery.card.EventCard
 import io.github.itsayyy.eventlottery.card.FoilWord
 import io.github.itsayyy.eventlottery.card.rememberCardLight
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Registration
+import io.github.itsayyy.eventlottery.data.registrationAt
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
 import kotlin.math.max
@@ -409,17 +412,29 @@ private fun Modifier.onlyWidth() = alpha(0f).clearAndSetSemantics {}.layout { me
 
 /** One card below the hand, with its name and how much time there is. */
 @Composable
-private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: PosterFor, onOpen: (String) -> Unit) {
-    val event = listed.event
-    val timeLeft = timeLeft(now, event.registrationClosesAt.toDate().toInstant()).text()
-    val status = when {
-        listed.outcome != null -> CellStatus(outcomeText(listed.outcome), CellStatus.Look.AboutTheDraw)
-        listed.isInDraw -> CellStatus(stringResource(R.string.event_in_draw), CellStatus.Look.AboutTheDraw)
-        listed.role == OrganizerRole.Owner -> CellStatus(stringResource(R.string.event_yours), CellStatus.Look.Bold)
-        listed.role == OrganizerRole.CoOrganizer -> CellStatus(stringResource(R.string.whats_on_co_organizer), CellStatus.Look.Bold)
-        else -> CellStatus(stringResource(R.string.whats_on_spots_time, spotsText(event.spots), timeLeft.onOneLine()))
-    }
-    EventCell(event, width, listed.foil, status, posterFor, onOpen)
+private fun SmallCard(listed: ListedEvent, width: Dp, now: Instant, posterFor: PosterFor, onOpen: (String) -> Unit) =
+    EventCell(listed.event, width, listed.foil, listed.status(now, R.string.whats_on_spots_time), posterFor, onOpen)
+
+/** Where someone stands with an event in a list, or else whether they can join it. [spotsAndTime] is for when they can. */
+@Composable
+internal fun ListedEvent.status(now: Instant, @StringRes spotsAndTime: Int): CellStatus = when {
+    outcome != null -> CellStatus(outcomeText(outcome), CellStatus.Look.AboutTheDraw)
+    isInDraw -> CellStatus(stringResource(R.string.event_in_draw), CellStatus.Look.AboutTheDraw)
+    role == OrganizerRole.Owner -> CellStatus(stringResource(R.string.event_yours), CellStatus.Look.Bold)
+    role == OrganizerRole.CoOrganizer -> CellStatus(stringResource(R.string.whats_on_co_organizer), CellStatus.Look.Bold)
+    else -> CellStatus(
+        when (event.registrationAt(now)) {
+            Registration.Full -> stringResource(R.string.event_full)
+            Registration.NotOpenYet -> {
+                val opens = event.registrationOpensAt.toDate().toInstant()
+                stringResource(R.string.event_soon, opens.shortDayText(now).onOneLine())
+            }
+            Registration.Open, Registration.Closed -> {
+                val timeLeft = timeLeft(now, event.registrationClosesAt.toDate().toInstant()).text()
+                stringResource(spotsAndTime, spotsText(event.spots), timeLeft.onOneLine())
+            }
+        },
+    )
 }
 
 @Composable

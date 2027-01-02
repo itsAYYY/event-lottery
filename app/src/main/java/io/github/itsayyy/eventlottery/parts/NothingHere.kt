@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CardBack
@@ -37,7 +38,8 @@ import io.github.itsayyy.eventlottery.theme.Lottery
 
 /**
  * Two face-down cards with a few words under them, for a page that has nothing to show: still loading, broken,
- * offline or empty. It looks the same everywhere. The cards lift and fall while something [isBusy].
+ * offline or empty. It looks the same everywhere. The cards lift and fall while something [isBusy]. Where there's less
+ * room, [cardWidth] makes them smaller, and null leaves them out.
  */
 @Composable
 fun NothingHere(
@@ -46,19 +48,22 @@ fun NothingHere(
     button: String? = null,
     onButton: () -> Unit = {},
     isBusy: Boolean = false,
+    cardWidth: Dp? = CARD,
 ) {
     val moves = isBusy && remember { ValueAnimator.areAnimatorsEnabled() }
     Column(
         Modifier.fillMaxWidth().padding(top = 28.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(if (moves) Modifier.liftedWhileBusy() else Modifier) {
-            CardBack(CARD, Modifier.graphicsLayer { rotationZ = -7f })
-            CardBack(CARD, Modifier.graphicsLayer { rotationZ = 5f })
+        if (cardWidth != null) {
+            Box((if (moves) Modifier.liftedWhileBusy() else Modifier).padding(bottom = 26.dp)) {
+                CardBack(cardWidth, Modifier.graphicsLayer { rotationZ = -7f })
+                CardBack(cardWidth, Modifier.graphicsLayer { rotationZ = 5f })
+            }
         }
         Text(
             title,
-            Modifier.padding(top = 26.dp).semantics { heading() },
+            Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
             textAlign = TextAlign.Center,
         )

@@ -17,7 +17,7 @@ import io.github.itsayyy.eventlottery.navigation.WhatsOn
 /** Finding events and joining their draws. */
 fun NavGraphBuilder.findingScreens(navController: NavController) {
     composable<WhatsOn> { WhatsOnScreen(navController) }
-    composable<Search> { Placeholder("Search") }
+    composable<Search> { SearchScreen(navController) }
     composable<ScanCode> { Placeholder("Scan a code") }
     composable<EventPage> { entry ->
         val asksForCode by entry.savedStateHandle.getStateFlow(ASKS_FOR_CODE, false).collectAsStateWithLifecycle()

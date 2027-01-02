@@ -14,12 +14,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.theme.Lottery
 
-/** Narrows a list down while it's on, like "Waiting on the draw". It's blue then. */
+/**
+ * Narrows a list down while it's on, like "Waiting on the draw". It's blue then. When [text] is too short to mean
+ * anything by itself, like an M for Monday, [spokenAs] is what a screen reader says. [sides] is the room next to it.
+ */
 @Composable
-fun Chip(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun Chip(
+    text: String,
+    isOn: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    spokenAs: String? = null,
+    sides: Dp = 16.dp,
+) {
     val colors = Lottery.colors
     val shape = Lottery.shapes.field
     Box(
@@ -28,8 +41,9 @@ fun Chip(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Mod
             .background(if (isOn) colors.blueButton else colors.raised)
             .border(1.5.dp, if (isOn) colors.blueButton else colors.line, shape)
             .toggleable(isOn, role = Role.Checkbox, onValueChange = onChange)
+            .then(if (spokenAs == null) Modifier else Modifier.semantics { contentDescription = spokenAs })
             .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = sides, vertical = 8.dp),
         Alignment.Center,
     ) {
         Text(text, color = if (isOn) colors.onBlueButton else colors.text, style = MaterialTheme.typography.labelLarge)

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -74,14 +75,17 @@ internal fun GridRow(modifier: Modifier = Modifier, cells: @Composable RowScope.
 /** What's printed on an event's card. Null while its poster is on the way. */
 @Composable
 internal fun faceOf(event: Event, foil: FoilWord?, sharpness: PosterSharpness, posterFor: PosterFor): CardFace? {
-    val drawn = CardPicture.Spade(event.dayText(), event.timeText(), SpadePosition.forEvent(event.id))
     val poster = if (event.hasPoster) posterFor(event.id, sharpness) else Live.Here(null)
     if (poster == Live.Loading) return null
     // A poster that won't load is no reason to hide the event.
-    return CardFace(event.name, event.spots, (poster as? Live.Here)?.value ?: drawn, foil)
+    return (poster as? Live.Here)?.value?.let { CardFace(event.name, event.spots, it, foil) } ?: faceWithoutPoster(event, foil)
 }
 
-/** The words under a small card, about where someone stands or how long there is. */
+@Composable
+internal fun faceWithoutPoster(event: Event, foil: FoilWord?) =
+    CardFace(event.name, event.spots, CardPicture.Spade(event.dayText(), event.timeText(), SpadePosition.forEvent(event.id)), foil)
+
+/** The words with a small card, about where someone stands or how long there is. */
 internal data class CellStatus(val text: String, val look: Look = Look.Quiet) {
     enum class Look {
         Quiet,
@@ -130,10 +134,10 @@ internal fun FaceDownCell(event: Event, width: Dp, status: CellStatus, onTurn: (
     }
 
 @Composable
-private fun StatusLine(status: CellStatus) = Text(
+internal fun StatusLine(status: CellStatus, style: TextStyle = MaterialTheme.typography.bodySmall) = Text(
     status.text,
     color = if (status.look == CellStatus.Look.AboutTheDraw) Lottery.colors.burgundyText else Lottery.colors.quietText,
-    style = MaterialTheme.typography.bodySmall,
+    style = style,
     fontWeight = if (status.look == CellStatus.Look.Quiet) null else FontWeight.Bold,
 )
 

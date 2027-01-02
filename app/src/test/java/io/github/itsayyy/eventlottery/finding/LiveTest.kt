@@ -82,6 +82,21 @@ class LiveTest {
     }
 
     @Test
+    fun loadingAgainIsOnlyShownWhenThereWasNothing() = runTest {
+        val here = Live.Here("swim")
+        val failed = Live.Failed(Problem.SomethingElse)
+        val seen = flowOf(Live.Loading, failed, Live.Loading, here, Live.Loading, here, failed, Live.Loading).withoutLoadingAgain().toList()
+        assertEquals(listOf(Live.Loading, failed, Live.Loading, here, here, failed, Live.Loading), seen)
+    }
+
+    @Test
+    fun whatWasThereIsStillKnownWhenAScreenComesBack() = runTest {
+        val events = flowOf(Live.Loading, Live.Here("swim")).withoutLoadingAgain()
+        events.toList()
+        assertEquals(listOf(Live.Here("swim")), events.toList())
+    }
+
+    @Test
     fun aMistakeInTheAppIsNotHidden() {
         assertThrows(IllegalStateException::class.java) {
             runTest { flow<Answer<String>> { error("A bug") }.asLive().toList() }
