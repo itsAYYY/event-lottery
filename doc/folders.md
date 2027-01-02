@@ -23,9 +23,9 @@ These are shared by all of them:
 
 ## Building a screen
 
-1. Find it in `navigation/Routes.kt`. Every planned screen is already there.
-2. In its folder's `Screens.kt` file, replace the `Placeholder` with the real screen.
-3. Open other screens with `navController.navigate(EventPage(eventId))`. This works even when the other screen is still a placeholder.
+1. Give it a route in `navigation/Routes.kt`.
+2. In its folder's `Screens.kt` file, connect that route to the screen.
+3. Open other screens with `navController.navigate(EventPage(eventId))`.
 4. Put it in a `Page` or `ListPage`. They keep it clear of the floating bar, the keyboard and the phone's own bars.
 5. Take pictures of it on every `Phone` in the tests, and call `assertTextFits` to find words that are cut off.
 

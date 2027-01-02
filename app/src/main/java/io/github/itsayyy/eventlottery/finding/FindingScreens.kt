@@ -9,7 +9,6 @@ import androidx.navigation.toRoute
 import io.github.itsayyy.eventlottery.navigation.EventPage
 import io.github.itsayyy.eventlottery.navigation.HowTheLotteryWorks
 import io.github.itsayyy.eventlottery.navigation.Mine
-import io.github.itsayyy.eventlottery.navigation.Placeholder
 import io.github.itsayyy.eventlottery.navigation.ScanCode
 import io.github.itsayyy.eventlottery.navigation.Search
 import io.github.itsayyy.eventlottery.navigation.WhatsOn
@@ -24,7 +23,7 @@ fun NavGraphBuilder.findingScreens(navController: NavController) {
         EventPageScreen(entry.toRoute<EventPage>().eventId, navController, asksForCode, onCodeShown = { entry.savedStateHandle[ASKS_FOR_CODE] = false })
     }
     composable<Mine> { MineScreen(navController) }
-    composable<HowTheLotteryWorks> { Placeholder("How the lottery works") }
+    composable<HowTheLotteryWorks> { HowItWorksScreen(it.toRoute<HowTheLotteryWorks>().eventId, navController) }
 }
 
 private const val ASKS_FOR_CODE = "asks for code"
