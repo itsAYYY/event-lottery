@@ -1,9 +1,11 @@
 package io.github.itsayyy.eventlottery.alerts
 
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
+import com.google.firebase.firestore.toObjects
 import io.github.itsayyy.eventlottery.data.AlertKind
 import io.github.itsayyy.eventlottery.data.AlertLogLine
 import io.github.itsayyy.eventlottery.data.Audience
@@ -15,10 +17,13 @@ import io.github.itsayyy.eventlottery.data.InviteStatus
 import io.github.itsayyy.eventlottery.data.Profile
 import io.github.itsayyy.eventlottery.data.Registration
 import io.github.itsayyy.eventlottery.data.registrationAt
+import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.finding.problem
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import java.time.Clock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
@@ -79,6 +84,10 @@ class InviteRepository(
     } catch (failure: FirebaseFirestoreException) {
         PeopleSearch.Failed(failure.problem)
     }
+
+    /** Everyone an event's organizers invited or asked to help, answered or not, with the newest first. */
+    fun invitesTo(eventId: String): Flow<Live<List<Invite>>> =
+        database.invites(eventId).orderBy("invitedAt", Query.Direction.DESCENDING).live { it.toObjects<Invite>() }
 
     /**
      * Invites someone to the waiting list of a private event, and tells them with [text]. Both are saved at
