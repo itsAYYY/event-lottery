@@ -51,7 +51,7 @@ sealed interface Standing {
 /** [entry] is null for someone who isn't in the draw. */
 fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = when {
     removed -> Standing.Removed
-    userId in organizerIds -> organizerStanding(userId)
+    userId in organizerIds -> organizerStanding(if (userId == ownerId) OrganizerRole.Owner else OrganizerRole.CoOrganizer)
     entry == null -> Standing.NotIn(registrationAt(now))
     faceDownResult(entry, now) != null -> Standing.ResultReady
     else -> when (entry.status) {
@@ -67,9 +67,7 @@ fun Event.standingOf(userId: String, entry: Entry?, now: Instant): Standing = wh
     }
 }
 
-private fun Event.organizerStanding(userId: String): Standing.Organizer {
-    val role = if (userId == ownerId) OrganizerRole.Owner else OrganizerRole.CoOrganizer
-    return Standing.Organizer(role, canTakeDown = role == OrganizerRole.Owner || (ownerLeft && organizerIds.size == 1))
-}
+internal fun Event.organizerStanding(role: OrganizerRole) =
+    Standing.Organizer(role, canTakeDown = role == OrganizerRole.Owner || (ownerLeft && organizerIds.size == 1))
 
 private fun Event.deadlineOf(entry: Entry): Instant = checkNotNull(answerDeadline(entry)) { "Picked without a time" }

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.lerp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.theme.Lottery
 
@@ -41,7 +42,7 @@ fun EventCard(
     cornerStrength: () -> Float = { 1f },
 ) {
     val unit = width / CARD_WIDTH
-    CardSurface(face, unit, DpSize(width, unit * CARD_HEIGHT), wholePoster = false, light, modifier, cornerStrength)
+    CardSurface(face, unit, DpSize(width, unit * CARD_HEIGHT), wholePoster = 0f, light, modifier, cornerStrength)
 }
 
 /**
@@ -55,7 +56,15 @@ fun WholePosterCard(
     size: DpSize,
     modifier: Modifier = Modifier,
     light: CardLight = rememberCardLight(),
-) = CardSurface(face, unit, size, wholePoster = true, light, modifier)
+) = CardSurface(face, unit, size, wholePoster = 1f, light, modifier)
+
+/**
+ * A card on its way from its own shape to the poster's, or back. At an [openness] of 0 it looks like an [EventCard], and
+ * at 1 like a [WholePosterCard] of this [size].
+ */
+@Composable
+internal fun OpeningCard(face: CardFace, unit: Dp, size: DpSize, openness: Float, modifier: Modifier = Modifier) =
+    CardSurface(face, unit, lerp(DpSize(unit * CARD_WIDTH, unit * CARD_HEIGHT), size, openness), openness, rememberCardLight(), modifier)
 
 /** The biggest card with a poster of these proportions that fits in [room], border included. */
 fun wholePosterSize(posterWidth: Int, posterHeight: Int, unit: Dp, room: DpSize): DpSize {
@@ -70,7 +79,7 @@ private fun CardSurface(
     face: CardFace,
     unit: Dp,
     size: DpSize,
-    wholePoster: Boolean,
+    wholePoster: Float,
     light: CardLight,
     modifier: Modifier,
     cornerStrength: () -> Float = { 1f },

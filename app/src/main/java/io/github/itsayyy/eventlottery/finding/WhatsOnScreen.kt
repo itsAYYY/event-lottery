@@ -35,8 +35,13 @@ import java.time.Clock
 
 /** Connects the events list to its data, to the questions before joining and to the other screens. */
 @Composable
-fun WhatsOnScreen(navController: NavController, model: WhatsOnViewModel = viewModel(factory = WhatsOnViewModel.Factory)) {
+fun WhatsOnScreen(
+    navController: NavController,
+    model: WhatsOnViewModel = viewModel(factory = WhatsOnViewModel.Factory),
+    flownOff: () -> Float = { 0f },
+) {
     val state by model.state.collectAsStateWithLifecycle()
+    val cards = LocalOpenableCards.current
     val clock = remember { Clock.systemUTC() }
     val now by remember { clock.minutes() }.collectAsStateWithLifecycle(clock.instant())
     val context = LocalContext.current
@@ -96,7 +101,10 @@ fun WhatsOnScreen(navController: NavController, model: WhatsOnViewModel = viewMo
                 onSearch = { navController.navigate(Search) },
                 onScan = { navController.navigate(ScanCode) },
                 onCreate = { navController.navigate(CreateEvent) },
-                onOpen = { navController.navigate(EventPage(it)) },
+                onOpen = {
+                    cards.open(it)
+                    navController.navigate(EventPage(it))
+                },
                 onTurnCard = { navController.navigate(Result(it)) },
                 onJoin = join,
                 onLeave = { event ->
@@ -117,6 +125,7 @@ fun WhatsOnScreen(navController: NavController, model: WhatsOnViewModel = viewMo
                 remember(eventId, sharpness) { model.posters.of(eventId, sharpness) }.collectAsStateWithLifecycle().value
             },
             chooseSlam = { if (firstJoin.isNow()) Slam.Grand else Slam.Big },
+            flownOff = flownOff,
         )
         BottomMessageArea(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 86.dp))
     }

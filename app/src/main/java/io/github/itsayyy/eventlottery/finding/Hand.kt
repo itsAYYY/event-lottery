@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_HEIGHT
 import io.github.itsayyy.eventlottery.card.CARD_WIDTH
@@ -63,7 +64,7 @@ private const val IN_SIGHT = 2.4f
  * Tapping the front one calls [onOpen].
  *
  * It fits itself into the height it gets. [slam] is what the front card is doing, because the ones next to it
- * jump when it comes down.
+ * jump when it comes down. [flownOff] is how far they are on their way out of sight, from 0 to 1.
  */
 @Composable
 internal fun Hand(
@@ -73,6 +74,7 @@ internal fun Hand(
     onOpen: (Int) -> Unit,
     slam: SlamState?,
     modifier: Modifier = Modifier,
+    flownOff: () -> Float = { 0f },
     card: @Composable (index: Int, size: DpSize) -> Unit,
 ) = BoxWithConstraints(modifier) {
     val scale = (maxHeight / HAND_HEIGHT).coerceAtMost(1f)
@@ -112,7 +114,7 @@ internal fun Hand(
                     val isFront = index == front
                     Box(
                         Modifier
-                            .heldAt(distance = { index - position.value }, scale, slam)
+                            .heldAt(distance = { index - position.value }, scale, slam, flownOff)
                             .clickable(
                                 remember { MutableInteractionSource() },
                                 indication = null,
@@ -129,7 +131,7 @@ internal fun Hand(
 }
 
 /** Fans the cards out around a point below them, like fingers holding them. [distance] is 0 for the front one. */
-private fun Modifier.heldAt(distance: () -> Float, scale: Float, slam: SlamState?) = layout { measurable, constraints ->
+private fun Modifier.heldAt(distance: () -> Float, scale: Float, slam: SlamState?, flownOff: () -> Float) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     layout(placeable.width, placeable.height) {
         val away = distance()
@@ -143,6 +145,11 @@ private fun Modifier.heldAt(distance: () -> Float, scale: Float, slam: SlamState
             scaleX = 1 - 0.1f * abs(away).coerceAtMost(1f)
             scaleY = scaleX
             transformOrigin = TransformOrigin(0.5f, 1.3f)
+            if (abs(away) >= 0.5f) {
+                val share = flownOff()
+                translationX = lerp(translationX, side * (230.dp + 92.dp * abs(away)).toPx(), share)
+                rotationZ = lerp(rotationZ, 20 * away, share)
+            }
         }
     }
 }

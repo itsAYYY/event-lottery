@@ -96,6 +96,17 @@ class StandingTest {
     }
 
     @Test
+    fun whatAListKnowsIsTheSameAsWhatThePageWorksOut() {
+        fun fromList(event: Event, entry: Entry?, person: String) =
+            (listed(Live.Here(listOf(event)), Live.Here(listOfNotNull(entry)), noon, person) as Live.Here).value.single().details(noon).standing
+        val joined = waiting.copy(eventId = open.id)
+        assertEquals(open.standingOf("ben", null, noon), fromList(open, null, "ben"))
+        assertEquals(open.standingOfAna(joined), fromList(open, joined, "ana"))
+        assertEquals(drawn.standingOfAna(picked), fromList(drawn, picked.copy(eventId = drawn.id), "ana"))
+        assertEquals(open.standingOf("olga", null, noon), fromList(open, null, "olga"))
+    }
+
+    @Test
     fun aRemovedEventIsRemovedForEveryone() {
         val removed = open.copy(removed = true)
         assertEquals(Standing.Removed, removed.standingOfAna(waiting))

@@ -79,7 +79,7 @@ class WhatsOnViewModel(
                 listed(events, entries, now, me).map { all -> all.filter { it.belongsAt(now) } }
             }
         }
-    }
+    }.withoutLoadingAgain()
 
     val state: StateFlow<WhatsOnState> =
         combine(events, actions.action, actingOn, signIn, unfinished) { events, action, actingOn, signIn, unfinished ->

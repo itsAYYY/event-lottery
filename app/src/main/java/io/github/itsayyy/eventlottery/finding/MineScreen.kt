@@ -17,13 +17,17 @@ import java.time.Clock
 fun MineScreen(navController: NavController) {
     val model: MineViewModel = viewModel(factory = MineViewModel.Factory)
     val state by model.state.collectAsStateWithLifecycle()
+    val cards = LocalOpenableCards.current
     val clock = remember { Clock.systemUTC() }
     val now by remember { clock.minutes() }.collectAsStateWithLifecycle(clock.instant())
     MinePage(
         state = state,
         now = now,
         taps = MineTaps(
-            onOpen = { navController.navigate(EventPage(it)) },
+            onOpen = {
+                cards.open(it)
+                navController.navigate(EventPage(it))
+            },
             onTurnCard = { navController.navigate(Result(it)) },
             onCreate = { navController.navigate(CreateEvent) },
             onSeeWhatsOn = { navController.popBackStack(WhatsOn, inclusive = false) },

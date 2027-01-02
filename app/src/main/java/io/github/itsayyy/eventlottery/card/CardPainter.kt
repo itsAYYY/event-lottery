@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,11 +54,11 @@ internal class CardPainter(
     private val scope: CacheDrawScope,
     /** The size of one card unit in pixels. */
     private val unit: Float,
-    /** Shows the whole poster and nothing else, on a card that has the poster's shape. */
-    private val wholePoster: Boolean = false,
+    /** From 0 for the poster as the organizer placed it, to 1 for all of it and nothing else. The card needs the poster's shape then. */
+    private val wholePoster: Float = 0f,
 ) {
     private val isFoil = face.foil != null
-    private val showsCorners = face.showsCorners && !wholePoster
+    private val showsCorners = face.showsCorners && wholePoster < 1f
     private val card = Rect(Offset.Zero, scope.size)
     private val cardOutline = roundRect(card, CORNER_RADIUS)
     private val pictureArea = Rect(BORDER * unit, BORDER * unit, card.width - BORDER * unit, card.height - BORDER * unit)
@@ -82,7 +84,7 @@ internal class CardPainter(
         if (isFoil && lightStrength > 0f) paintLight(lightPosition, lightStrength)
         // The words, corners and foil edges go on after the light, so it never covers them.
         words.forEach { drawText(it.layout, topLeft = it.topLeft) }
-        corner?.let { faded(cornerStrength) { paintCorners(it) } }
+        corner?.let { faded(cornerStrength * (1 - wholePoster)) { paintCorners(it) } }
         foilEdges?.let { drawPath(it, CardColors.onFoil) }
     }
 
@@ -111,22 +113,14 @@ internal class CardPainter(
 
     private fun DrawScope.paintPoster(poster: CardPicture.Poster) {
         val image = poster.image
-        if (wholePoster) {
-            return drawImage(
-                image = image,
-                dstOffset = IntOffset(pictureArea.left.roundToInt(), pictureArea.top.roundToInt()),
-                dstSize = IntSize(pictureArea.width.roundToInt(), pictureArea.height.roundToInt()),
-                filterQuality = FilterQuality.Medium,
-            )
+        val placed = poster.placement.rectFor(image.width.toFloat(), image.height.toFloat(), poster.corners).let {
+            Rect(pictureArea.topLeft + Offset(it.left, it.top) * unit, Size(it.width, it.height) * unit)
         }
-        val rect = poster.placement.rectFor(image.width.toFloat(), image.height.toFloat(), poster.corners)
+        val rect = lerp(placed, pictureArea, wholePoster)
         drawImage(
             image = image,
-            dstOffset = IntOffset(
-                (pictureArea.left + rect.left * unit).roundToInt(),
-                (pictureArea.top + rect.top * unit).roundToInt(),
-            ),
-            dstSize = IntSize((rect.width * unit).roundToInt(), (rect.height * unit).roundToInt()),
+            dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()),
+            dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt()),
             filterQuality = FilterQuality.Medium,
         )
     }

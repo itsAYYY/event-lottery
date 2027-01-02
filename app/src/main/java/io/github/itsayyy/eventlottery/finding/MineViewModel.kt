@@ -51,7 +51,7 @@ class MineViewModel(
         signIn.whenSignedIn { me ->
             combine(loadHistory(), eventsRunBy(me), minutes) { joined, running, now -> together(joined, running, me, now) }
         }
-    }
+    }.withoutLoadingAgain()
 
     val state: StateFlow<MineState> = combine(cards, onlyWaiting, ::MineState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), MineState())

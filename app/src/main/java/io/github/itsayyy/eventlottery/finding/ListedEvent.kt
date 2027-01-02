@@ -3,6 +3,8 @@ package io.github.itsayyy.eventlottery.finding
 import io.github.itsayyy.eventlottery.card.FoilWord
 import io.github.itsayyy.eventlottery.data.Entry
 import io.github.itsayyy.eventlottery.data.Event
+import io.github.itsayyy.eventlottery.data.Registration
+import io.github.itsayyy.eventlottery.data.registrationAt
 import java.time.Instant
 
 /** An event in a list, whether the person looking is in its draw, and what they do when they help run it. */
@@ -42,3 +44,14 @@ private fun Event.roleOf(person: String?): OrganizerRole? = when (person) {
     in organizerIds -> OrganizerRole.CoOrganizer
     else -> null
 }
+
+/** What the event's page can show of it, before it has looked anything up itself. */
+fun ListedEvent.details(now: Instant) = EventDetails(
+    event,
+    when {
+        role != null -> event.organizerStanding(role)
+        outcome != null -> outcome
+        isInDraw -> Standing.InDraw(canComeBack = event.registrationAt(now) == Registration.Open)
+        else -> Standing.NotIn(event.registrationAt(now))
+    },
+)

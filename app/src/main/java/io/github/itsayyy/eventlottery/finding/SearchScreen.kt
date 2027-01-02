@@ -16,6 +16,7 @@ fun SearchScreen(navController: NavController) {
     val results by model.results.collectAsStateWithLifecycle()
     val typed by model.typed.collectAsStateWithLifecycle()
     val filters by model.filters.collectAsStateWithLifecycle()
+    val cards = LocalOpenableCards.current
     val clock = remember { Clock.systemUTC() }
     val now by remember { clock.minutes() }.collectAsStateWithLifecycle(clock.instant())
     SearchPage(
@@ -26,7 +27,10 @@ fun SearchScreen(navController: NavController) {
             onType = model::type,
             onFilter = model::filterBy,
             onClear = model::clear,
-            onOpen = { navController.navigate(EventPage(it)) },
+            onOpen = {
+                cards.open(it)
+                navController.navigate(EventPage(it))
+            },
             onTryAgain = model::tryAgain,
         ),
         posterFor = { eventId, sharpness ->
