@@ -28,6 +28,9 @@ const val CARD_HEIGHT = 35.4f
  *
  * With a word in [CardFace.foil], the card turns to foil and [light] shines on it wherever they touch.
  * Pass your own light to call [CardLight.sweep] right after joining.
+ *
+ * [cornerStrength] goes from 1 down to 0, where the corners are clear and the poster under them shows. It's
+ * only read while drawing, so it can change on every frame.
  */
 @Composable
 fun EventCard(
@@ -35,9 +38,10 @@ fun EventCard(
     width: Dp,
     modifier: Modifier = Modifier,
     light: CardLight = rememberCardLight(),
+    cornerStrength: () -> Float = { 1f },
 ) {
     val unit = width / CARD_WIDTH
-    CardSurface(face, unit, DpSize(width, unit * CARD_HEIGHT), wholePoster = false, light, modifier)
+    CardSurface(face, unit, DpSize(width, unit * CARD_HEIGHT), wholePoster = false, light, modifier, cornerStrength)
 }
 
 /**
@@ -69,6 +73,7 @@ private fun CardSurface(
     wholePoster: Boolean,
     light: CardLight,
     modifier: Modifier,
+    cornerStrength: () -> Float = { 1f },
 ) {
     val cardColor = Lottery.colors.cardFace
     val textMeasurer = rememberTextMeasurer()
@@ -100,7 +105,7 @@ private fun CardSurface(
             .drawWithCache {
                 val painter = CardPainter(face, cardColor, textMeasurer, this, unit.toPx(), wholePoster)
                 onDrawBehind {
-                    painter.paint(this, light.position, light.strength)
+                    painter.paint(this, light.position, light.strength, cornerStrength())
                 }
             },
     )
