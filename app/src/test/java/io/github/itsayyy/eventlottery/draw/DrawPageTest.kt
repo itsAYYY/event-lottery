@@ -15,6 +15,7 @@ import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.noon
 import io.github.itsayyy.eventlottery.finding.openEvent
 import io.github.itsayyy.eventlottery.finding.saved
+import io.github.itsayyy.eventlottery.parts.breakableEmail
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -78,8 +79,8 @@ class DrawPageTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         words("They have 3 days to answer.").assertIsDisplayed()
-        words("cara@example.com").assertIsDisplayed()
-        words("ben@example.com").assertDoesNotExist()
+        words(breakableEmail("cara@example.com")).assertIsDisplayed()
+        words(breakableEmail("ben@example.com")).assertDoesNotExist()
         tap("See who was picked")
         assertEquals(listOf("people"), tapped)
     }
@@ -106,7 +107,7 @@ class DrawPageTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         words("That didn't work, and nobody was picked.").assertIsDisplayed()
-        words("ben@example.com").assertIsDisplayed()
+        words(breakableEmail("ben@example.com")).assertIsDisplayed()
         tap("Try again")
         assertEquals(listOf("draw"), tapped)
     }
