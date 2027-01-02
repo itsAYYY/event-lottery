@@ -60,6 +60,8 @@ class ReplacementsTest {
 
         assertTrue(database.savedEvent().drawnAt!! > drawnEvent.drawnAt!!)
         assertEquals(database.savedEntry(picked).selectedAt, database.savedEvent().drawnAt)
+        assertEquals(2, database.savedEvent().drawnFrom)
+        assertEquals(1, database.savedEvent().drawnNames)
     }
 
     @Test

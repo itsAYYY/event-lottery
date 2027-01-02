@@ -50,7 +50,7 @@ class EventPageSizes {
     private val closed = watercolour.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved())
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
     private val comments = listOf(
         Comment("1", "olga", "Riverside Recreation and Community Centre", "Yes, all of it is included.", createdAt = (noon - Duration.ofHours(5)).saved()),
         Comment("2", "mei", "Mei", "Do we need our own brushes, or is that part of the price too?", createdAt = (noon - Duration.ofHours(26)).saved()),
@@ -69,7 +69,7 @@ class EventPageSizes {
     }
 
     private fun savePage(name: String, state: EventPageState) =
-        save(name) { key(name) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {})) } }
+        save(name) { key(name) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}, {})) } }
 
     private fun saveQuestion(name: String, question: Question) = save(name) {
         Box(Modifier.fillMaxSize().background(Lottery.colors.page), Alignment.BottomCenter) {

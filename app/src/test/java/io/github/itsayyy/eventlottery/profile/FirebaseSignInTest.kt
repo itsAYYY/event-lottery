@@ -102,6 +102,18 @@ class FirebaseSignInTest {
     }
 
     @Test
+    fun theLinkCanBeSentAgainWithoutLoggingIn() = runForReal {
+        phone.createAccount(email, password)
+        phone.logOut()
+        val id = now.userId
+        assertEquals(AccountResult.Problem.WrongEmailOrPassword, phone.sendConfirmationTo(email, "wrong-password"))
+        assertEquals(AccountResult.Done, phone.sendConfirmationTo(email, password))
+        assertEquals("still nobody's account", SignIn.Done(id, account = null), now)
+        firebase.openConfirmationEmail(email)
+        assertEquals(AccountResult.Done, phone.logIn(email, password))
+    }
+
+    @Test
     fun aWrongPasswordAndAnUnknownEmailLookTheSame() = runForReal {
         createConfirmedAccount()
         phone.logOut()
@@ -321,8 +333,8 @@ class FirebaseSignInTest {
                 "inviteOnly" to false, "verifiedOnly" to verifiedOnly,
                 "registrationOpensAt" to later(-1), "registrationClosesAt" to later(1),
                 "spots" to 20, "waitingListLimit" to null, "needsLocation" to false, "answerDays" to 3,
-                "waitingCount" to 0, "takenSpots" to 0, "drawnAt" to null, "hasPoster" to false,
-                "removed" to false, "createdAt" to FieldValue.serverTimestamp(),
+                "waitingCount" to 0, "takenSpots" to 0, "drawnAt" to null, "drawnFrom" to 0, "drawnNames" to 0,
+                "hasPoster" to false, "removed" to false, "createdAt" to FieldValue.serverTimestamp(),
             ),
         ).await()
         return event.id

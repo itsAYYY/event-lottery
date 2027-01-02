@@ -7,11 +7,15 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.snapshots
+import io.github.itsayyy.eventlottery.profile.SignIn
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
@@ -40,6 +44,28 @@ fun <T, R> Live<T>.map(change: (T) -> R): Live<R> = when (this) {
     is Live.Failed -> this
     Live.Loading -> Live.Loading
 }
+
+/**
+ * Follows something for whoever is using the phone. Before the phone has its ID, the database says no to
+ * everything. The very first time, getting one needs a connection, so that can fail too.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun <T> Flow<SignIn>.whenSignedIn(follow: (userId: String) -> Flow<Live<T>>): Flow<Live<T>> =
+    // Someone's account can change while their ID stays the same, and then nothing has to start over.
+    distinctUntilChanged { old, new -> old == new || (old is SignIn.Done && new is SignIn.Done && old.userId == new.userId) }
+        .flatMapLatest { signIn ->
+            when (signIn) {
+                SignIn.Working -> flowOf(Live.Loading)
+                is SignIn.Failed -> flowOf(Live.Failed(signIn.problem))
+                is SignIn.Done -> follow(signIn.userId)
+            }
+        }
+
+private val SignIn.Failed.problem: Problem
+    get() = when (why) {
+        SignIn.Reason.NoConnection -> Problem.NoConnection
+        SignIn.Reason.SomethingElse -> Problem.SomethingElse
+    }
 
 fun <T> Query.live(read: (QuerySnapshot) -> T): Flow<Live<T>> =
     snapshots(MetadataChanges.INCLUDE)

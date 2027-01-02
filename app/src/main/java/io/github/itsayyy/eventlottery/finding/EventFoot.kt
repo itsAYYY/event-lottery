@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.draw.AnswerResult
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.theme.Lottery
 
 /** Stays at the bottom while the page scrolls: where someone stands, and what they can do about it. */
@@ -122,5 +123,6 @@ private fun Action.problemText(): Int? = when (this) {
         AnswerResult.SomethingElse, AnswerResult.NoSpot -> R.string.problem_else
         AnswerResult.Saved, AnswerResult.EventRemoved -> null
     }
+    is Action.CouldNotStopHelping -> if (why == Saving.Reason.NoConnection) R.string.problem_no_connection else R.string.problem_else
     else -> null
 }

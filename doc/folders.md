@@ -18,6 +18,7 @@ These are shared by all of them:
 | `theme` | Colours, corners, fonts and text sizes. Use `Lottery.colors`, `Lottery.shapes` and `MaterialTheme.typography`, never a colour, corner or size of your own. Material's own buttons and sheets need the shape passed in, as in `Button(shape = Lottery.shapes.button)` |
 | `card` | The playing card. `EventCard` draws the front of every kind, and `CardBack` the back |
 | `navigation` | The list of every screen, and the floating bar |
+| `parts` | What the screens are made of: `Page` and `ListPage` are the frame with the blue top, `NothingHere` and `NotHereYet` are for empty, loading, broken and offline, `AskSheet` asks a question, and `LocalBottomMessages` shows a message at the bottom, with Undo if it needs one. There are also rows for people, events and links, tabs with numbers, and a `Chip` for filters |
 | `data` | The documents in the database and the paths to them. [`database.md`](database.md) explains them. `eventLink` and `eventIdIn` are what a QR code says and how to read it, and `inviteLink` and `inviteIn` do the same for private events |
 
 ## Building a screen
@@ -25,7 +26,8 @@ These are shared by all of them:
 1. Find it in `navigation/Routes.kt`. Every planned screen is already there.
 2. In its folder's `Screens.kt` file, replace the `Placeholder` with the real screen.
 3. Open other screens with `navController.navigate(EventPage(eventId))`. This works even when the other screen is still a placeholder.
-4. If it's one of the four main screens and it scrolls, leave `FloatingBarSpace` free at the end.
+4. Put it in a `Page` or `ListPage`. They keep it clear of the floating bar, the keyboard and the phone's own bars.
+5. Take pictures of it on every `Phone` in the tests, and call `assertTextFits` to find words that are cut off.
 
 A screen gets its state from a ViewModel, and the ViewModel gets its data from a repository in the same folder. Only repositories use `Database`.
 

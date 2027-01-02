@@ -73,6 +73,8 @@ export const openEvent = (changes = {}) => ({
   waitingCount: 0,
   takenSpots: 0,
   drawnAt: null,
+  drawnFrom: 0,
+  drawnNames: 0,
   hasPoster: false,
   removed: false,
   createdAt: fromNow(-2 * DAY),

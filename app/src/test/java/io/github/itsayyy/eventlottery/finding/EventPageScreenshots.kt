@@ -46,10 +46,10 @@ class EventPageScreenshots {
     private val closed = swim.copy(registrationClosesAt = noon.saved())
     private val drawn = closed.copy(drawnAt = noon.saved(), takenSpots = 19)
     private val waiting = Entry("ana", "swim")
-    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved())
+    private val picked = waiting.copy(status = EntryStatus.SELECTED, selectedAt = noon.saved(), seenDrawAt = noon.saved())
 
     private fun save(name: String, state: EventPageState, dark: Boolean = false) = show(name, dark) {
-        EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}))
+        EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}, {}))
     }
 
     private fun save(name: String, event: Event, entry: Entry? = null, isOld: Boolean = false, me: String = "ana", dark: Boolean = false) {
@@ -76,6 +76,9 @@ class EventPageScreenshots {
 
     @Test
     fun full() = save("event-full", swim.copy(waitingListLimit = 48, needsLocation = true))
+
+    @Test
+    fun resultReady() = save("event-result-ready", drawn.copy(drawnFrom = 52, drawnNames = 14), picked.copy(seenDrawAt = null))
 
     @Test
     fun picked() = save("event-picked", drawn, picked)
@@ -121,7 +124,7 @@ class EventPageScreenshots {
     fun framesOfTheSlam() {
         var state by mutableStateOf(EventPageState(Live.Here(EventDetails(swim, swim.standingOf("ana", null, noon)))))
         compose.setContent {
-            EventLotteryTheme(dark = false) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}), chooseSlam = { Slam.Grand }) }
+            EventLotteryTheme(dark = false) { EventPage(state, noon, EventPageTaps({}, {}, {}, {}, {}, {}), chooseSlam = { Slam.Grand }) }
         }
         compose.mainClock.autoAdvance = false
         state = EventPageState(Live.Here(EventDetails(swim, swim.standingOf("ana", waiting, noon))))
@@ -155,7 +158,7 @@ class EventPageScreenshots {
         val event = swim.copy(hasPoster = true)
         val details = EventDetails(event, event.standingOf("ana", entry, noon), Poster("swim", image = Blob.fromBytes(file)))
         compose.setContent {
-            EventLotteryTheme(dark = false) { EventPage(EventPageState(Live.Here(details)), noon, EventPageTaps({}, {}, {}, {}, {})) }
+            EventLotteryTheme(dark = false) { EventPage(EventPageState(Live.Here(details)), noon, EventPageTaps({}, {}, {}, {}, {}, {})) }
         }
         // The poster is unpacked in the background.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Riverside Rec Centre").fetchSemanticsNodes().isNotEmpty() }

@@ -53,6 +53,9 @@ interface SignInService {
 
     suspend fun sendConfirmation(): AccountResult
 
+    /** The same for an account that this phone isn't logged in to. Needs the password, so nobody can do it to others. */
+    suspend fun sendConfirmationTo(email: String, password: String): AccountResult
+
     suspend fun sendPasswordReset(email: String): AccountResult
 
     /** Asks Firebase for news about this person, such as an email they just confirmed. */
@@ -157,6 +160,10 @@ class PhoneAccount(private val service: SignInService, private val scope: Corout
     }
 
     suspend fun sendConfirmation(): AccountResult = service.sendConfirmation()
+
+    /** For someone who can't log in because they never confirmed their email. */
+    suspend fun sendConfirmationTo(email: String, password: String): AccountResult =
+        finish { service.sendConfirmationTo(cleanEmail(email), password) }
 
     /** Says it worked even when nobody has an account with this email, so it can't be used to find out. */
     suspend fun sendPasswordReset(email: String): AccountResult = service.sendPasswordReset(cleanEmail(email))

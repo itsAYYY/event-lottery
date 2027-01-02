@@ -27,23 +27,31 @@ sealed interface CancelResult {
     data class Failed(val why: Problem) : CancelResult
 }
 
+/** The people in an event. */
+data class EventPeople(
+    /** Still in the draw, with whoever joined first at the top. */
+    val waiting: List<Entry> = emptyList(),
+    /** Picked, but without an answer yet. Whoever has the least time left is at the top. */
+    val selected: List<Entry> = emptyList(),
+    /** Accepted their spot, by name. Once the spots are filled, this is who to expect. */
+    val enrolled: List<Entry> = emptyList(),
+    /** Picked, but not going, by name. [Entry.cancelledBy] says why. */
+    val cancelled: List<Entry> = emptyList(),
+)
+
 /** The people in an event, for its organizers. Every list changes by itself when the database does. */
 class PeopleRepository(private val database: Database) {
-    /** Everyone still in the draw, with whoever joined first at the top. */
-    fun waiting(eventId: String): Flow<Live<List<Entry>>> =
-        peopleWho(EntryStatus.WAITING, eventId) { sortedBy(Entry::joinedAt) }
-
-    /** Everyone who was picked and hasn't answered yet, with whoever has the least time left at the top. */
-    fun selected(eventId: String): Flow<Live<List<Entry>>> =
-        peopleWho(EntryStatus.SELECTED, eventId) { sortedBy(Entry::selectedAt) }
-
-    /** Everyone who was picked but isn't going, by name. [Entry.cancelledBy] says why. */
-    fun cancelled(eventId: String): Flow<Live<List<Entry>>> =
-        peopleWho(EntryStatus.CANCELLED, eventId) { sortedByName() }
-
-    /** Everyone who accepted their spot, by name. Once the spots are filled, this is who to expect. */
-    fun enrolled(eventId: String): Flow<Live<List<Entry>>> =
-        peopleWho(EntryStatus.ENROLLED, eventId) { sortedByName() }
+    /** Everyone who ever joined, in the four lists that organizers see. */
+    fun everyone(eventId: String): Flow<Live<EventPeople>> = database.entries(eventId).live { found ->
+        val people = found.toObjects<Entry>().groupBy { it.status }
+        // Sorted on the phone, so that each list can have its own order without a search index for it.
+        EventPeople(
+            waiting = people[EntryStatus.WAITING].orEmpty().sortedBy(Entry::joinedAt),
+            selected = people[EntryStatus.SELECTED].orEmpty().sortedBy(Entry::selectedAt),
+            enrolled = people[EntryStatus.ENROLLED].orEmpty().sortedByName(),
+            cancelled = people[EntryStatus.CANCELLED].orEmpty().sortedByName(),
+        )
+    }
 
     /**
      * Everyone whose location was saved when they joined, for the map. It doesn't matter if they were picked
@@ -79,14 +87,6 @@ class PeopleRepository(private val database: Database) {
             CancelResult.Failed(failure.problem)
         }
     }
-
-    // Sorted on the phone, so that each list can have its own order without a search index for it.
-    private fun peopleWho(
-        status: EntryStatus,
-        eventId: String,
-        inOrder: List<Entry>.() -> List<Entry>,
-    ): Flow<Live<List<Entry>>> =
-        database.entries(eventId).whereEqualTo("status", status).live { it.toObjects<Entry>().inOrder() }
 }
 
 /** The way people read an alphabet: capitals make no difference, and É comes with E instead of after Z. */

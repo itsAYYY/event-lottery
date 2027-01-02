@@ -46,6 +46,7 @@ If you change a field, change it in both places. `RulesMatchTest` fails when the
 | `waitingCount` | People in the draw right now |
 | `takenSpots` | People who were picked or accepted. Never more than `spots` |
 | `drawnAt` | When names were last drawn, or null. A replacement draw changes it too |
+| `drawnFrom`, `drawnNames` | How many names were in the latest draw, and how many of them were picked. The result says so, like "14 of 52". The other counts can't, because they change when people answer or leave |
 | `hasPoster` | Whether `posters/{event}` exists |
 | `removed` | Taken down. Events are never deleted, so the people who joined can still see what happened |
 | `createdAt` | When it was created |
@@ -148,13 +149,14 @@ The rules look at all the changes in one batch or transaction. These belong toge
 | Join | The new entry, and `waitingCount` + 1. Use a transaction, so two people can't take the last place |
 | Join by invite | The same, and the invite set to `ACCEPTED` |
 | Leave | Delete the entry, and `waitingCount` − 1 |
-| Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots` and `drawnAt`. Use a transaction |
+| Draw names | Each entry set to `SELECTED` with `selectedAt`, and the event's `waitingCount`, `takenSpots`, `drawnAt`, `drawnFrom` and `drawnNames`. Use a transaction |
 | Turn over a result | Only `seenDrawAt`, with `selectedAt` or the event's `drawnAt` |
 | Decline | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Take back a decline | The entry set to `SELECTED`, and `takenSpots` + 1 |
 | Cancel someone | The entry set to `CANCELLED`, and `takenSpots` − 1 |
 | Make someone a co-organizer | Add them at the end of `organizerIds`, one person at a time. Delete their entry if they have one, and lower the count |
 | Accept being a co-organizer | Add yourself to `organizerIds`, and set the invite to `ACCEPTED`. If you're in the draw, delete your entry and lower the count |
+| Take back a no to an invite | Nothing else. `status` goes back to `PENDING` and `answeredAt` to null |
 | Move an entry to an account | The account's entry, and deleting the phone's. When only one of two can stay, also the count that had the other |
 | Move an event to an account | `organizerIds`, with `ownerId` and `ownerName` for an owner. If the account is in the draw, delete its entry and lower the count |
 | Start a handover | The `alertLog` line, the handover, and the alert for the first person |
