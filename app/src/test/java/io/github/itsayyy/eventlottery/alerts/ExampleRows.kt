@@ -29,11 +29,11 @@ private val games = event("games", "Board game night")
 private val film = event("film", "Beginner watercolour workshop", owner = "Oak Hall")
 
 val exampleWaiting = listOf(
-    row(garden, News.ResultReady(due, isLastDay = false), hoursAgo = 0, isNew = true),
+    row(garden, News.ResultReady(due, isHurrying = false), hoursAgo = 0, isNew = true),
     row(club, News.Invited(byOwner = true), hoursAgo = 1, isNew = true),
     row(swap, News.AskedToHelp(HelpResult.LeavesDraw), hoursAgo = 3, FoilWord.InDraw),
     row(supper, News.AskedToTakeOver(dueSoon), hoursAgo = 5),
-    row(film, News.Picked(dueSoon, isLastDay = true), hoursAgo = 20, FoilWord.Picked, isNew = true),
+    row(film, News.Picked(dueSoon, isHurrying = true), hoursAgo = 20, FoilWord.Picked, isNew = true),
 )
 val exampleSuggestions = listOf(
     suggestion(Nudge.DrawNames(games, people = 48)),

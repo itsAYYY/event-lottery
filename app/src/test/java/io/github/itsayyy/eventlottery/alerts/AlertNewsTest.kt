@@ -48,7 +48,7 @@ class AlertNewsTest {
     fun anUnturnedCardLooksTheSameWhetherTheyWerePickedOrNot() {
         val whenPicked = rows(AboutEvent(drawn, picked), alert(AlertKind.CHOSEN, "a")).single()
         val whenNot = rows(AboutEvent(drawn, joined), alert(AlertKind.NOT_CHOSEN, "a")).single()
-        assertEquals(News.ResultReady(answerBy, isLastDay = false), whenPicked.news)
+        assertEquals(News.ResultReady(answerBy, isHurrying = false), whenPicked.news)
         assertEquals(FoilWord.InDraw, whenPicked.foil)
         assertEquals(whenPicked.copy(alerts = emptyList()), whenNot.copy(alerts = emptyList()))
     }
@@ -56,7 +56,7 @@ class AlertNewsTest {
     @Test
     fun aTurnedCardSaysHowTheyStand() {
         fun result(entry: Entry?) = news(AlertKind.CHOSEN, AboutEvent(drawn, entry))
-        assertEquals(News.Picked(answerBy, isLastDay = false), result(turned(picked)))
+        assertEquals(News.Picked(answerBy, isHurrying = false), result(turned(picked)))
         assertEquals(News.NotPicked, result(turned(joined)))
         assertEquals(News.Going, result(picked.copy(status = EntryStatus.ENROLLED)))
         assertEquals(News.GaveUpSpot, result(picked.copy(status = EntryStatus.CANCELLED, cancelledBy = CancelledBy.ENTRANT)))
@@ -71,15 +71,26 @@ class AlertNewsTest {
         val before = rows(AboutEvent(drawn, turned(picked)), read, at = lastDay.minusMillis(1)).single()
         val after = rows(AboutEvent(drawn, turned(picked)), read, at = lastDay).single()
         assertFalse(before.isNew)
-        assertEquals(News.Picked(answerBy, isLastDay = true), after.news)
+        assertEquals(News.Picked(answerBy, isHurrying = true), after.news)
         assertTrue(after.isNew)
         assertEquals(lastDay, after.at)
     }
 
     @Test
+    fun withOneDayToAnswerItComesBackSixHoursBefore() {
+        val quick = AboutEvent(drawn.copy(answerDays = 1), picked)
+        val sixHoursBefore = drawnAt + Duration.ofHours(18)
+        val before = rows(quick, alert(AlertKind.CHOSEN), at = sixHoursBefore.minusMillis(1)).single()
+        val after = rows(quick, alert(AlertKind.CHOSEN), at = sixHoursBefore).single()
+        assertEquals(News.ResultReady(drawnAt + Duration.ofDays(1), isHurrying = false), before.news)
+        assertEquals(News.ResultReady(drawnAt + Duration.ofDays(1), isHurrying = true), after.news)
+        assertEquals(sixHoursBefore, after.at)
+    }
+
+    @Test
     fun afterTheTimeToAnswerNobodyIsAskedToHurry() {
         val late = answerBy.plusMillis(1)
-        assertEquals(News.ResultReady(answerBy = null, isLastDay = false), news(AlertKind.NOT_CHOSEN, AboutEvent(drawn, joined), late))
+        assertEquals(News.ResultReady(answerBy = null, isHurrying = false), news(AlertKind.NOT_CHOSEN, AboutEvent(drawn, joined), late))
         assertEquals(News.DidNotAnswer, news(AlertKind.CHOSEN, AboutEvent(drawn, picked), late))
     }
 

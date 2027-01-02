@@ -81,9 +81,12 @@ class NudgesTest {
     }
 
     @Test
-    fun withOneDayToAnswerThereIsNoNudge() {
+    fun withOneDayToAnswerTheNudgeComesSixHoursBefore() {
         val drawn = at("2026-12-20T12:00:00Z")
         val hurry = games.copy(answerDays = 1)
-        assertEquals(emptyList<Nudge>(), hurry.nudges(listOf(picked("ana", drawn)), drawn + Duration.ofHours(1), zone))
+        val sixHoursBefore = drawn + Duration.ofHours(18)
+        fun nudgesAt(time: Instant) = hurry.nudges(listOf(picked("ana", drawn)), time, zone)
+        assertEquals("a moment too early", emptyList<Nudge>(), nudgesAt(sixHoursBefore - Duration.ofMillis(1)))
+        assertEquals(listOf(Nudge.NotAnswered(hurry, people = 1, drawn + Duration.ofDays(1))), nudgesAt(sixHoursBefore))
     }
 }

@@ -32,7 +32,7 @@ class AlertsPageTest {
     val compose = createComposeRule()
 
     private val swim = openEvent()
-    private val ready = row("ready", News.ResultReady(noon + Duration.ofDays(2), isLastDay = false))
+    private val ready = row("ready", News.ResultReady(noon + Duration.ofDays(2), isHurrying = false))
     private val going = row("going", News.Going)
     private val notPicked = row("not picked", News.NotPicked)
 

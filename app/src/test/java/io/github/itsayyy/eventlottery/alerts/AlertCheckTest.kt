@@ -43,8 +43,8 @@ class AlertCheckTest {
     private val Notification.title get() = extras.getString(Notification.EXTRA_TITLE)
     private val Notification.words get() = extras.getString(Notification.EXTRA_TEXT)
 
-    private fun alert(id: String, kind: AlertKind = AlertKind.MESSAGE, minutesAgo: Long = 1) =
-        Alert(id, kind, "swim", "Learn to swim", "Bring a towel.", id, (now - Duration.ofMinutes(minutesAgo)).saved())
+    private fun alert(id: String, kind: AlertKind = AlertKind.MESSAGE, minutesAgo: Long = 1, eventId: String = "swim") =
+        Alert(id, kind, eventId, "Learn to swim", "Bring a towel.", id, (now - Duration.ofMinutes(minutesAgo)).saved())
 
     private fun givenAlert(alert: Alert, person: String = "ana") = firebase.given("users/$person/alerts/${alert.id}", alert)
 
@@ -86,7 +86,7 @@ class AlertCheckTest {
         val ana = firebase.personCalled("Ana")
         ana.check()
         givenAlert(alert("won", AlertKind.CHOSEN, minutesAgo = 2))
-        givenAlert(alert("lost", AlertKind.NOT_CHOSEN, minutesAgo = 1))
+        givenAlert(alert("lost", AlertKind.NOT_CHOSEN, minutesAgo = 1, eventId = "another"))
         ana.check()
         val expected = "The names are drawn" to "Learn to swim. Your card is waiting for you."
         assertEquals(listOf(expected, expected), shown().map { it.title to it.words })

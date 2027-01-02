@@ -180,7 +180,7 @@ What stays after someone deletes their profile: the events they created, and the
 - **Two people changing one event at once.** The rules check a change against the newest version of the event, so the slower phone can get `PERMISSION_DENIED` when it did nothing wrong. Firestore only tries again by itself for `ABORTED`. For counts that anyone can change, use `FieldValue.increment`, and run the transaction again after a refusal. The second time shows the real reason. `EntryRepository.save` does this.
 - **Following something you're not allowed to see.** `snapshots()` then ends with a `CancellationException`, and the `FirebaseFirestoreException` with the real reason is among its causes. `Live.kt` in `finding` handles this.
 - **The rules can't count.** They stop an event from being overfilled by its own numbers, but they trust the organizer's app to change `takenSpots` by the number of people it picked.
-- **There's no server that sends anything.** Alerts are saved right away, but a phone only shows one once it looks. `AlertCheckWorker` does that about every 15 minutes while the app is closed, with three small reads each time. The free plan has 50,000 reads a day, which is about 170 phones checking around the clock.
+- **There's no server that sends anything.** Alerts are saved right away, but a phone only shows one once it looks. `AlertCheckWorker` does that about every 15 minutes while the app is closed, with three small reads each time, and one more for each spot that's waiting for an answer. The free plan has 50,000 reads a day, which is about 170 phones checking around the clock.
 - **Poster pictures** are saved in the document itself, up to 700 KB. If they move to Firebase's file storage, only the `image` field changes.
 
 ## Search indexes

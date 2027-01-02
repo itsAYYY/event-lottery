@@ -58,7 +58,7 @@
     <string name="event_late">You didn\'t answer in time</string>
     <string name="event_late_details">Your spot can go to someone else now.</string>
     <string name="event_cancelled">The organizer took back your spot</string>
-    <string name="event_cancelled_details">It can go to someone else now.</string>
+    <string name="event_cancelled_details">They took it back because you hadn\'t answered yet. It can go to someone else now.</string>
     <string name="event_spot_gone">Your spot is gone</string>
     <string name="event_yours">Your event</string>
     <string name="event_yours_private">Your private event</string>

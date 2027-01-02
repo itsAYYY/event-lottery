@@ -21,6 +21,16 @@ class CheckMemory(context: Context) {
 
     fun rememberReminded(userId: String, spots: Set<String>) = notes.edit { putStringSet("reminded:$userId", spots) }
 
+    /** Spots that were waiting for this person's answer at the last check. */
+    fun waitingOf(userId: String): Set<String> = notes.getStringSet("waiting:$userId", null).orEmpty()
+
+    fun rememberWaiting(userId: String, spots: Set<String>) = notes.edit { putStringSet("waiting:$userId", spots) }
+
+    /** Lost spots this person already heard about, for as long as they're still saved as waiting for an answer. */
+    fun toldOf(userId: String): Set<String> = notes.getStringSet("told:$userId", null).orEmpty()
+
+    fun rememberTold(userId: String, spots: Set<String>) = notes.edit { putStringSet("told:$userId", spots) }
+
     /** The nudges this phone already showed, as long as they're still true. */
     fun nudgedOf(userId: String): Set<String> = notes.getStringSet("nudged:$userId", null).orEmpty()
 

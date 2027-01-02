@@ -84,7 +84,7 @@ fun wordsFor(row: AlertRow, now: Instant): RowWords {
 /** The same for everyone, picked or not. */
 @Composable
 private fun readyWords(name: String, news: News.ResultReady) = RowWords(
-    title = stringResource(if (news.isLastDay) R.string.reminder_turn else R.string.alert_ready),
+    title = stringResource(if (news.isHurrying) R.string.reminder_turn else R.string.alert_ready),
     details = news.answerBy?.let { stringResource(R.string.reminder_turn_details, name, it.dayAndTimeText()) } ?: name,
     buttons = listOf(RowButton(R.string.button_turn_card, ButtonLook.Burgundy, RowTap.TurnCard)),
 )
@@ -93,7 +93,7 @@ private fun readyWords(name: String, news: News.ResultReady) = RowWords(
 private fun pickedWords(name: String, news: News.Picked, now: Instant): RowWords {
     val answerBy = news.answerBy.dayAndTimeText()
     val button = listOf(RowButton(R.string.button_answer, ButtonLook.Burgundy, RowTap.Answer))
-    return if (news.isLastDay) {
+    return if (news.isHurrying) {
         RowWords(
             stringResource(R.string.reminder_accept, timeLeft(now, news.answerBy).text()),
             stringResource(R.string.alert_picked_soon_details, name, answerBy),
