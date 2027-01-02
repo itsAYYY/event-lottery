@@ -33,7 +33,7 @@ class PhoneNotifications(private val context: Context) {
     fun show(alert: Alert) = when (alert.kind) {
         // Never the organizer's words here. They could give the result away before the card is turned.
         AlertKind.CHOSEN, AlertKind.NOT_CHOSEN -> show(
-            alert.id,
+            resultOf(alert.eventId),
             eventLink(alert.eventId),
             title = context.getString(R.string.notification_drawn),
             text = context.getString(R.string.notification_drawn_details, alert.eventName),
@@ -72,7 +72,20 @@ class PhoneNotifications(private val context: Context) {
     }
 
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun remind(event: Event, title: String, text: String) = show("answer ${event.id}", eventLink(event.id), title, text)
+    private fun remind(event: Event, title: String, text: String) = show(resultOf(event.id), eventLink(event.id), title, text)
+
+    /** For someone who was picked and never answered. */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    fun spotIsGone(event: Event, loss: Loss) {
+        val (title, text) = when (loss) {
+            Loss.TimeRanOut -> R.string.event_late to R.string.notification_late_details
+            Loss.TakenBack -> R.string.event_cancelled to R.string.notification_taken_back_details
+        }
+        show(resultOf(event.id), eventLink(event.id), context.getString(title), context.getString(text, event.name))
+    }
+
+    /** Everything about one result has this ID, so "Your card is waiting" goes away once it isn't true any more. */
+    private fun resultOf(eventId: String) = "result $eventId"
 
     private fun Instant.text() = context.getString(R.string.day_at_time, dayText(), timeText())
 

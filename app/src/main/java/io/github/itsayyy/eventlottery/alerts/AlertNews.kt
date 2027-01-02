@@ -34,11 +34,11 @@ sealed interface News {
      * Names were drawn, and they haven't turned their card. It's the same whether they were picked or not.
      * [answerBy] is null once that time is over.
      */
-    data class ResultReady(val answerBy: Instant?, val isLastDay: Boolean) : News {
+    data class ResultReady(val answerBy: Instant?, val isHurrying: Boolean) : News {
         override val needsAnswer get() = true
     }
 
-    data class Picked(val answerBy: Instant, val isLastDay: Boolean) : News {
+    data class Picked(val answerBy: Instant, val isHurrying: Boolean) : News {
         override val needsAnswer get() = true
     }
 
@@ -166,8 +166,9 @@ private fun rowFor(key: String, alerts: List<Alert>, about: AboutEvent, me: Stri
     }
     // Null for a moment when this phone just sent it to itself.
     val sentAt = newest.sentAt?.toInstant() ?: now
-    // A day before the time to answer runs out, it comes back to the top as if it were new.
-    val at = maxOf(sentAt, news.lastDayStart ?: sentAt)
+    // When the time to answer is running out, it comes back to the top as if it were new.
+    val hurryingFrom = news.hurryingUntil?.let { event?.hurriesFrom(it) }
+    val at = maxOf(sentAt, hurryingFrom ?: sentAt)
     val readAt = newest.readAt?.toInstant()
     return AlertRow(
         key = key,
@@ -182,27 +183,22 @@ private fun rowFor(key: String, alerts: List<Alert>, about: AboutEvent, me: Stri
     )
 }
 
-private val News.lastDayStart: Instant?
+private val News.hurryingUntil: Instant?
     get() = when {
-        this is News.ResultReady && isLastDay -> answerBy
-        this is News.Picked && isLastDay -> answerBy
+        this is News.ResultReady && isHurrying -> answerBy
+        this is News.Picked && isHurrying -> answerBy
         else -> null
-    }?.minus(ONE_DAY)
-
-private val ONE_DAY = Duration.ofDays(1)
-
-/** With one day to answer, the last day starts with the draw itself, and people hear about that anyway. */
-private fun Event.isLastDay(answerBy: Instant, now: Instant) = answerDays > 1 && now >= answerBy - ONE_DAY && now < answerBy
+    }
 
 private fun AboutEvent.result(me: String, now: Instant): News {
     if (event == null || entry == null) return News.NamesDrawn
     val faceDown = event.faceDownResult(entry, now)
     if (faceDown != null) {
         val answerBy = faceDown.toInstant() + Duration.ofDays(event.answerDays.toLong())
-        return News.ResultReady(answerBy.takeIf { now < it }, event.isLastDay(answerBy, now))
+        return News.ResultReady(answerBy.takeIf { now < it }, event.isHurrying(answerBy, now))
     }
     return when (val standing = event.standingOf(me, entry, now)) {
-        is Standing.Picked -> News.Picked(standing.answerBy, event.isLastDay(standing.answerBy, now))
+        is Standing.Picked -> News.Picked(standing.answerBy, event.isHurrying(standing.answerBy, now))
         Standing.Going -> News.Going
         Standing.NotPicked -> News.NotPicked
         is Standing.GaveUpSpot -> News.GaveUpSpot

@@ -55,7 +55,7 @@ sealed interface Nudge {
         override val id get() = "tomorrow ${event.id} $date"
     }
 
-    /** This many [people] lose their spot within a day if they don't answer. The first one does at [deadline]. */
+    /** This many [people] lose their spot soon if they don't answer. The first one does at [deadline]. */
     data class NotAnswered(override val event: Event, val people: Int, val deadline: Instant) : Nudge {
         override val id get() = "answers ${event.id} ${deadline.epochSecond}"
     }
@@ -89,17 +89,14 @@ internal fun Event.nudges(picked: List<Entry>, now: Instant, zone: ZoneId): List
 
     val endingSoon = picked.filter { it.status == EntryStatus.SELECTED }
         .mapNotNull(::answerDeadline)
-        .filter { now >= it - ONE_DAY && now < it }
-    // With one day to answer, it would show up right after the draw.
-    if (answerDays > 1 && endingSoon.isNotEmpty()) add(Nudge.NotAnswered(this@nudges, endingSoon.size, endingSoon.min()))
+        .filter { isHurrying(it, now) }
+    if (endingSoon.isNotEmpty()) add(Nudge.NotAnswered(this@nudges, endingSoon.size, endingSoon.min()))
 }
 
 private fun Event.isOn(date: LocalDate, zone: ZoneId): Boolean {
     val first = startsAt.toInstant().atZone(zone).toLocalDate()
     return date == first || (repeatsWeekly && date > first && date.dayOfWeek == first.dayOfWeek)
 }
-
-private val ONE_DAY = Duration.ofDays(1)
 
 /** The earlier, the more urgent. A draw that people are waiting for has been possible since joining closed. */
 private val Nudge.urgency: Instant

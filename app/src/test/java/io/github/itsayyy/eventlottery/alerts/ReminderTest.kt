@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
-/** Reminding people a day before their time to accept a spot runs out. */
+/** Reminding people before their time to accept a spot runs out. */
 @RunWith(RobolectricTestRunner::class)
 class ReminderTest {
     @get:Rule
@@ -71,10 +71,8 @@ class ReminderTest {
     fun aPhoneThatWasOffStillRemindsUntilTheTimeIsOver() = runForReal {
         givenPicked()
         val ana = firebase.personCalled("Ana")
-        ana.checkAt(deadline)
-        assertEquals("when it's over", 0, shown().size)
         ana.checkAt(deadline - Duration.ofMillis(1))
-        assertEquals("just before", 1, shown().size)
+        assertEquals("You haven't turned your card yet", shown().single().extras.getString(Notification.EXTRA_TITLE))
     }
 
     @Test
@@ -130,10 +128,22 @@ class ReminderTest {
     }
 
     @Test
-    fun withOneDayToAnswerThereIsNoReminder() = runForReal {
+    fun withOneDayToAnswerTheReminderComesSixHoursBefore() = runForReal {
         givenPicked(swim.copy(answerDays = 1))
-        firebase.personCalled("Ana").checkAt(pickedAt + Duration.ofHours(1))
-        assertEquals(0, shown().size)
+        val ana = firebase.personCalled("Ana")
+        ana.checkAt(pickedAt + Duration.ofHours(18) - Duration.ofMillis(1))
+        assertEquals("a moment too early", 0, shown().size)
+        ana.checkAt(pickedAt + Duration.ofHours(18))
+        assertEquals("You haven't turned your card yet", shown().single().extras.getString(Notification.EXTRA_TITLE))
+    }
+
+    @Test
+    fun withOneDayToAnswerSomeoneWhoWasNotPickedGetsItAtTheSameTime() = runForReal {
+        val ana = givenNotPicked(swim.copy(answerDays = 1))
+        ana.checkAt(pickedAt + Duration.ofHours(18) - Duration.ofMillis(1))
+        assertEquals("a moment too early", 0, shown().size)
+        ana.checkAt(pickedAt + Duration.ofHours(18))
+        assertEquals("You haven't turned your card yet", shown().single().extras.getString(Notification.EXTRA_TITLE))
     }
 
     @Test

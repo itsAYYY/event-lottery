@@ -11,7 +11,11 @@
     <string name="notification_handover">Want to take over %s?</string>
     <string name="notification_removed">%s was removed</string>
 
-    <!-- A day before the time to accept a spot runs out. %s is like "1 day". -->
+    <!-- After someone who never answered lost their spot. -->
+    <string name="notification_late_details">%s. Your spot is gone, and it can go to someone else now.</string>
+    <string name="notification_taken_back_details">%s. They took it back because you hadn\'t answered yet.</string>
+
+    <!-- When the time to accept a spot is running out. %s is like "1 day". -->
     <string name="reminder_accept">%s left to answer</string>
     <!-- %1$s is the event's name, %2$s is like "Monday, Jan 4 at 9:00 AM". -->
     <string name="reminder_accept_details">%1$s. Accept by %2$s, or you lose your spot.</string>
