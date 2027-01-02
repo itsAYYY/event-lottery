@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.itsayyy.eventlottery.R
+import io.github.itsayyy.eventlottery.alerts.MessageTo
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.navigation.Draw
@@ -70,7 +71,7 @@ fun PeopleScreen(eventId: String, navController: NavController) {
         state,
         PeopleTaps(
             onBack = { navController.popBackStack() },
-            onMessage = { navController.navigate(SendMessage(eventId)) },
+            onMessage = { tab -> navController.navigate(SendMessage(eventId, tab.messageTo.name)) },
             onMap = { navController.navigate(JoinMap(eventId)) },
             onDraw = { navController.navigate(Draw(eventId)) },
             onTakeBack = model::takeBack,
@@ -86,6 +87,14 @@ fun PeopleScreen(eventId: String, navController: NavController) {
         ),
     )
 }
+
+private val PeopleTab.messageTo: MessageTo
+    get() = when (this) {
+        PeopleTab.Waiting -> MessageTo.Waiting
+        PeopleTab.Selected -> MessageTo.NotAnswered
+        PeopleTab.Enrolled -> MessageTo.Accepted
+        PeopleTab.Cancelled -> MessageTo.Cancelled
+    }
 
 private const val CSV = "text/csv"
 
