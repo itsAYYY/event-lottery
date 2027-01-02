@@ -9,6 +9,7 @@ import io.github.itsayyy.eventlottery.finding.EventRepository
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.saved
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.runForReal
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
@@ -66,7 +67,7 @@ class InviteViewModelTest {
 
         val after = model.invited { it.isNotEmpty() }
         assertEquals("ana", (after.everything as Live.Here).value!!.invites.single().userId)
-        assertEquals(InviteNote(ana, InviteResult.Invited), model.state.first { it.note != null }.note)
+        assertEquals(InviteNote.Asked(ana, InviteResult.Invited), model.state.first { it.note != null }.note)
         // Ready for the next person.
         assertEquals("", model.typed.value)
         assertNull(model.state.value.search)
@@ -130,7 +131,27 @@ class InviteViewModelTest {
         model.invited { it.single().status == InviteStatus.DECLINED }
         model.invite(ana, "Hi")
         model.invited { it.single().status == InviteStatus.PENDING }
-        assertEquals(InviteResult.Invited, model.state.first { it.note != null }.note?.result)
+        assertEquals(InviteNote.Asked(ana, InviteResult.Invited), model.state.first { it.note != null }.note)
+    }
+
+    @Test
+    fun takingSomeoneOffAsksFirst() = runForReal {
+        val yes = Invite("ana", "swim", "Learn to swim", "Ana Osei", InviteKind.CO_ORGANIZER, InviteStatus.ACCEPTED, "olga", now.saved(), now.saved())
+        firebase.given("events/swim/invites/ana", yes)
+        firebase.given("events/swim", swim.copy(organizerIds = listOf("olga", "ana")))
+        val model = firebase.personCalled("Olga").model(InviteKind.CO_ORGANIZER)
+        val question = TakingOff(ana, wasAsked = false)
+
+        model.askToTakeOff(question)
+        val before = model.state.first { it.question != null && it.everything is Live.Here }
+        assertEquals(question, before.question)
+        assertEquals(listOf("olga", "ana"), (before.everything as Live.Here).value!!.event.organizerIds)
+
+        model.takeOff("You're not a co-organizer any more.")
+        val after = model.state.first { it.note != null }
+        assertEquals(InviteNote.TakenOff(ana, wasAsked = false, Saving.Done), after.note)
+        assertNull(after.question)
+        model.state.first { (it.everything as? Live.Here)?.value?.event?.organizerIds == listOf("olga") }
     }
 
     @Test

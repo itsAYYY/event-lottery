@@ -17,6 +17,7 @@ import io.github.itsayyy.eventlottery.finding.KEEP_READY_MILLISECONDS
 import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.whenSignedIn
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.profile.SignIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -56,11 +57,22 @@ data class InviteState(
     val search: SearchOutcome? = null,
     /** Who something is being saved for right now. */
     val busyWith: String? = null,
+    val question: TakingOff? = null,
     val note: InviteNote? = null,
 )
 
 /** What just happened to [person], for the message at the bottom. */
-data class InviteNote(val person: Person, val result: InviteResult)
+sealed interface InviteNote {
+    val person: Person
+
+    data class Asked(override val person: Person, val result: InviteResult) : InviteNote
+
+    /** They were a co-organizer, or [wasAsked] to be one. */
+    data class TakenOff(override val person: Person, val wasAsked: Boolean, val result: Saving) : InviteNote
+}
+
+/** Someone to take off the co-organizers. It asks first. [wasAsked] is for someone who hasn't answered yet. */
+data class TakingOff(val person: Person, val wasAsked: Boolean)
 
 /** Finds people for an event, invites them, and follows what they say. [kind] is what they're invited to. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -144,12 +156,24 @@ class InviteViewModel(
         if (isOnTop && result == InviteResult.Invited) saved[TYPED] = ""
         doing.update {
             when {
-                !isOnTop -> it.copy(note = InviteNote(person, result))
+                !isOnTop -> it.copy(note = InviteNote.Asked(person, result))
                 // They're in the list below now.
-                result == InviteResult.Invited -> it.copy(search = null, note = InviteNote(person, result))
+                result == InviteResult.Invited -> it.copy(search = null, note = InviteNote.Asked(person, result))
                 // It says why right under their name.
                 else -> it.copy(search = SearchOutcome.OnePerson(person, result))
             }
+        }
+    }
+
+    fun askToTakeOff(person: TakingOff?) = doing.update { it.copy(question = person) }
+
+    /** Does what [InviteState.question] asked. [text] is what someone who was a co-organizer gets to read. */
+    fun takeOff(text: String) {
+        val (person, wasAsked) = doing.value.question ?: return
+        doing.update { it.copy(question = null) }
+        whileBusyWith(person.userId) {
+            val result = if (wasAsked) invites.takeBack(eventId, person) else invites.removeCoOrganizer(eventId, person, text)
+            doing.update { it.copy(note = InviteNote.TakenOff(person, wasAsked, result)) }
         }
     }
 

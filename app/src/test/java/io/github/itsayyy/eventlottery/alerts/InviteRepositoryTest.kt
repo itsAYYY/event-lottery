@@ -14,10 +14,12 @@ import io.github.itsayyy.eventlottery.data.InviteKind
 import io.github.itsayyy.eventlottery.data.InviteStatus
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.saved
+import io.github.itsayyy.eventlottery.organizing.Saving
 import io.github.itsayyy.eventlottery.runForReal
 import java.time.Duration
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -218,5 +220,68 @@ class InviteRepositoryTest {
         assertEquals(InviteResult.Invited, olga.askAnaToHelp())
         assertEquals(InviteKind.CO_ORGANIZER, olga.savedInvite()?.kind)
         assertEquals(InviteResult.AlreadyInvited, olga.inviteAna())
+    }
+
+    private suspend fun PretendFirebase.Phone.organizers() =
+        database.events.document("swim").get(Source.SERVER).await().toObject<Event>()!!.organizerIds
+
+    private fun givenAnaHelps() {
+        given(swim.copy(organizerIds = listOf("olga", "ana", "omar")))
+        val yes = Invite("ana", "swim", "Learn to swim", "Ana", InviteKind.CO_ORGANIZER, InviteStatus.ACCEPTED, "olga", now.saved(), now.saved())
+        firebase.given("events/swim/invites/ana", yes)
+    }
+
+    @Test
+    fun theOwnerCanRemoveACoOrganizerWhoThenHearsAboutIt() = runForReal {
+        givenAnaHelps()
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Saving.Done, olga.invites.removeCoOrganizer("swim", ana, "You're not a co-organizer any more."))
+        assertEquals(listOf("olga", "omar"), olga.organizers())
+        val alert = firebase.phoneOf("ana").myAlerts().single()
+        assertEquals(AlertKind.MESSAGE, alert.kind)
+        assertEquals("You're not a co-organizer any more.", alert.text)
+    }
+
+    @Test
+    fun someoneWithoutAnInviteCanBeRemovedToo() = runForReal {
+        givenAnaHelps()
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Saving.Done, olga.invites.removeCoOrganizer("swim", Person("omar", ""), "Bye"))
+        assertEquals(listOf("olga", "ana"), olga.organizers())
+    }
+
+    @Test
+    fun aCoOrganizerCannotRemoveAnother() = runForReal {
+        givenAnaHelps()
+        val omar = firebase.personCalled("Omar")
+        assertEquals(Saving.Failed(Saving.Reason.SomethingElse), omar.invites.removeCoOrganizer("swim", ana, "Bye"))
+        assertEquals(listOf("olga", "ana", "omar"), omar.organizers())
+    }
+
+    @Test
+    fun someoneWhoWasRemovedCanBeAskedAgain() = runForReal {
+        givenAnaHelps()
+        val olga = firebase.personCalled("Olga")
+        olga.invites.removeCoOrganizer("swim", ana, "Bye")
+        assertEquals(InviteResult.Invited, olga.askAnaToHelp())
+    }
+
+    @Test
+    fun aQuestionThatWasTakenBackCannotBeAnswered() = runForReal {
+        given(swim)
+        val olga = firebase.personCalled("Olga")
+        olga.askAnaToHelp()
+        assertEquals(Saving.Done, olga.invites.takeBack("swim", ana))
+        assertNull(olga.savedInvite())
+        val anasPhone = firebase.personCalled("Ana")
+        assertEquals(HelpResult.NoInvite, MyInviteRepository(anasPhone.database, anasPhone.account).helpOrganize("swim"))
+    }
+
+    @Test
+    fun aQuestionCannotBeTakenBackAfterAYes() = runForReal {
+        givenAnaHelps()
+        val olga = firebase.personCalled("Olga")
+        assertEquals(Saving.Failed(Saving.Reason.EventChanged), olga.invites.takeBack("swim", ana))
+        assertEquals(listOf("olga", "ana", "omar"), olga.organizers())
     }
 }

@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** What can be tapped while inviting people. */
+/** What can be tapped while inviting people and co-organizers. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h1200dp-mdpi")
 class InvitePagesTest {
@@ -120,6 +120,60 @@ class InvitePagesTest {
         compose.onNodeWithText("Joining has closed, so nobody can use an invite any more.").assertExists()
         compose.onNodeWithText("Find them").assertDoesNotExist()
         compose.onNodeWithText("Ask again").assertDoesNotExist()
+    }
+
+    private fun showCoOrganizers(vararg invites: Invite, organizers: List<String> = listOf("olga"), me: String = "olga") = compose.setContent {
+        val taps = CoOrganizerTaps(
+            onBack = { happened += "back" },
+            onType = { happened += "typed $it" },
+            onFind = { happened += "find" },
+            onAsk = { happened += "ask ${it.name}" },
+            onTakeOff = { happened += if (it.wasAsked) "take back ${it.person.name}" else "remove ${it.person.name}" },
+            onTryAgain = { happened += "retry" },
+        )
+        val state = InviteState(Live.Here(EventInvites(club.copy(organizerIds = organizers), invites.toList(), me)))
+        EventLotteryTheme { CoOrganizersPage(state, typed = "", taps) }
+    }
+
+    @Test
+    fun whatCanBeDoneDependsOnWhatTheySaid() {
+        showCoOrganizers(
+            invite("Priya Raman", InviteStatus.ACCEPTED, InviteKind.CO_ORGANIZER),
+            invite("Tomas Herrera", InviteStatus.PENDING, InviteKind.CO_ORGANIZER),
+            invite("Grace Hollis", InviteStatus.DECLINED, InviteKind.CO_ORGANIZER),
+            organizers = listOf("olga", "Priya Raman"),
+        )
+        compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("Take back").performClick()
+        compose.onNodeWithText("Ask again").performClick()
+        assertEquals(listOf("remove Priya Raman", "take back Tomas Herrera", "ask Grace Hollis"), happened)
+    }
+
+    @Test
+    fun theOwnerCannotRemoveThemselves() {
+        showCoOrganizers()
+        compose.onNodeWithText("You, the owner").assertExists()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
+    }
+
+    @Test
+    fun someoneWhoStoppedHelpingIsNotInTheList() {
+        showCoOrganizers(invite("Priya Raman", InviteStatus.ACCEPTED, InviteKind.CO_ORGANIZER))
+        compose.onNodeWithText("Priya Raman").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTenOrganizersNobodyElseCanBeAsked() {
+        showCoOrganizers(organizers = listOf("olga") + List(9) { "helper$it" })
+        compose.onNodeWithText("An event can have ten organizers, and this one has ten.").assertExists()
+        compose.onNodeWithText("Find them").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCoOrganizerCannotChangeWhoHelps() {
+        showCoOrganizers(organizers = listOf("olga", "omar"), me = "omar")
+        compose.onNodeWithText("Only the owner can change this").assertExists()
+        compose.onNodeWithText("Find them").assertDoesNotExist()
     }
 
     @Test

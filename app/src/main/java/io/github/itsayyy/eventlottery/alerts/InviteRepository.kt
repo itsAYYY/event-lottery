@@ -1,5 +1,6 @@
 package io.github.itsayyy.eventlottery.alerts
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -21,6 +22,8 @@ import io.github.itsayyy.eventlottery.finding.Live
 import io.github.itsayyy.eventlottery.finding.Problem
 import io.github.itsayyy.eventlottery.finding.live
 import io.github.itsayyy.eventlottery.finding.problem
+import io.github.itsayyy.eventlottery.organizing.Saving
+import io.github.itsayyy.eventlottery.organizing.saveOnline
 import io.github.itsayyy.eventlottery.profile.PhoneAccount
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -103,6 +106,55 @@ class InviteRepository(
      */
     suspend fun inviteCoOrganizer(eventId: String, person: Person, text: String): InviteResult =
         invite(eventId, person, InviteKind.CO_ORGANIZER, text)
+
+    /**
+     * Takes back a question to help run an event, as long as they haven't said yes. They can't answer it after
+     * this. Fails with [Saving.Reason.EventChanged] when they just became a co-organizer.
+     */
+    suspend fun takeBack(eventId: String, person: Person): Saving = database.saveOnline { transaction ->
+        val invitePlace = database.invite(eventId, person.userId)
+        when (transaction.get(invitePlace).toObject<Invite>()?.status) {
+            InviteStatus.ACCEPTED -> return@saveOnline Saving.Failed(Saving.Reason.EventChanged)
+            InviteStatus.PENDING -> transaction.delete(invitePlace)
+            InviteStatus.DECLINED, null -> Unit
+        }
+        Saving.Done
+    }
+
+    /**
+     * Takes someone off the co-organizers, and tells them with [text]. Only the event's owner can. Their old invite
+     * stays, because without it they couldn't get this alert. It doesn't let them do anything.
+     */
+    suspend fun removeCoOrganizer(eventId: String, person: Person, text: String): Saving {
+        val me = account.userId.first()
+        return database.saveOnline { transaction ->
+            val eventPlace = database.events.document(eventId)
+            val event = transaction.get(eventPlace).toObject<Event>()
+            val profile = transaction.get(database.users.document(me)).toObject<Profile>()
+            val hasInvite = transaction.get(database.invite(eventId, person.userId)).exists()
+            if (event == null || event.removed) return@saveOnline Saving.Failed(Saving.Reason.EventChanged)
+            // They stopped by themselves in the meantime.
+            if (person.userId !in event.organizerIds) return@saveOnline Saving.Done
+
+            transaction.update(eventPlace, "organizerIds", FieldValue.arrayRemove(person.userId))
+            if (profile != null && hasInvite) {
+                val line = AlertLogLine(
+                    eventId = eventId,
+                    eventName = event.name,
+                    senderId = me,
+                    senderName = profile.name,
+                    kind = AlertKind.MESSAGE,
+                    audience = Audience.CO_ORGANIZERS,
+                    text = text.trim(),
+                    recipients = 1,
+                )
+                val place = database.alertLog.document()
+                transaction.set(place, line)
+                transaction.set(database.alerts(person.userId).document(place.id), line.asAlert(place.id))
+            }
+            Saving.Done
+        }
+    }
 
     private suspend fun invite(eventId: String, person: Person, kind: InviteKind, text: String): InviteResult {
         val organizer = account.userId.first()

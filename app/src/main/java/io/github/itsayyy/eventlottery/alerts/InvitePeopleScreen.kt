@@ -30,7 +30,8 @@ fun InvitePeopleScreen(eventId: String, navController: NavController) {
     val eventName = (state.everything as? Live.Here)?.value?.event?.name.orEmpty()
 
     LaunchedEffect(state.note) {
-        val (person, result) = state.note ?: return@LaunchedEffect
+        // Nobody is taken off on this page.
+        val (person, result) = state.note as? InviteNote.Asked ?: return@LaunchedEffect
         val name = firstName(person.name)
         messages.show(
             if (result == InviteResult.Invited) {

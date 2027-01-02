@@ -231,7 +231,9 @@ private fun TimeChip(text: String, isChosen: Boolean, onChoose: () -> Unit) {
 
 @Composable
 private fun AskFoot(stage: HandOverStage.Choosing, state: HandOverState, taps: HandOverTaps) {
-    val first = stage.chosen.firstOrNull()?.let { firstName(nameOf(it)) }
+    // Without a name it would say "Ask No", because of "No name yet".
+    val them = stringResource(R.string.ask_them)
+    val first = stage.chosen.firstOrNull()?.let { firstName(it.name).ifEmpty { them } }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val problem = when (state.whyNot) {
             null, HandoverStart.Asking -> null

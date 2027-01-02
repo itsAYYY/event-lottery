@@ -14,6 +14,6 @@ import io.github.itsayyy.eventlottery.navigation.SendMessage
 fun NavGraphBuilder.alertScreens(navController: NavController) {
     composable<Alerts> { AlertsScreen(navController) }
     composable<InvitePeople> { InvitePeopleScreen(it.toRoute<InvitePeople>().eventId, navController) }
-    composable<CoOrganizers> { Placeholder("Co-organizers") }
+    composable<CoOrganizers> { CoOrganizersScreen(it.toRoute<CoOrganizers>().eventId, navController) }
     composable<SendMessage> { Placeholder("Send a message") }
 }

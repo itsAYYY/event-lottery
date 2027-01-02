@@ -42,4 +42,36 @@
 
     <!-- What the alert says. %s is the event's name. -->
     <string name="invite_text">You can join the draw for %s.</string>
+
+    <string name="co_organizers_about">They can draw names, send messages and change the event with you, but they can\'t be in its draw. Only you can add or remove people here, hand the event over or take it down.</string>
+    <string name="co_organizers_ten">An event can have ten organizers, and this one has ten.</string>
+    <string name="co_organizers_list">Who runs it</string>
+    <string name="co_organizers_you">You, the owner</string>
+    <string name="co_organizer">Co-organizer</string>
+    <string name="co_organizers_not_yours">Only the owner can change this</string>
+    <string name="co_organizers_not_yours_details">This event was removed, or someone else owns it.</string>
+    <string name="button_ask_one">Ask</string>
+    <string name="button_remove">Remove</string>
+    <string name="button_take_back">Take back</string>
+
+    <!-- %s is a first name, here and below. -->
+    <string name="co_organizer_asked">%s got an alert, and has to say yes.</string>
+    <!-- %2$s is one of the reasons. -->
+    <string name="co_organizer_not_asked">%1$s wasn\'t asked. %2$s</string>
+    <string name="co_organizer_already_asked">They haven\'t answered your question yet.</string>
+    <string name="co_organizer_already">They already run this event.</string>
+    <string name="co_organizer_not_owner">You don\'t own this event any more.</string>
+
+    <string name="co_organizer_remove_title">Remove %s?</string>
+    <string name="co_organizer_remove_details">They can\'t run this event any more, and they get an alert that says so. You can ask them again later.</string>
+    <string name="co_organizer_take_back_title">Take back the question to %s?</string>
+    <string name="co_organizer_take_back_details">They won\'t be able to say yes any more.</string>
+    <string name="co_organizer_take_back_yes">Take it back</string>
+    <string name="co_organizer_removed">%s isn\'t a co-organizer any more.</string>
+    <string name="co_organizer_taken_back">%s can\'t say yes any more.</string>
+    <string name="co_organizer_just_yes">%s just said yes, so the question is gone.</string>
+
+    <!-- What the alerts say. %1$s is the owner, and %2$s the event. -->
+    <string name="co_organizer_text">%1$s wants you to help run %2$s.</string>
+    <string name="co_organizer_removed_text">You\'re not a co-organizer any more.</string>
 </resources>
