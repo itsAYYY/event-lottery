@@ -60,6 +60,8 @@ class DrawRepositoryTest {
         assertEquals(1, event.waitingCount)
         assertEquals(2, event.takenSpots)
         assertNotNull(event.drawnAt)
+        assertEquals(3, event.drawnFrom)
+        assertEquals(2, event.drawnNames)
     }
 
     @Test

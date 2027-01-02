@@ -1,0 +1,51 @@
+<!-- Everything the lists of people say. -->
+<resources>
+    <string name="people_title">People</string>
+    <string name="people_old">You\'re offline. This list was saved earlier.</string>
+
+    <!-- Above the people who were picked. -->
+    <string name="people_selected_details">They got an alert. If they don\'t answer in time, their spot is free again.</string>
+    <!-- %1$s is a number, %2$s is like "28 people". -->
+    <plurals name="people_free_again">
+        <item quantity="one">%1$s spot is free again. You can draw it from the %2$s still waiting.</item>
+        <item quantity="other">%1$s spots are free again. You can draw them from the %2$s still waiting.</item>
+    </plurals>
+    <plurals name="people_free_nobody">
+        <item quantity="one">%1$s spot is free again, but nobody is waiting any more.</item>
+        <item quantity="other">%1$s spots are free again, but nobody is waiting any more.</item>
+    </plurals>
+    <plurals name="people_count"><item quantity="one">%s person</item><item quantity="other">%s people</item></plurals>
+
+    <!-- %s is like "2 days". -->
+    <string name="people_time_left">%s left</string>
+    <string name="people_no_time_left">The time to answer is over</string>
+    <string name="people_gave_up">Gave up their spot</string>
+    <string name="people_no_answer">Didn\'t answer in time</string>
+    <string name="people_taken_back">An organizer took back their spot</string>
+
+    <string name="people_nobody_yet">Nobody yet</string>
+    <string name="people_nobody_here">Nobody here</string>
+    <string name="people_none_joined">People show up here once they join.</string>
+    <string name="people_none_waiting">Everyone who joined was picked, or left the draw.</string>
+    <string name="people_none_selected">People show up here once their name is drawn, until they answer.</string>
+    <string name="people_none_enrolled">People show up here once they accept their spot.</string>
+    <string name="people_none_cancelled">People show up here if they give up their spot or lose it.</string>
+
+    <string name="people_take_back">Take back</string>
+    <!-- %s is a name like "Hana", here and below. -->
+    <string name="people_take_back_title">Take back %s\'s spot?</string>
+    <string name="people_take_back_details">%s hasn\'t answered yet. You can draw another name for the spot. This can\'t be undone.</string>
+    <string name="people_take_back_yes">Take it back</string>
+    <string name="people_take_back_no">Keep it</string>
+    <string name="people_took_back">%s\'s spot is free again.</string>
+    <string name="people_just_accepted">%s accepted just now, so the spot stays theirs.</string>
+    <!-- Used in place of a name, for someone without one. -->
+    <string name="people_someone">this person</string>
+
+    <string name="people_save">Save the list as a file</string>
+    <!-- The file\'s name. %s is the event\'s name. -->
+    <string name="people_file">%s, who is going.csv</string>
+    <string name="people_saved">The list is saved.</string>
+    <string name="people_share">Share it</string>
+    <string name="people_not_saved">The list couldn\'t be saved. Try again, or pick another place.</string>
+</resources>

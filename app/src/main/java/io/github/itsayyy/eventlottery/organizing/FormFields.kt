@@ -17,14 +17,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.theme.Lottery
 
 // The parts the form is made of. Every one shows its own mistake right under it.
@@ -85,15 +90,18 @@ internal fun Mistake(text: String?) {
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(
-            Modifier.padding(top = 1.dp).size(19.dp).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
+            // As big as the letters next to it, also when someone uses larger text.
+            Modifier.padding(top = 1.dp).size(with(LocalDensity.current) { 19.sp.toDp() }).background(colors.burgundyText, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text("!", color = colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            // Only the empty space above and below it is higher than the circle.
+            Text("!", Modifier.wrapContentSize(unbounded = true), colors.page, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         Text(text, color = colors.burgundyText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
 }
 
+/** Starts out [lines] high, and grows with what's typed until it's [mostLines] high. */
 @Composable
 internal fun TextInput(
     label: String,
@@ -105,11 +113,12 @@ internal fun TextInput(
     hint: String? = null,
     mistake: String? = null,
     lines: Int = 1,
+    mostLines: Int = lines,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     prefix: String? = null,
     hides: Boolean = false,
+    whenDone: KeyboardActions = KeyboardActions.Default,
 ) {
-    val colors = Lottery.colors
     Column(Modifier.fillMaxWidth()) {
         FieldLabel(label, hint)
         OutlinedTextField(
@@ -125,29 +134,37 @@ internal fun TextInput(
             visualTransformation = if (hides) PasswordVisualTransformation() else VisualTransformation.None,
             isError = mistake != null,
             keyboardOptions = keyboard,
-            singleLine = lines == 1,
+            keyboardActions = whenDone,
+            singleLine = mostLines == 1,
             minLines = lines,
-            maxLines = lines,
+            maxLines = mostLines,
             shape = Lottery.shapes.field,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = colors.text,
-                unfocusedTextColor = colors.text,
-                errorTextColor = colors.text,
-                focusedContainerColor = colors.raised,
-                unfocusedContainerColor = colors.raised,
-                errorContainerColor = colors.raised,
-                focusedBorderColor = colors.blueText,
-                unfocusedBorderColor = colors.quietText,
-                errorBorderColor = colors.burgundyText,
-                focusedPlaceholderColor = colors.quietText,
-                unfocusedPlaceholderColor = colors.quietText,
-                errorPlaceholderColor = colors.quietText,
-                cursorColor = colors.blueText,
-                errorCursorColor = colors.blueText,
-            ),
+            colors = fieldColors(),
         )
         Mistake(mistake)
     }
+}
+
+/** For everything people type in, with or without a label. */
+@Composable
+internal fun fieldColors(): TextFieldColors {
+    val colors = Lottery.colors
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.text,
+        unfocusedTextColor = colors.text,
+        errorTextColor = colors.text,
+        focusedContainerColor = colors.raised,
+        unfocusedContainerColor = colors.raised,
+        errorContainerColor = colors.raised,
+        focusedBorderColor = colors.blueText,
+        unfocusedBorderColor = colors.quietText,
+        errorBorderColor = colors.burgundyText,
+        focusedPlaceholderColor = colors.quietText,
+        unfocusedPlaceholderColor = colors.quietText,
+        errorPlaceholderColor = colors.quietText,
+        cursorColor = colors.blueText,
+        errorCursorColor = colors.blueText,
+    )
 }
 
 /** Looks like a text field, and opens something to pick from. */
@@ -259,7 +276,7 @@ internal fun StepButton(description: String, isMore: Boolean, color: Color, size
 
 /** The whole row turns it on and off, not only the switch. */
 @Composable
-internal fun SwitchRow(title: String, details: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, details: String?, isOn: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -271,7 +288,9 @@ internal fun SwitchRow(title: String, details: String, isOn: Boolean, onChange: 
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
-            Text(details, color = Lottery.colors.quietText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            if (details != null) {
+                Text(details, color = Lottery.colors.quietText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            }
         }
         SwitchDrawing(isOn)
     }

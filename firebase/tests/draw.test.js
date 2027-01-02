@@ -16,11 +16,17 @@ const picked = (changes = {}) => entry('ana', 'Ana', { status: 'SELECTED', selec
 const drawnEvent = (changes = {}) => closedEvent({ takenSpots: 1, drawnAt: fromNow(-DAY), ...changes });
 
 /** Draws the way the app does: everyone picked and the event's counts are saved together. */
-const draw = (uid, winners, changes = { drawnAt: serverTimestamp() }) => {
+const draw = (uid, winners, changes = { drawnAt: serverTimestamp() }, names = 3) => {
   const phone = database.as(uid);
   const batch = writeBatch(phone);
   winners.forEach(winner => batch.update(doc(phone, entryOf(winner)), { status: 'SELECTED', selectedAt: serverTimestamp() }));
-  batch.update(doc(phone, swim), { waitingCount: increment(-winners.length), takenSpots: increment(winners.length), ...changes });
+  batch.update(doc(phone, swim), {
+    waitingCount: increment(-winners.length),
+    takenSpots: increment(winners.length),
+    drawnFrom: names,
+    drawnNames: winners.length,
+    ...changes,
+  });
   return batch.commit();
 };
 
@@ -84,7 +90,7 @@ describe('drawing names', () => {
     const phone = database.as('olga');
     await assertFails(writeBatch(phone)
       .update(doc(phone, entryOf('ana')), { status: 'SELECTED', selectedAt: fromNow(5 * DAY) })
-      .update(doc(phone, swim), { waitingCount: 2, takenSpots: 1, drawnAt: serverTimestamp() })
+      .update(doc(phone, swim), { waitingCount: 2, takenSpots: 1, drawnAt: serverTimestamp(), drawnFrom: 3, drawnNames: 1 })
       .commit());
   });
 
@@ -101,7 +107,7 @@ describe('drawing names', () => {
       const phone = database.as('olga');
       return writeBatch(phone)
         .update(doc(phone, entryOf('ana')), { status: 'SELECTED', selectedAt: serverTimestamp(), ...changes })
-        .update(doc(phone, swim), { waitingCount: 2, takenSpots: 1, drawnAt: serverTimestamp() })
+        .update(doc(phone, swim), { waitingCount: 2, takenSpots: 1, drawnAt: serverTimestamp(), drawnFrom: 3, drawnNames: 1 })
         .commit();
     };
     await assertFails(pick({ name: 'Friend' }));
@@ -114,6 +120,16 @@ describe('drawing names', () => {
     await assertFails(draw('olga', ['ana']));
   });
 
+  it('has to say how many names there were and how many were picked', async () => {
+    await database.given({ [swim]: closedEvent({ waitingCount: 3 }), ...waiting });
+    const drawnAt = serverTimestamp();
+    await assertFails(draw('olga', ['ana'], { drawnAt, drawnFrom: 300 }));
+    await assertFails(draw('olga', ['ana'], { drawnAt, drawnNames: 2 }));
+    await assertSucceeds(draw('olga', ['ana'], { drawnAt }));
+    await assertFails(updateDoc(doc(database.as('olga'), swim), { drawnFrom: 300 }));
+    await assertFails(updateDoc(doc(database.as('olga'), swim), { drawnNames: 2 }));
+  });
+
   it('can’t be hidden afterwards', async () => {
     await database.given({ [swim]: drawnEvent() });
     await assertFails(updateDoc(doc(database.as('olga'), swim), { drawnAt: null }));
@@ -124,14 +140,14 @@ describe('drawing names', () => {
     const names = Array.from({ length: 50 }, (_, index) => `person${index}`);
     const entries = Object.fromEntries(names.map(name => [entryOf(name), entry(name, name)]));
     await database.given({ [swim]: closedEvent({ waitingCount: 50, spots: 50 }), ...entries });
-    await assertSucceeds(draw('olga', names));
+    await assertSucceeds(draw('olga', names, { drawnAt: serverTimestamp() }, 50));
   });
 
   it('handles a thousand names at once', async () => {
     const names = Array.from({ length: 1000 }, (_, index) => `person${index}`);
     const entries = Object.fromEntries(names.map(name => [entryOf(name), entry(name, name)]));
     await database.given({ [swim]: closedEvent({ waitingCount: 1000, spots: 1000 }), ...entries });
-    await assertSucceeds(draw('olga', names));
+    await assertSucceeds(draw('olga', names, { drawnAt: serverTimestamp() }, 1000));
   });
 
   it('can’t change how long people have after they were picked', async () => {

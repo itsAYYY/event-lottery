@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +82,7 @@ internal fun EventFormPage(
     title: String,
     eventId: String,
     filled: FormState,
+    poster: PlacedPoster?,
     today: LocalDate,
     taps: FormTaps,
     underStep: @Composable (FormStep) -> Unit = {},
@@ -104,7 +106,7 @@ internal fun EventFormPage(
             Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Table(height = statusBar + SMALL_TABLE)
                 Column(Modifier.fillMaxWidth().padding(top = statusBar + CARD_TOP)) {
-                    EventCard(filled.form.cardFace(eventId), SMALL_UNIT * CARD_WIDTH, Modifier.align(Alignment.CenterHorizontally))
+                    EventCard(filled.form.cardFace(eventId, poster), SMALL_UNIT * CARD_WIDTH, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(20.dp))
                     Steps(filled, today, places, taps, underStep)
                 }
@@ -117,10 +119,10 @@ internal fun EventFormPage(
 
 /** The card as far as it's filled in. The spade is already where it'll be once the event is out. */
 @Composable
-internal fun EventForm.cardFace(eventId: String) = CardFace(
+internal fun EventForm.cardFace(eventId: String, poster: PlacedPoster? = null) = CardFace(
     name = name.ifBlank { stringResource(R.string.create_unnamed) },
     spots = spots.toIntOrNull() ?: 0,
-    picture = CardPicture.Spade(
+    picture = poster?.onCard() ?: CardPicture.Spade(
         day = date?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.dayText().orEmpty(),
         time = time?.text().orEmpty(),
         position = SpadePosition.forEvent(eventId),
@@ -161,7 +163,8 @@ private fun TopBar(title: String, step: FormStep, scroll: ScrollState, statusBar
         Alignment.CenterVertically,
     ) {
         LineIcon(stringResource(R.string.back), onBack, points = BackArrow)
-        Text(title, color = Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge)
+        // The bar never grows. With large text the letters still fit, but not the empty space above and below them.
+        Text(title, Modifier.wrapContentHeight(unbounded = true), Lottery.colors.onArea, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.weight(1f))
         StepSpades(step)
     }

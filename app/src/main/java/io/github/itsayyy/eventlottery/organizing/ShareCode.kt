@@ -51,7 +51,7 @@ internal fun Context.codePicture(eventName: String, code: BitMatrix): Bitmap {
     }
     val name = StaticLayout.Builder.obtain(eventName, 0, eventName.length, ink, codeSize)
         .setAlignment(Layout.Alignment.ALIGN_CENTER)
-        .setMaxLines(2)
+        .setMaxLines(4)
         .setEllipsize(TextUtils.TruncateAt.END)
         .build()
 

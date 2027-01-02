@@ -65,6 +65,8 @@ class PartsOnEveryPhoneTest(private val phone: Phone) {
             ) {
                 item { Notice("You're offline, so nothing was deleted.", button = "Try again") }
                 item { Notice("Too many tries. Wait a few minutes, then try again.", Modifier) }
+                item { Chip("Waiting on the draw", isOn = false, onChange = {}) }
+                item { Chip("Still has room", isOn = true, onChange = {}) }
                 item { SectionTitle("Everyone") }
                 item { PersonRow("Bartholomew Featherstonehaugh", listOf("bart@example.com", "780 555 0142"), "Runs 2 events") { Remove() } }
                 item { PersonRow("", listOf("Someone without a name")) }
@@ -89,6 +91,11 @@ class PartsOnEveryPhoneTest(private val phone: Phone) {
         compose.waitForIdle()
         compose.onRoot().saveScreenshot("$phone-parts-rows-end")
         compose.assertTextFits()
+    }
+
+    @Test
+    fun aLongDoubleName() = check("long-name") {
+        Page("People", onBack = {}) { PersonRow("Maximiliana Papadopoulos-Montgomery", listOf("max@example.com")) { Remove() } }
     }
 
     @Composable

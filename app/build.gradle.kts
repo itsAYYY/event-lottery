@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -11,6 +12,13 @@ if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
+// The key for Google Maps is added per person, like google-services.json. Without one the app builds, and only the map
+// of where people joined says that it won't load.
+val mapsKey: String = Properties()
+    .apply { rootProject.file("local.properties").takeIf(File::exists)?.inputStream()?.use(::load) }
+    .getProperty("MAPS_API_KEY")
+    .orEmpty()
+
 android {
     namespace = "io.github.itsayyy.eventlottery"
     compileSdk {
@@ -23,6 +31,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "2.0"
+        manifestPlaceholders["mapsKey"] = mapsKey
     }
 
     buildFeatures {
@@ -64,6 +73,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.maps.compose)
     implementation(libs.zxing.core)
 
     debugImplementation(libs.compose.ui.tooling)

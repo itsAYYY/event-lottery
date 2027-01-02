@@ -2,6 +2,7 @@ package io.github.itsayyy.eventlottery.finding
 
 import com.google.firebase.firestore.GeoPoint
 import io.github.itsayyy.eventlottery.draw.AnswerResult
+import io.github.itsayyy.eventlottery.organizing.Saving
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,11 @@ sealed interface Action {
     data class CouldNotLeave(val why: LeaveResult) : Action
 
     data class CouldNotAnswer(val why: AnswerResult) : Action
+
+    /** They were a co-organizer until now, so there's nothing left for them on the event's page. */
+    data object StoppedHelping : Action
+
+    data class CouldNotStopHelping(val why: Saving.Reason) : Action
 }
 
 val Action.isBusy: Boolean get() = this == Action.Working || this == Action.FindingPhone

@@ -17,6 +17,8 @@ To use a real Firebase project instead:
 3. In the project settings, add an Android app named `io.github.itsayyy.eventlottery` with your computer's SHA-1 fingerprint. Google sign-in needs that.
 4. Put the project's `google-services.json` in `app`. Git ignores that file.
 
+To see the map of where people joined, get a key for the Maps SDK for Android and add it to `local.properties` as `MAPS_API_KEY=...`. Git ignores that file too. Without a key, only that map won't load.
+
 From a terminal, `./gradlew assembleDebug` builds the app and `./gradlew testDebugUnitTest` runs the tests. Both need JDK 21. GitHub runs them on every pull request.
 
 ## Look around

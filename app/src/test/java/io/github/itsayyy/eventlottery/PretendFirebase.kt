@@ -174,9 +174,12 @@ class PretendFirebase : ExternalResource() {
 /**
  * Runs a test that really waits for something, like the emulators. Firebase finishes some of its work on
  * the main thread, which is the one the test itself is on, so that thread has to keep going meanwhile.
+ *
+ * Without a connection, Firestore tries for several seconds before it gives up, and longer on a busy computer.
+ * So a test gets a lot of time, and only one that is really stuck runs out of it.
  */
 fun runForReal(test: suspend () -> Unit) {
-    val work = CoroutineScope(Dispatchers.Default).async { withTimeout(30_000) { test() } }
+    val work = CoroutineScope(Dispatchers.Default).async { withTimeout(90_000) { test() } }
     while (!work.isCompleted) {
         shadowOf(Looper.getMainLooper()).idle()
         Thread.sleep(5)

@@ -122,6 +122,8 @@ class DrawRepository(
                     "takenSpots" to event.takenSpots + picked.size,
                     // Always the latest draw. Everyone who was in it has a new result, picked or not.
                     "drawnAt" to FieldValue.serverTimestamp(),
+                    "drawnFrom" to event.waitingCount,
+                    "drawnNames" to picked.size,
                 ),
             )
             DrawOutcome.Drawn(picked)

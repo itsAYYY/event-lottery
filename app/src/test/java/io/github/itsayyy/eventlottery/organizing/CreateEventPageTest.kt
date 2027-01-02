@@ -55,6 +55,7 @@ class CreateEventPageTest {
                     CreateEventTaps(
                         FormTaps(model::change, model::change, model::leaveField, model::next, { model.back() }, model::jumped),
                         onCreate = model::create,
+                        onPoster = {},
                         onStartOver = model::startOver,
                         onOpenProfile = {},
                     ),

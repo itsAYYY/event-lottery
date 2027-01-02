@@ -33,7 +33,9 @@ class MainActivity : ComponentActivity() {
         val isComingBack = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!isComingBack) screenToOpen = intent.screen
         setContent {
-            EventLotteryTheme { AppNavigation(screenToOpen = screenToOpen, onOpened = { screenToOpen = null }) }
+            EventLotteryTheme {
+                AppNavigation(screenToOpen = screenToOpen, onOpened = { screenToOpen = null }, isFirstOpenAsked = true)
+            }
         }
     }
 

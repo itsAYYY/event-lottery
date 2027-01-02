@@ -36,8 +36,8 @@ class EventCardTest {
         Canvas(it).drawRect(0f, 0f, 234f, 334f, Paint().apply { color = green })
     }
 
-    private fun draw(face: CardFace): PixelMap {
-        compose.setContent { EventLotteryTheme(dark = false) { EventCard(face, TEN_PIXELS_PER_UNIT) } }
+    private fun draw(face: CardFace, cornerStrength: Float = 1f): PixelMap {
+        compose.setContent { EventLotteryTheme(dark = false) { EventCard(face, TEN_PIXELS_PER_UNIT, cornerStrength = { cornerStrength }) } }
         val description = if (face.foil == FoilWord.InDraw) "Open mic, you're in the draw" else "Open mic"
         return compose.onNodeWithContentDescription(description).assertIsDisplayed().picture().asImageBitmap().toPixelMap()
     }
@@ -58,6 +58,15 @@ class EventCardTest {
     fun cornersCoverThePosterWhenTheyAreOn() {
         val pixels = draw(CardFace("Open mic", 25, CardPicture.Poster(poster, corners = true)))
         assertEquals(Color(0xFFFFFBF4), pixels[14, 14])
+        assertEquals(green, pixels[127, 177])
+    }
+
+    @Test
+    fun cornersCanFadeSoThePosterShowsUnderThem() {
+        val pixels = draw(CardFace("Open mic", 25, CardPicture.Poster(poster, corners = true)), cornerStrength = 0.5f)
+        // Halfway between the green poster and the card's own colour.
+        assertEquals(0.5f, pixels[14, 14].red, 0.02f)
+        assertEquals(0.49f, pixels[14, 14].blue, 0.02f)
         assertEquals(green, pixels[127, 177])
     }
 

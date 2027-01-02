@@ -53,7 +53,7 @@ class CreateEventScreenshots {
         opensOn = today,
         closesOn = LocalDate.of(2027, 1, 18),
     )
-    private val noTaps = CreateEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {})
+    private val noTaps = CreateEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {}, {})
 
     private fun show(dark: Boolean = false, content: @Composable () -> Unit) = compose.setContent { EventLotteryTheme(dark, content) }
 

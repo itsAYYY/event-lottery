@@ -11,21 +11,26 @@ import io.github.itsayyy.eventlottery.alerts.Sending
 import io.github.itsayyy.eventlottery.data.Audience
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.finding.EventRepository as FindingEvents
+import io.github.itsayyy.eventlottery.finding.KEEP_READY_MILLISECONDS
 import io.github.itsayyy.eventlottery.finding.Live
+import io.github.itsayyy.eventlottery.finding.Problem
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface EditEventState {
     data object Loading : EditEventState
 
-    /** It couldn't be loaded. */
-    data object Unreachable : EditEventState
+    data class Unreachable(val why: Problem) : EditEventState
 
     /** It's gone, or someone else organizes it. */
     data object NotYours : EditEventState
@@ -64,10 +69,17 @@ class EditEventViewModel(
     private val userId: Flow<String>,
     private val events: EventRepository,
     private val messages: MessageRepository,
+    keeper: PosterKeeper,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
     private val _state = MutableStateFlow<EditEventState>(EditEventState.Loading)
     val state: StateFlow<EditEventState> = _state.asStateFlow()
+
+    /** Has a page of its own, where every change is saved right away. */
+    val poster: StateFlow<PlacedPoster?> = keeper.current
+        .mapNotNull { it as? Live.Here }
+        .map { it.value }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READY_MILLISECONDS), null)
 
     init {
         load()
@@ -80,7 +92,8 @@ class EditEventViewModel(
             // Only once. The form shouldn't change under the organizer's hands when someone joins.
             _state.value = when (val loaded = source.first { it != Live.Loading }) {
                 is Live.Here -> openedFor(me, loaded.value)
-                else -> EditEventState.Unreachable
+                is Live.Failed -> EditEventState.Unreachable(loaded.why)
+                Live.Loading -> EditEventState.Loading
             }
         }
     }
@@ -196,12 +209,14 @@ class EditEventViewModel(
                 val app = this[APPLICATION_KEY] as EventLotteryApp
                 val database = app.dependencies.database
                 val account = app.dependencies.account
+                val found = FindingEvents(database)
                 EditEventViewModel(
                     eventId = eventId,
-                    source = FindingEvents(database).event(eventId),
+                    source = found.event(eventId),
                     userId = account.userId,
                     events = EventRepository(database, account),
                     messages = MessageRepository(database, account),
+                    keeper = EventPoster(eventId, found.event(eventId), found.poster(eventId), PosterRepository(database)),
                 )
             }
         }

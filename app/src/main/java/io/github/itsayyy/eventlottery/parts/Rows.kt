@@ -39,12 +39,12 @@ import io.github.itsayyy.eventlottery.finding.grey
 import io.github.itsayyy.eventlottery.theme.Lottery
 import kotlin.math.max
 
-/** The name of a part of a page. */
+/** The name of a part of a page. The first thing on a page doesn't need the space above it. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+fun SectionTitle(text: String, modifier: Modifier = Modifier, isFirst: Boolean = false) {
     Text(
         text,
-        modifier.padding(top = 30.dp, bottom = 6.dp).semantics { heading() },
+        modifier.padding(top = if (isFirst) 0.dp else 30.dp, bottom = 6.dp).semantics { heading() },
         style = MaterialTheme.typography.titleLarge,
     )
 }

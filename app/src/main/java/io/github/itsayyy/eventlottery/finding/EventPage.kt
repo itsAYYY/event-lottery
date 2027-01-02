@@ -3,14 +3,6 @@ package io.github.itsayyy.eventlottery.finding
 import android.animation.ValueAnimator
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,8 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -62,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import io.github.itsayyy.eventlottery.R
 import io.github.itsayyy.eventlottery.card.CARD_HEIGHT
@@ -79,13 +71,11 @@ import io.github.itsayyy.eventlottery.data.Comment
 import io.github.itsayyy.eventlottery.data.Event
 import io.github.itsayyy.eventlottery.data.Poster
 import io.github.itsayyy.eventlottery.data.Registration
+import io.github.itsayyy.eventlottery.data.ownerLeft
+import io.github.itsayyy.eventlottery.organizing.ShownCode
 import io.github.itsayyy.eventlottery.theme.Lottery
 import java.time.Instant
-import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the page can ask for. The screen around it does the rest. */
@@ -94,18 +84,29 @@ class EventPageTaps(
     val onEdit: () -> Unit,
     val onHowItWorks: () -> Unit,
     val onComments: () -> Unit,
+    /** Only organizers have these. */
+    val onRun: (RunTap) -> Unit,
     val onButton: (PageTap) -> Unit,
 )
 
-/** One card unit on this page, the same as on the events list. */
-private val UNIT = 9.2.dp
-private val TOP_BAR = 48.dp
-private val ABOVE_CARD = 20.dp
-private val SIDES = 20.dp
+/** One card unit on this page and in the hand, so a card that opens stays the same size. */
+internal val CARD_UNIT = 9.2.dp
+internal val TOP_BAR = 48.dp
+internal val ABOVE_CARD = 20.dp
+internal val SIDES = 20.dp
 
-/** One event: its card, everything about it, and what this person can do right now. */
+/**
+ * One event: its card, everything about it, and what this person can do right now. [inviteCode] is only asked for
+ * while the organizer of a private event wants to show its QR code, because it makes a new one every time.
+ */
 @Composable
-fun EventPage(state: EventPageState, now: Instant, taps: EventPageTaps, chooseSlam: (FoilWord) -> Slam = { Slam.Big }) {
+fun EventPage(
+    state: EventPageState,
+    now: Instant,
+    taps: EventPageTaps,
+    chooseSlam: (FoilWord) -> Slam = { Slam.Big },
+    inviteCode: @Composable () -> ShownCode = { ShownCode.Making },
+) {
     val scroll = rememberScrollState()
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val cardTop = statusBar + TOP_BAR + ABOVE_CARD
@@ -133,7 +134,8 @@ fun EventPage(state: EventPageState, now: Instant, taps: EventPageTaps, chooseSl
     Column(Modifier.fillMaxSize().background(Lottery.colors.page)) {
         Box(Modifier.weight(1f)) {
             if (details != null && picture != null && words != null && turning.showsFront) {
-                OpenEvent(details, words, picture, scroll, cardTop, turning, chooseSlam, taps) { Comments(state.comments, now, taps.onComments) }
+                val code = rememberEventCode(details, isOld, scroll, inviteCode)
+                OpenEvent(details, words, picture, code, scroll, cardTop, turning, chooseSlam, taps) { Comments(state.comments, now, taps.onComments) }
             } else {
                 FaceDown(state.details, isLoading = state.details == Live.Loading || details != null, cardTop, turning)
             }
@@ -142,7 +144,7 @@ fun EventPage(state: EventPageState, now: Instant, taps: EventPageTaps, chooseSl
                 scroll = scroll,
                 statusBar = statusBar,
                 taps = taps,
-                canEdit = details?.standing == Standing.Organizer && !isOld,
+                canEdit = details?.standing is Standing.Organizer && !isOld,
             )
         }
         when {
@@ -177,6 +179,7 @@ private fun OpenEvent(
     details: EventDetails,
     words: PageWords,
     picture: CardPicture,
+    code: EventCode?,
     scroll: ScrollState,
     cardTop: Dp,
     turning: Turning,
@@ -190,30 +193,41 @@ private fun OpenEvent(
     val slam = rememberSlamState(details.standing.foil, light, chooseSlam, beforeSlam = { scroll.animateScrollTo(0) })
     val face = CardFace(event.name, event.spots, picture, slam.foil)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val room = DpSize(maxWidth - SIDES * 2, UNIT * CARD_HEIGHT)
+        val room = DpSize(maxWidth - SIDES * 2, CARD_UNIT * CARD_HEIGHT)
         val poster = (picture as? CardPicture.Poster)?.image
-        val size = poster?.let { wholePosterSize(it.width, it.height, UNIT, room) } ?: DpSize(UNIT * CARD_WIDTH, UNIT * CARD_HEIGHT)
+        val size = poster?.let { wholePosterSize(it.width, it.height, CARD_UNIT, room) } ?: DpSize(CARD_UNIT * CARD_WIDTH, CARD_UNIT * CARD_HEIGHT)
+        // The code is on a normal card, so a wide poster's card grows a little while it turns.
+        val height = if (code == null) size.height else lerp(size.height, CARD_UNIT * CARD_HEIGHT, code.turned)
         Box(Modifier.fillMaxSize().verticalScroll(scroll).graphicsLayer { translationY = slam.shake.toPx() }) {
-            Table(height = cardTop + size.height - 44.dp)
+            Table(height = cardTop + height - 44.dp)
             Column(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.height(cardTop))
                 val place = Modifier.align(Alignment.CenterHorizontally).turnedBy(turning)
-                SlammingCard(slam, size, if (details.standing == Standing.Removed) place.grey() else place) {
-                    if (poster == null) {
-                        EventCard(face, size.width, light = light)
-                    } else {
-                        val seePoster = stringResource(R.string.see_poster)
-                        val tap = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = seePoster) {
-                            showsWholePoster = true
+                val card = @Composable { modifier: Modifier ->
+                    SlammingCard(slam, size, if (details.standing == Standing.Removed) modifier.grey() else modifier) {
+                        when {
+                            poster == null -> EventCard(face, size.width, light = light)
+                            // An organizer's tap turns the card over instead.
+                            code != null -> WholePosterCard(face, CARD_UNIT, size, light = light)
+                            else -> {
+                                val seePoster = stringResource(R.string.see_poster)
+                                val tap = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = seePoster) {
+                                    showsWholePoster = true
+                                }
+                                WholePosterCard(face, CARD_UNIT, size, tap, light)
+                            }
                         }
-                        WholePosterCard(face, UNIT, size, tap, light)
                     }
                 }
+                if (code == null) card(place) else CardWithCode(code, event.name, height, place) { card(Modifier) }
                 val arriving = Modifier.graphicsLayer {
                     alpha = turning.arrived
                     translationY = 24.dp.toPx() * (1 - turning.arrived)
                 }
-                Info(details, words, taps, arriving.padding(start = SIDES, end = SIDES, top = 22.dp, bottom = 24.dp), comments)
+                Column(arriving.padding(start = SIDES, end = SIDES, top = 22.dp, bottom = 24.dp)) {
+                    if (code != null) CodeNotice(code, onShare = { taps.onRun(RunTap.ShareCode) })
+                    Info(details, words, taps, code, comments)
+                }
             }
         }
         if (showsWholePoster && poster != null) WholePoster(event.name, poster, onClose = { showsWholePoster = false })
@@ -221,14 +235,14 @@ private fun OpenEvent(
 }
 
 @Composable
-private fun Info(details: EventDetails, words: PageWords, taps: EventPageTaps, modifier: Modifier, comments: @Composable () -> Unit) {
+private fun Info(details: EventDetails, words: PageWords, taps: EventPageTaps, code: EventCode?, comments: @Composable () -> Unit) {
     val event = details.event
     val type = MaterialTheme.typography
     val quiet = Lottery.colors.quietText
-    Column(modifier) {
+    Column {
         Text(event.name, Modifier.semantics { heading() }, style = type.displaySmall, lineHeight = 42.sp)
         Text(
-            stringResource(R.string.day_and_time, event.dayText(), event.timeText()),
+            stringResource(R.string.day_and_time, event.dayText(), event.timeText().onOneLine()),
             Modifier.padding(top = 8.dp),
             style = type.titleMedium,
         )
@@ -237,7 +251,9 @@ private fun Info(details: EventDetails, words: PageWords, taps: EventPageTaps, m
         TheDraw(details, words, taps)
         // A removed event only has to say that it's gone.
         if (details.standing != Standing.Removed) {
-            AboutEvent(event, isOrganizer = details.standing == Standing.Organizer)
+            val organizer = details.standing as? Standing.Organizer
+            if (organizer != null && code != null) RunThisEvent(event, organizer, code.onShow, taps.onRun)
+            AboutEvent(event, organizer?.role)
             comments()
         }
     }
@@ -261,13 +277,18 @@ private fun TheDraw(details: EventDetails, words: PageWords, taps: EventPageTaps
 }
 
 @Composable
-private fun AboutEvent(event: Event, isOrganizer: Boolean) {
+private fun AboutEvent(event: Event, role: OrganizerRole?) {
     val type = MaterialTheme.typography
     Spacer(Modifier.height(10.dp))
     Line()
     Spacer(Modifier.height(20.dp))
     if (event.description.isNotBlank()) Text(event.description, Modifier.padding(bottom = 10.dp), style = type.bodyLarge)
-    val organizer = if (isOrganizer) stringResource(R.string.event_run_by_you) else stringResource(R.string.event_run_by, event.ownerName)
+    val organizer = when {
+        role == OrganizerRole.Owner -> stringResource(R.string.event_run_by_you)
+        role == null -> stringResource(R.string.event_run_by, event.ownerName)
+        event.ownerLeft -> stringResource(R.string.event_run_owner_left)
+        else -> stringResource(R.string.event_run_by_with_you, event.ownerName)
+    }
     Text(organizer, color = Lottery.colors.quietText, style = type.bodyLarge)
 }
 
@@ -301,7 +322,7 @@ private const val SHOWN_COMMENTS = 2
 /** Clear while the card is in view. Once the page scrolls, it turns blue and the event's name comes in. */
 @Composable
 private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: EventPageTaps, canEdit: Boolean) {
-    val nameLeaves = with(LocalDensity.current) { (ABOVE_CARD + UNIT * CARD_HEIGHT).toPx() }
+    val nameLeaves = with(LocalDensity.current) { (ABOVE_CARD + CARD_UNIT * CARD_HEIGHT).toPx() }
     val isScrolled = scroll.value > 0
     Row(
         Modifier
@@ -326,7 +347,8 @@ private fun TopBar(name: String, scroll: ScrollState, statusBar: Dp, taps: Event
             }
         }
         if (canEdit) {
-            TextButton(taps.onEdit) {
+            // The bar is as high as its buttons, so large text needs all of that height.
+            TextButton(taps.onEdit, contentPadding = PaddingValues(horizontal = 12.dp)) {
                 Text(stringResource(R.string.button_edit), color = Lottery.colors.onArea, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -344,10 +366,10 @@ private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: 
     }
     val moves = isLoading && remember { ValueAnimator.areAnimatorsEnabled() }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Table(height = cardTop + UNIT * CARD_HEIGHT - 44.dp)
+        Table(height = cardTop + CARD_UNIT * CARD_HEIGHT - 44.dp)
         Column(Modifier.fillMaxWidth().padding(top = cardTop)) {
             val place = Modifier.align(Alignment.CenterHorizontally).turnedBy(turning)
-            CardBack(UNIT * CARD_WIDTH, if (moves) place.waiting() else place)
+            CardBack(CARD_UNIT * CARD_WIDTH, if (moves) place.waiting() else place)
             Column(Modifier.padding(horizontal = SIDES, vertical = 22.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(stringResource(title), style = MaterialTheme.typography.displaySmall, lineHeight = 42.sp)
                 text?.let {
@@ -357,73 +379,3 @@ private fun FaceDown(details: Live<EventDetails?>, isLoading: Boolean, cardTop: 
         }
     }
 }
-
-/** Lifts the card a little and puts it down again, for as long as it takes. */
-@Composable
-private fun Modifier.waiting(): Modifier {
-    val lift by rememberInfiniteTransition(label = "waiting").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(750, easing = EaseInOut), RepeatMode.Reverse),
-        label = "lift",
-    )
-    return graphicsLayer {
-        translationY = -7.dp.toPx() * lift
-        rotationZ = -1.2f * lift
-    }
-}
-
-/** The card that lay face down while the event was loading, turning over once it's here. */
-@Stable
-private class Turning(isReady: Boolean) {
-    var showsFront by mutableStateOf(isReady)
-        private set
-    private val turn = Animatable(0f)
-    private val arrival = Animatable(1f)
-    private var hasWaited = false
-
-    /** How far around the card is, in degrees. 90 is on its edge. */
-    val degrees: Float get() = turn.value
-
-    /** From 0 to 1, for everything that comes in under the card. */
-    val arrived: Float get() = arrival.value
-
-    suspend fun follow(isReady: Boolean) {
-        if (!isReady) {
-            showsFront = false
-            // Most events are here at once. Turning the card over for those would only slow people down.
-            delay(200)
-            hasWaited = true
-        } else if (hasWaited && ValueAnimator.areAnimatorsEnabled()) {
-            hasWaited = false
-            turn.animateTo(90f, tween(170, easing = EaseIn))
-            arrival.snapTo(0f)
-            showsFront = true
-            turn.snapTo(-90f)
-            coroutineScope {
-                launch { arrival.animateTo(1f, tween(280, easing = Settling)) }
-                turn.animateTo(0f, tween(240, easing = Settling))
-            }
-        } else {
-            // Also when an earlier turn was cut short.
-            turn.snapTo(0f)
-            arrival.snapTo(1f)
-            showsFront = true
-        }
-    }
-}
-
-@Composable
-private fun rememberTurning(isReady: Boolean): Turning {
-    val turning = remember { Turning(isReady) }
-    LaunchedEffect(isReady) { turning.follow(isReady) }
-    return turning
-}
-
-private fun Modifier.turnedBy(turning: Turning) = graphicsLayer {
-    rotationY = turning.degrees
-    translationY = -20.dp.toPx() * abs(turning.degrees) / 90
-    cameraDistance = farAway()
-}
-
-private val Settling = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)

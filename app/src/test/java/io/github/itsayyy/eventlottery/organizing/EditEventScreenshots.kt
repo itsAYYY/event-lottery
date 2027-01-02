@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import io.github.itsayyy.eventlottery.data.Audience
+import io.github.itsayyy.eventlottery.finding.Problem
+import io.github.itsayyy.eventlottery.parts.AskContent
 import io.github.itsayyy.eventlottery.saveScreenshot
 import io.github.itsayyy.eventlottery.theme.EventLotteryTheme
 import io.github.itsayyy.eventlottery.theme.Lottery
@@ -48,11 +50,11 @@ class EditEventScreenshots {
     }
 
     private fun save(name: String, state: EditEventState, dark: Boolean = false) = save(name, dark) {
-        EditEventPage(state, today, EditEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {}))
+        EditEventPage(state, poster = null, today, EditEventTaps(FormTaps({ _, _ -> }, {}, {}, {}, {}, {}), {}, {}, {}, {}))
     }
 
     private fun save(name: String, question: EditQuestion, dark: Boolean = false) = save(name, dark) {
-        Box(Modifier.background(Lottery.colors.raised)) { EditQuestionContent(question, moved, EditQuestionTaps({}, {}, {}, {})) }
+        Box(Modifier.background(Lottery.colors.raised)) { AskContent(question.words(moved), {}, {}, {}) }
     }
 
     @Test
@@ -71,7 +73,7 @@ class EditEventScreenshots {
     fun notYours() = save("edit-not-yours", EditEventState.NotYours)
 
     @Test
-    fun willNotLoad() = save("edit-unreachable", EditEventState.Unreachable)
+    fun willNotLoad() = save("edit-unreachable", EditEventState.Unreachable(Problem.NoConnection))
 
     @Test
     fun savingFirst() = save("question-save-first", EditQuestion.SaveFirst)
