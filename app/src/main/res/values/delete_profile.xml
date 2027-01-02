@@ -1,0 +1,45 @@
+<!-- Deleting a profile. -->
+<resources>
+    <!-- After "Getting" and before "won't load". -->
+    <string name="delete_what">your events</string>
+    <string name="delete_details">You leave every draw, and a spot you have goes to someone else. Your comments, alerts and invites are deleted too.</string>
+    <string name="delete_events">Events you run</string>
+    <string name="delete_hand_over">Hand it over</string>
+    <string name="delete_hand_over_details">You choose who gets asked. It goes on without you, and comes down if they all say no.</string>
+    <string name="delete_take_down">Take it down</string>
+    <string name="delete_take_down_details">Everyone who joined gets an alert. This can\'t be undone.</string>
+    <string name="delete_nobody_helps">It has no co-organizer, so it can only be taken down.</string>
+    <string name="delete_no_time">There\'s no time left for someone to answer, so it can only be taken down.</string>
+    <string name="delete_last_organizer">Its owner left and nobody else helps, so it can only be taken down.</string>
+    <!-- Between two names, like "Priya, then Tomas". -->
+    <string name="delete_then">", then "</string>
+    <!-- %1$s is a name or a few, and %2$s is like "1 day". -->
+    <string name="delete_asks_one">%1$s gets asked, and has %2$s to answer. It comes down if they say no.</string>
+    <string name="delete_asks_more">%1$s get asked. Each has %2$s to answer. It comes down if they all say no.</string>
+    <!-- %s is a first name. -->
+    <string name="delete_asked_later">%s gets asked once your profile is deleted.</string>
+    <!-- For someone who never added a name. -->
+    <string name="delete_asked_later_no_name">They get asked once your profile is deleted.</string>
+    <string name="delete_choose_first">Choose what happens to each event first.</string>
+
+    <string name="delete_proof">Make sure it\'s you</string>
+    <string name="delete_password_missing">Type your password to delete your profile.</string>
+    <!-- %s is their email. -->
+    <string name="delete_google">Google will ask you to pick %s before anything is deleted.</string>
+    <string name="delete_other_google">That\'s not the Google account you\'re logged in with, so nothing was deleted.</string>
+    <!-- %s is the name of an event, or a few of them. -->
+    <string name="delete_changed">Something changed for %s, so choose again. Your profile isn\'t deleted yet.</string>
+    <!-- Some of it can be gone already when the connection drops halfway. -->
+    <string name="delete_offline">You\'re offline, so your profile isn\'t deleted yet. Try again once you\'re connected.</string>
+    <string name="delete_failed">That didn\'t work, so your profile isn\'t deleted yet. Try again in a moment.</string>
+
+    <string name="delete_question">Delete your profile?</string>
+    <string name="delete_question_details">This can\'t be undone.</string>
+    <string name="delete_yes">Delete it</string>
+    <string name="delete_no">Keep it</string>
+    <string name="deleting_now">Deleting…</string>
+    <string name="deleted">Your profile is gone.</string>
+
+    <!-- To everyone who joined, when nobody took it over. -->
+    <string name="delete_refused_alert">%s isn\'t happening any more, because nobody could take it over.</string>
+</resources>

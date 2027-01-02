@@ -10,7 +10,6 @@ import io.github.itsayyy.eventlottery.navigation.CreateAccount
 import io.github.itsayyy.eventlottery.navigation.DeleteProfile
 import io.github.itsayyy.eventlottery.navigation.LogIn
 import io.github.itsayyy.eventlottery.navigation.MyProfile
-import io.github.itsayyy.eventlottery.navigation.Placeholder
 
 /** Someone's own profile, and their account. */
 fun NavGraphBuilder.profileScreens(navController: NavController) {
@@ -19,5 +18,5 @@ fun NavGraphBuilder.profileScreens(navController: NavController) {
     composable<CreateAccount> { screen -> CreateAccountScreen(screen.toRoute<CreateAccount>().email, navController) }
     composable<LogIn> { screen -> LogInScreen(screen.toRoute<LogIn>().email, navController) }
     composable<ChangeEmail> { ChangeEmailScreen(navController) }
-    composable<DeleteProfile> { Placeholder("Delete my profile") }
+    composable<DeleteProfile> { DeleteProfileScreen(navController) }
 }
