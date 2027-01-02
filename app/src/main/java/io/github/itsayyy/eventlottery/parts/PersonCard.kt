@@ -127,7 +127,8 @@ private fun TextMeasurer.fit(text: String, style: TextStyle, size: Float, room: 
 
 /**
  * Someone in a list: their small card, their name, and what's worth knowing about them. [important] is for one
- * line that has to stand out. [end] goes next to it, or under it when there's no room.
+ * line that has to stand out. [end] goes next to it, or under it when there's no room. When [name] is only words
+ * like "No name yet", give an empty [cardName], so the card gets a spade instead of their initials.
  */
 @Composable
 fun PersonRow(
@@ -135,6 +136,7 @@ fun PersonRow(
     details: List<String> = emptyList(),
     important: String? = null,
     modifier: Modifier = Modifier,
+    cardName: String = name,
     end: (@Composable () -> Unit)? = null,
 ) {
     WithEnd(
@@ -143,7 +145,7 @@ fun PersonRow(
         modifier.fillMaxWidth().padding(vertical = 12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            PersonCard(name, 38.dp)
+            PersonCard(cardName, 38.dp)
             Column(Modifier.weight(1f, fill = false)) {
                 Text(breakableName(name), style = MaterialTheme.typography.titleMedium)
                 details.forEach { Text(it, color = Lottery.colors.quietText, style = MaterialTheme.typography.bodySmall) }
